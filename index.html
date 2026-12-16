@@ -176,7 +176,7 @@ svg.ic{width:20px;height:20px;flex-shrink:0;display:block}
 .eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:46px;height:46px;border:0;background:none;color:var(--ink2);display:flex;align-items:center;justify-content:center;cursor:pointer;border-radius:10px}
 .eye svg.ic{width:24px;height:24px}
 body.r-tech .w{display:none!important}
-.sidelogo{display:none}
+.sidelogo,.sidecap,.tbtitle{display:none}
 @media(hover:hover){.item:hover{border-color:var(--amber)}.tab:hover{border-color:var(--amber);color:var(--ink)}.pi:hover{border-color:var(--amber)}.tb:hover{border-color:var(--amber)}.go:hover,.add:hover,.fab:hover{filter:brightness(1.08)}.nav:hover{color:var(--ink)}.act:hover{background:rgba(255,255,255,.03)}.ab button:hover,.ab a:hover{background:rgba(255,255,255,.05)}.no:hover{border-color:var(--ink3)}}
 /* tablets and up: centred dialogs instead of bottom sheets */
 @media(min-width:720px){
@@ -197,6 +197,10 @@ body.r-tech .w{display:none!important}
   .nav i svg.ic{width:24px;height:24px}
   .topbar{grid-column:2;grid-row:1;padding:12px 32px;border-bottom:1px solid var(--bd)}
   .topbar .brand{display:none}
+  .tbtitle{display:block}
+  .tbtitle b{display:block;font-family:var(--fh);font-size:22px;font-weight:800;line-height:1.1}
+  .tbtitle span{font-size:13px;color:var(--ink3)}
+  .sidecap{display:block;text-align:center;font-family:var(--fh);font-weight:800;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--amber);margin:-10px 0 22px;padding:0 6px}
   .main{grid-column:2;grid-row:2;padding-bottom:110px}
   .page{max-width:1240px;padding:26px 28px}
   .stats{grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
@@ -270,6 +274,7 @@ body.r-tech .w{display:none!important}
 <div id="app" hidden>
   <div class="topbar">
     <img class="brand" src="assets/logo.jpg" alt="Placewell Retail">
+    <div class="tbtitle"><b>Service Management</b><span>Placewell Retail &middot; Siliguri</span></div>
     <div class="topbar-r">
       <span class="chip" id="roleChip"></span>
       <div class="dot" id="dot"></div>
@@ -305,7 +310,7 @@ body.r-tech .w{display:none!important}
   </div>
   <button class="fab w" id="fab" data-act="newJob"><i data-ic="plus"></i><span id="fabLbl">New Job</span></button>
   <div class="bottomnav">
-    <img class="sidelogo" src="assets/logo.jpg" alt="Placewell Retail">
+    <img class="sidelogo" src="assets/logo.jpg" alt="Placewell Retail"><div class="sidecap">Service Management</div>
     <button class="nav on" data-act="nav" data-page="dash"><i data-ic="home"></i><span>Home</span></button>
     <button class="nav" data-act="nav" data-page="job"><i data-ic="wrench"></i><span>Service</span></button>
     <button class="nav" data-act="nav" data-page="chal"><i data-ic="clipboard"></i><span>Challan</span></button>
