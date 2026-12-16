@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="theme-color" content="#0e1217">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Placewell">
+<title>Placewell Service Manager</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0e1217;--s1:#161b23;--s2:#1e2530;--s3:#252d38;--bd:#2a3444;--bd2:#3a4558;--ink:#e8edf5;--ink2:#9aa5b8;--ink3:#6b7a92;--gold:#f5a800;--gold2:#ffc940;--red:#e03535;--green:#2ecc71;--blue:#3b82f6;--purple:#8b5cf6;--orange:#f97316;--fm:'DM Mono',monospace;--fs:'DM Sans',sans-serif}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden}
+body{font-family:var(--fs);background:var(--bg);color:var(--ink);display:flex;flex-direction:column}
+[hidden]{display:none!important}
+button{font-family:inherit}
+.logo{font-family:var(--fm);font-size:16px;font-weight:500;letter-spacing:.5px;white-space:nowrap}.logo span{color:var(--gold)}
+/* login */
+.login{flex:1;display:flex;align-items:center;justify-content:center;padding:20px}
+.login-card{width:100%;max-width:360px;background:var(--s1);border:1px solid var(--bd);border-radius:12px;padding:24px}
+.login-card .logo{font-size:24px;margin-bottom:4px}
+.login-card p{color:var(--ink3);font-size:13px;margin-bottom:20px}
+.remember{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--ink2);margin:4px 0 12px}
+.err{color:var(--red);font-size:12px;min-height:16px;margin-bottom:8px;font-family:var(--fm)}
+/* shell */
+#app{flex:1;display:flex;flex-direction:column;min-height:0}
+.topbar{display:flex;align-items:center;gap:10px;padding:0 14px;height:52px;background:var(--s1);border-bottom:1px solid var(--bd);flex-shrink:0}
+.topbar-r{margin-left:auto;display:flex;align-items:center;gap:8px}
+.chip{font-family:var(--fm);font-size:10px;color:var(--ink3);text-transform:uppercase;letter-spacing:1px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 6px var(--green)}
+.dot.syncing{background:var(--gold);box-shadow:0 0 6px var(--gold);animation:pulse .8s infinite}
+.dot.err{background:var(--red);box-shadow:0 0 6px var(--red)}
+@keyframes pulse{50%{opacity:.35}}
+.tb{font-family:var(--fm);font-size:11px;padding:5px 10px;border:1px solid var(--bd2);background:transparent;color:var(--ink2);cursor:pointer;border-radius:4px}
+.tb:hover{border-color:var(--gold);color:var(--gold)}
+.bottomnav{display:flex;background:var(--s1);border-top:1px solid var(--bd);flex-shrink:0;padding-bottom:env(safe-area-inset-bottom)}
+.nav{flex:1;display:flex;flex-direction:column;align-items:center;padding:8px 4px;cursor:pointer;gap:3px;border-top:2px solid transparent;background:none;border-left:0;border-right:0;border-bottom:0;color:var(--ink3)}
+.nav.on{border-top-color:var(--gold);color:var(--gold)}
+.nav i{font-style:normal;font-size:18px;line-height:1}
+.nav span{font-size:10px;font-family:var(--fm)}
+.main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.page{display:none;padding:14px;max-width:720px;margin:0 auto}
+.page.on{display:block}
+/* cards & stats */
+.card{background:var(--s1);border:1px solid var(--bd);border-radius:8px;padding:14px;margin-bottom:12px}
+.ct{font-family:var(--fm);font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--ink3);margin-bottom:10px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+@media(min-width:600px){.stats{grid-template-columns:repeat(3,1fr)}}
+.stat{background:var(--s1);border:1px solid var(--bd);border-radius:8px;padding:12px;position:relative;overflow:hidden}
+.stat::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px}
+.stat b{display:block;font-family:var(--fm);font-size:28px;font-weight:500;line-height:1;margin-bottom:3px}
+.stat small{font-size:11px;color:var(--ink3)}
+.k-total::before{background:var(--gold)}.k-total b{color:var(--gold)}
+.k-pending::before{background:var(--orange)}.k-pending b{color:var(--orange)}
+.k-progress::before{background:var(--blue)}.k-progress b{color:var(--blue)}
+.k-done::before{background:var(--green)}.k-done b{color:var(--green)}
+.k-vendor::before{background:var(--purple)}.k-vendor b{color:var(--purple)}
+.k-over::before{background:var(--red)}.k-over b{color:var(--red)}
+.act{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--bd);cursor:pointer}
+.act:last-child{border-bottom:0}
+.act .d{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.act .i{flex:1;min-width:0}
+.act .n{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.act .s{font-size:11px;color:var(--ink3);font-family:var(--fm)}
+.act .t{font-family:var(--fm);font-size:10px;color:var(--ink3)}
+.sh{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.st{font-family:var(--fm);font-size:13px;font-weight:500}
+.add{font-family:var(--fm);font-size:11px;font-weight:500;padding:7px 14px;background:var(--gold);color:#000;border:0;border-radius:6px;cursor:pointer}
+.sb{display:flex;align-items:center;gap:8px;background:var(--s2);border:1px solid var(--bd);border-radius:6px;padding:8px 12px;margin-bottom:12px}
+.sb input{flex:1;background:none;border:0;outline:0;color:var(--ink);font-family:var(--fs);font-size:14px}
+.tabs{display:flex;gap:6px;margin-bottom:12px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{font-family:var(--fm);font-size:11px;padding:5px 12px;border-radius:20px;border:1px solid var(--bd);background:transparent;color:var(--ink3);cursor:pointer;white-space:nowrap}
+.tab.on{background:var(--gold);color:#000;border-color:var(--gold)}
+.item{background:var(--s1);border:1px solid var(--bd);border-radius:8px;padding:13px;margin-bottom:9px;cursor:pointer;position:relative;overflow:hidden}
+.item:hover{border-color:var(--bd2)}
+.item::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px}
+.c-Pending::before{background:var(--orange)}.c-Progress::before{background:var(--blue)}.c-Delivered::before{background:var(--green)}.c-Overdue::before{background:var(--red)}.c-Vendor::before{background:var(--purple)}
+.it{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.id{font-family:var(--fm);font-size:12px;font-weight:500;color:var(--gold)}
+.badge{font-family:var(--fm);font-size:9px;font-weight:500;padding:2px 7px;border-radius:3px;text-transform:uppercase;letter-spacing:.5px;margin-left:auto;border:1px solid}
+.b-Pending{background:rgba(249,115,22,.15);color:var(--orange);border-color:rgba(249,115,22,.3)}
+.b-Progress{background:rgba(59,130,246,.15);color:var(--blue);border-color:rgba(59,130,246,.3)}
+.b-Delivered{background:rgba(46,204,113,.15);color:var(--green);border-color:rgba(46,204,113,.3)}
+.b-Overdue{background:rgba(224,53,53,.15);color:var(--red);border-color:rgba(224,53,53,.3)}
+.b-Vendor{background:rgba(139,92,246,.15);color:var(--purple);border-color:rgba(139,92,246,.3)}
+.nm{font-size:14px;font-weight:600;margin-bottom:2px}
+.pr{font-size:12px;color:var(--ink2);margin-bottom:7px}
+.meta{display:flex;gap:10px;flex-wrap:wrap;font-family:var(--fm);font-size:10px;color:var(--ink3)}
+.meta .late{color:var(--red)}
+.tech{margin-left:auto;padding:1px 7px;background:var(--s3);border-radius:3px;color:var(--ink2)}
+.empty{text-align:center;padding:40px 20px;color:var(--ink3);font-family:var(--fm);font-size:13px}
+/* banner */
+.banner{background:rgba(245,168,0,.08);border:1px solid rgba(245,168,0,.35);border-radius:8px;padding:12px;margin-bottom:12px}
+.banner h4{font-size:13px;margin-bottom:4px}
+.banner p{font-size:11px;color:var(--ink3);margin-bottom:8px}
+.row{display:flex;gap:8px}
+.row input{flex:1;min-width:0}
+/* modal */
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:200;display:none;align-items:flex-end;justify-content:center}
+.ov.on{display:flex}
+.sheet{background:var(--s1);border-radius:16px 16px 0 0;width:100%;max-width:720px;max-height:92vh;overflow-y:auto;padding:18px 14px 36px}
+.handle{width:40px;height:4px;background:var(--bd2);border-radius:2px;margin:0 auto 14px}
+.mh{display:flex;align-items:center;gap:8px;margin-bottom:14px}
+.mt{font-family:var(--fm);font-size:14px;font-weight:500;color:var(--gold)}
+.fg{margin-bottom:12px}
+.fl{font-family:var(--fm);font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--ink3);margin-bottom:5px;display:block}
+.fi{width:100%;background:var(--s2);border:1px solid var(--bd);border-radius:6px;padding:10px 12px;color:var(--ink);font-family:var(--fs);font-size:14px;outline:0}
+.fi:focus{border-color:var(--gold)}
+select.fi option{background:var(--s2)}
+.f2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.go{width:100%;padding:13px;background:var(--gold);color:#000;border:0;border-radius:8px;font-family:var(--fm);font-size:13px;font-weight:600;cursor:pointer;margin-top:6px}
+.go:disabled{opacity:.5}
+.no{width:100%;padding:11px;background:transparent;color:var(--ink3);border:1px solid var(--bd);border-radius:8px;font-family:var(--fm);font-size:13px;cursor:pointer;margin-top:8px}
+.ds{margin-bottom:14px}
+.dt{font-family:var(--fm);font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--ink3);margin-bottom:8px;padding-bottom:5px;border-bottom:1px solid var(--bd)}
+.dg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.dg .full{grid-column:1/-1}
+.dl{font-size:10px;color:var(--ink3);font-family:var(--fm);margin-bottom:2px}
+.dv{font-size:13px;font-weight:500;word-break:break-word}
+.dv.mono{font-family:var(--fm);color:var(--gold)}
+.ab{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.ab button{padding:10px;border-radius:6px;font-family:var(--fm);font-size:11px;cursor:pointer;border:1px solid;background:transparent}
+.ap{background:var(--gold)!important;color:#000;border-color:var(--gold)}
+.as{color:var(--blue);border-color:var(--blue)}.ag{color:var(--green);border-color:var(--green)}.av{color:var(--purple);border-color:var(--purple)}.ad{color:var(--red);border-color:var(--red)}
+.pi{display:flex;align-items:center;gap:12px;padding:12px;background:var(--s2);border:1px solid var(--bd);border-radius:8px;cursor:pointer;margin-bottom:8px}
+.pi:hover{border-color:var(--gold)}
+.pi b{display:block;font-size:13px}
+.pi small{font-size:11px;color:var(--ink3)}
+.opt{display:flex;align-items:center;gap:10px;padding:12px;background:var(--s2);border:1px solid var(--bd);border-radius:6px;margin-bottom:8px;cursor:pointer;font-family:var(--fm);font-size:13px}
+.opt input{accent-color:var(--gold)}
+.toast{position:fixed;bottom:84px;left:50%;transform:translateX(-50%);max-width:90vw;background:var(--s3);border:1px solid var(--bd2);border-radius:8px;padding:10px 18px;font-family:var(--fm);font-size:12px;z-index:999;opacity:0;transition:opacity .25s;pointer-events:none;text-align:center}
+.toast.on{opacity:1}
+body.r-tech .w{display:none!important}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div class="login" id="login" hidden>
+  <div class="login-card">
+    <div class="logo">PLACE<span>WELL</span></div>
+    <p>Service Manager &mdash; enter your access code</p>
+    <label class="fl" for="codeInput">Access code</label>
+    <input class="fi" id="codeInput" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false">
+    <label class="remember"><input type="checkbox" id="remember" checked> Remember on this phone</label>
+    <div class="err" id="loginErr" role="alert"></div>
+    <button class="go" id="loginBtn" data-act="login">Log in</button>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app" hidden>
+  <div class="topbar">
+    <div class="logo">PLACE<span>WELL</span></div>
+    <div class="topbar-r">
+      <span class="chip" id="roleChip"></span>
+      <div class="dot" id="dot"></div>
+      <button class="tb" data-act="sync">&#8635; Sync</button>
+      <button class="tb" data-act="logout" id="logoutBtn" hidden>Log out</button>
+    </div>
+  </div>
+  <div class="main">
+    <div class="page on" id="p-dash">
+      <div class="banner" id="banner" hidden></div>
+      <div class="stats" id="stats"></div>
+      <div class="card"><div class="ct">Needs attention &amp; recent</div><div id="feed"></div></div>
+    </div>
+    <div class="page" id="p-job">
+      <div class="sh"><div class="st">Service Register</div><button class="add w" data-act="newJob">+ New Job</button></div>
+      <div class="sb"><span>&#8981;</span><input id="sSearch" placeholder="Search job, customer, product, phone"></div>
+      <div class="tabs" id="sTabs"></div>
+      <div id="jobList"></div>
+    </div>
+    <div class="page" id="p-chal">
+      <div class="sh"><div class="st">Challans</div><button class="add w" data-act="newChallan">+ New Challan</button></div>
+      <div class="sb"><span>&#8981;</span><input id="cSearch" placeholder="Search challan, customer, product"></div>
+      <div id="chalList"></div>
+    </div>
+    <div class="page" id="p-ven">
+      <div class="sh"><div class="st">Vendor Job Work</div><button class="add w" data-act="newVendor">+ Send to Vendor</button></div>
+      <div class="tabs" id="vTabs"></div>
+      <div id="venList"></div>
+    </div>
+  </div>
+  <div class="bottomnav">
+    <button class="nav on" data-act="nav" data-page="dash"><i>&#9638;</i><span>Dashboard</span></button>
+    <button class="nav" data-act="nav" data-page="job"><i>&#128295;</i><span>Service</span></button>
+    <button class="nav" data-act="nav" data-page="chal"><i>&#128203;</i><span>Challan</span></button>
+    <button class="nav" data-act="nav" data-page="ven"><i>&#128666;</i><span>Vendor</span></button>
+  </div>
+</div>
+
+<div class="ov" id="ov"><div class="sheet"><div class="handle"></div><div id="mc"></div></div></div>
+<iframe id="pf" title="print" style="position:fixed;right:0;bottom:0;width:0;height:0;border:0"></iframe>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+'use strict';
+/* =====================================================================
+   SETTINGS YOU MAY EDIT
+   ===================================================================== */
+// Paste your Apps Script Web App URL (ends in /exec) between the quotes and every
+// phone that opens this file connects automatically. Leave '' for demo mode.
+var SHEET_API_FIXED = '';
+
+var COMPANY = {
+  legal: 'Placewell Systems & Solutions Pvt. Ltd.',
+  lines: [
+    'Placewell Retail, Moullick Complex, Hill Cart Road, Beside Hotel Vinayak, Siliguri - 734 001',
+    'Tel: 0353-2538672 / 2533154',
+    'City Centre: NH-31, Ground Floor, Shop No. B-18, City Centre, Siliguri',
+    'Tel: 0353-2571291, 93331-17200',
+    'www.placewellretail.com  |  placewellretail@gmail.com'
+  ],
+  // Read from your old challan (printed 2017). Replace with your current GSTIN line
+  // if that is what your invoices carry, e.g. 'GSTIN: 19XXXXXXXXXXXXX'.
+  taxLine: 'VAT No: 19894298033  |  CST No: 19894298227',
+  customerPhone: '93331-17200'
+};
+var KNOWN_TECHS = ['Rohan'];       // suggestions only; new names you type are remembered
+var KNOWN_VENDORS = [];            // same for vendors
+
+/* =====================================================================
+   STATE
+   ===================================================================== */
+var API = (SHEET_API_FIXED || store('local').get('pw_api_url') || '').trim();
+var LIVE = !!API;
+var CODE = '', ROLE = 'owner';
+var jobs = [], challans = [], vendors = [];
+var sFilter = 'All', vFilter = 'All';
+var demoSeq = { jobs: 5, challans: 1, vendors: 1 };
+
+function store(kind) {
+  var s = null;
+  try { s = kind === 'local' ? window.localStorage : window.sessionStorage; } catch (e) {}
+  return {
+    get: function (k) { try { return s ? s.getItem(k) : null; } catch (e) { return null; } },
+    set: function (k, v) { try { if (s) s.setItem(k, v); } catch (e) {} },
+    del: function (k) { try { if (s) s.removeItem(k); } catch (e) {} }
+  };
+}
+
+/* =====================================================================
+   HELPERS
+   ===================================================================== */
+function $(id) { return document.getElementById(id); }
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+function p2(n) { return (n < 10 ? '0' : '') + n; }
+function fmt(d) { return p2(d.getDate()) + '/' + p2(d.getMonth() + 1) + '/' + String(d.getFullYear()).slice(-2); }
+function td() { return fmt(new Date()); }
+function dAgo(n) { var d = new Date(); d.setDate(d.getDate() - n); return fmt(d); }
+function parseDMY(s) {
+  var m = /^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/.exec(s || '');
+  if (!m) return null;
+  var y = +m[3]; if (y < 100) y += 2000;
+  return new Date(y, +m[2] - 1, +m[1]);
+}
+function toISO(dmy) {
+  var d = parseDMY(dmy);
+  return d ? d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()) : '';
+}
+function money(v) {
+  var n = Number(v);
+  return (v === '' || v == null || !isFinite(n)) ? '—' : 'Rs. ' + n.toLocaleString('en-IN');
+}
+function uniq(a) {
+  var seen = {}, out = [];
+  a.forEach(function (x) { x = (x || '').trim(); if (x && !seen[x.toLowerCase()]) { seen[x.toLowerCase()] = 1; out.push(x); } });
+  return out;
+}
+function byId(list, key, id) {
+  for (var i = 0; i < list.length; i++) if (list[i][key] === id) return list[i];
+  return null;
+}
+function effStatus(j) {
+  if (j.Status === 'Delivered') return 'Delivered';
+  var due = parseDMY(j.DueDate), t = new Date(); t.setHours(0, 0, 0, 0);
+  if (due && due < t) return 'Overdue';
+  return j.Status === 'In Progress' ? 'Progress' : 'Pending';
+}
+function statusLabel(k) { return k === 'Progress' ? 'In Progress' : k; }
+function badge(k) { return '<span class="badge b-' + esc(k) + '">' + esc(statusLabel(k)) + '</span>'; }
+function vStatusKey(v) { return v.Status === 'Delivered' ? 'Delivered' : (v.Status === 'Received Back' ? 'Pending' : 'Vendor'); }
+function can(perm) { return perm === 'write' ? ROLE !== 'tech' : ROLE === 'owner'; }
+
+var toastT;
+function toast(msg) {
+  var t = $('toast'); t.textContent = msg; t.classList.add('on');
+  clearTimeout(toastT); toastT = setTimeout(function () { t.classList.remove('on'); }, 3000);
+}
+
+/* =====================================================================
+   SERVER
+   ===================================================================== */
+function api(action, extra) {
+  var body = { code: CODE, action: action };
+  Object.keys(extra || {}).forEach(function (k) { body[k] = extra[k]; });
+  return fetch(API, { method: 'POST', body: JSON.stringify(body), redirect: 'follow' })
+    .then(function (r) { if (!r.ok) throw new Error('Server not reachable'); return r.json(); })
+    .then(function (j) {
+      if (!j.ok) { var e = new Error(j.error || 'Request failed'); e.auth = !!j.auth; throw e; }
+      return j;
+    });
+}
+function explain(e) {
+  if (e && e.auth) { logout('Your access code is no longer valid. Please log in again.'); return; }
+  var m = (e && e.message) || '';
+  if (!m || e.name === 'TypeError' || /fetch|network|reachable/i.test(m)) m = 'No connection. NOT saved. Please try again.';
+  toast(m);
+}
+
+// Create / change a record. Nothing is shown as saved until the server confirms.
+function addRec(type, data) {
+  if (!LIVE) return Promise.resolve(demoAdd(type, data));
+  return api('add', { type: type, data: data }).then(function (r) { return r.record; });
+}
+function updRec(type, id, data) {
+  if (!LIVE) return Promise.resolve(demoUpd(type, id, data));
+  return api('update', { type: type, id: id, data: data }).then(function (r) { return r.record; });
+}
+function delRec(type, id) {
+  if (!LIVE) { var L = listFor(type); L.splice(L.indexOf(byId(L, idCol(type), id)), 1); return Promise.resolve(); }
+  return api('delete', { type: type, id: id });
+}
+function listFor(t) { return t === 'jobs' ? jobs : (t === 'challans' ? challans : vendors); }
+function idCol(t) { return t === 'jobs' ? 'JobID' : (t === 'challans' ? 'ChallanID' : 'VendorJobID'); }
+
+function replaceLocal(type, rec) {
+  var L = listFor(type), k = idCol(type);
+  for (var i = 0; i < L.length; i++) if (L[i][k] === rec[k]) { L[i] = rec; return; }
+  L.unshift(rec);
+}
+
+function busy(btn, p) {
+  var t = btn.textContent; btn.disabled = true; btn.textContent = 'Saving…';
+  var done = function () { btn.disabled = false; btn.textContent = t; };
+  return p.then(function (r) { done(); return r; }, function (e) { done(); throw e; });
+}
+
+function syncAll(quiet) {
+  if (!LIVE) { if (!quiet) toast('Demo mode: nothing to sync'); return Promise.resolve(); }
+  $('dot').className = 'dot syncing';
+  return api('getAll').then(function (r) {
+    ROLE = r.role;
+    jobs = r.jobs.slice().reverse(); challans = r.challans.slice().reverse(); vendors = r.vendors.slice().reverse();
+    $('dot').className = 'dot'; renderAll(); if (!quiet) toast('Synced');
+  }).catch(function (e) {
+    $('dot').className = 'dot err';
+    if (e.auth) explain(e); else if (!quiet) explain(e);
+  });
+}
+
+/* =====================================================================
+   DEMO MODE (no Google Sheet connected: nothing is saved)
+   ===================================================================== */
+function demoData() {
+  jobs = [
+    { JobID: 'PW-0005', Date: dAgo(1), DueDate: dAgo(-2), Customer: 'Demo Customer E', Phone: '9800000005', Address: '', Product: 'HP Printer', Brand: 'HP LaserJet', Serial: 'VNB2290', Problem: 'Paper tray error', Technician: '', Estimate: '600', FinalAmount: '', Payment: 'Due', Status: 'Pending', DeliveryDate: '', ChallanNo: 'PW-0005', Remarks: '' },
+    { JobID: 'PW-0004', Date: dAgo(3), DueDate: dAgo(1), Customer: 'Demo Customer D', Phone: '9800000004', Address: '', Product: 'Canon Printer', Brand: 'Canon LBP2900B', Serial: '', Problem: 'Printing issue', Technician: 'Rohan', Estimate: '800', FinalAmount: '', Payment: 'Due', Status: 'In Progress', DeliveryDate: '', ChallanNo: 'PW-0004', Remarks: 'Overdue example' },
+    { JobID: 'PW-0003', Date: dAgo(4), DueDate: dAgo(-1), Customer: 'Demo Customer C', Phone: '9800000003', Address: '', Product: 'Lenovo Laptop', Brand: 'Lenovo IdeaPad', Serial: 'MP2X44', Problem: 'Slow, auto shutdown', Technician: 'Rohan', Estimate: '1500', FinalAmount: '', Payment: 'Due', Status: 'In Progress', DeliveryDate: '', ChallanNo: 'PW-0003', Remarks: '' },
+    { JobID: 'PW-0002', Date: dAgo(6), DueDate: dAgo(2), Customer: 'Demo Customer B', Phone: '9800000002', Address: '', Product: 'Acer Desktop', Brand: 'Acer', Serial: '', Problem: 'Format required', Technician: 'Rohan', Estimate: '1500', FinalAmount: '1400', Payment: 'Paid', Status: 'Delivered', DeliveryDate: dAgo(2), ChallanNo: 'PW-0002', Remarks: '' }
+  ];
+  challans = [{ ChallanID: 'PW-C-0001', Date: dAgo(6), Customer: 'Demo Customer B', Phone: '9800000002', Address: '', Product: 'Acer Desktop', Brand: 'Acer', Serial: '', CallType: 'Regular Sales', Problem: 'Format required', ServiceType: 'Repair', JobNo: 'PW-0002', Estimate: '1500', Advance: '500' }];
+  vendors = [{ VendorJobID: 'PW-V-0001', JobNo: 'PW-0003', SentDate: dAgo(2), Customer: 'Demo Customer C', Product: 'Lenovo Laptop', Brand: 'Lenovo IdeaPad', Serial: 'MP2X44', Problem: 'Slow, auto shutdown', VendorName: 'Demo Vendor', VendorContact: '9800000100', ReceiptNo: 'DV-12', ExpectedReturn: dAgo(-3), ActualReturn: '', WorkDone: '', VendorCharge: '', Status: 'At Vendor' }];
+}
+function demoAdd(type, data) {
+  var cfg = { jobs: ['PW-', 4], challans: ['PW-C-', 4], vendors: ['PW-V-', 4] }[type];
+  demoSeq[type]++;
+  var n = String(demoSeq[type]); while (n.length < cfg[1]) n = '0' + n;
+  var rec = Object.assign({}, data);
+  rec[idCol(type)] = cfg[0] + n;
+  if (type === 'jobs') { rec.ChallanNo = rec.JobID; rec.Status = 'Pending'; rec.Payment = 'Due'; rec.FinalAmount = ''; rec.DeliveryDate = ''; rec.Date = rec.Date || td(); }
+  if (type === 'challans') rec.Date = rec.Date || td();
+  if (type === 'vendors') { rec.Status = 'At Vendor'; rec.ActualReturn = ''; rec.WorkDone = ''; rec.VendorCharge = ''; rec.SentDate = rec.SentDate || td(); }
+  Object.keys(rec).forEach(function (k) { if (/Date$|^Expected|^Actual/.test(k) && /^\d{4}-/.test(rec[k])) { rec[k] = fmt(new Date(rec[k] + 'T00:00:00')); } rec[k] = String(rec[k]); });
+  return rec;
+}
+function demoUpd(type, id, data) {
+  var rec = byId(listFor(type), idCol(type), id);
+  Object.keys(data).forEach(function (k) { var v = String(data[k]); if (/^\d{4}-\d{2}-\d{2}$/.test(v)) v = fmt(new Date(v + 'T00:00:00')); rec[k] = v; });
+  if (type === 'jobs' && data.Status === 'Delivered' && !rec.DeliveryDate) rec.DeliveryDate = td();
+  if (type === 'vendors' && data.Status === 'Received Back' && !rec.ActualReturn) rec.ActualReturn = td();
+  return rec;
+}
+
+/* =====================================================================
+   RENDERING
+   ===================================================================== */
+function renderAll() { renderDash(); renderJobs(); renderChallans(); renderVendors(); }
+
+function renderDash() {
+  var c = { Pending: 0, Progress: 0, Delivered: 0, Overdue: 0 };
+  jobs.forEach(function (j) { c[effStatus(j)]++; });
+  var atV = vendors.filter(function (v) { return v.Status === 'At Vendor'; }).length;
+  var S = [['total', jobs.length, 'Total Jobs'], ['pending', c.Pending, 'Pending'], ['progress', c.Progress, 'In Progress'], ['done', c.Delivered, 'Delivered'], ['vendor', atV, 'At Vendor'], ['over', c.Overdue, 'Overdue']];
+  $('stats').innerHTML = S.map(function (s) { return '<div class="stat k-' + s[0] + '"><b>' + s[1] + '</b><small>' + s[2] + '</small></div>'; }).join('');
+  var attention = jobs.filter(function (j) { return effStatus(j) === 'Overdue'; });
+  var rest = jobs.filter(function (j) { return effStatus(j) !== 'Overdue'; });
+  var list = attention.concat(rest).slice(0, 7);
+  var colors = { Pending: '#f97316', Progress: '#3b82f6', Delivered: '#2ecc71', Overdue: '#e03535' };
+  $('feed').innerHTML = list.length ? list.map(function (j) {
+    var k = effStatus(j);
+    return '<div class="act" data-act="job" data-id="' + esc(j.JobID) + '"><div class="d" style="background:' + colors[k] + '"></div><div class="i"><div class="n">' + esc(j.Customer) + '</div><div class="s">' + esc(j.JobID) + ' · ' + esc(j.Product) + (k === 'Overdue' ? ' · OVERDUE' : '') + '</div></div><div class="t">' + esc(j.Date) + '</div></div>';
+  }).join('') : '<div class="empty">No jobs yet</div>';
+
+  var b = $('banner');
+  if (!LIVE) {
+    b.hidden = false;
+    b.innerHTML = '<h4>Demo mode: nothing here is saved</h4><p>Paste your Google Apps Script Web App URL to connect the shared Google Sheet.</p><div class="row"><input class="fi" id="apiIn" placeholder="https://script.google.com/macros/s/…/exec"><button class="add" data-act="connect">Connect</button></div>';
+  } else { b.hidden = true; }
+}
+
+function tabsHTML(list, cur, act) {
+  return list.map(function (t) { return '<button class="tab' + (t === cur ? ' on' : '') + '" data-act="' + act + '" data-val="' + esc(t) + '">' + esc(t) + '</button>'; }).join('');
+}
+
+function renderJobs() {
+  $('sTabs').innerHTML = tabsHTML(['All', 'Pending', 'In Progress', 'Delivered', 'Overdue'], sFilter, 'sf');
+  var q = $('sSearch').value.trim().toLowerCase();
+  var f = jobs.filter(function (j) {
+    var st = statusLabel(effStatus(j));
+    if (sFilter !== 'All' && st !== sFilter) return false;
+    return !q || [j.JobID, j.Customer, j.Product, j.Phone, j.Brand].join(' ').toLowerCase().indexOf(q) >= 0;
+  });
+  $('jobList').innerHTML = f.length ? f.map(function (j) {
+    var k = effStatus(j);
+    return '<div class="item c-' + k + '" data-act="job" data-id="' + esc(j.JobID) + '" tabindex="0" role="button">' +
+      '<div class="it"><span class="id">' + esc(j.JobID) + '</span>' + badge(k) + '</div>' +
+      '<div class="nm">' + esc(j.Customer) + '</div><div class="pr">' + esc(j.Product) + (j.Brand ? ' · ' + esc(j.Brand) : '') + '</div>' +
+      '<div class="meta"><span>Recv ' + esc(j.Date) + '</span><span class="' + (k === 'Overdue' ? 'late' : '') + '">Due ' + esc(j.DueDate || '—') + '</span><span>' + esc(money(j.Estimate)) + '</span>' +
+      (j.Technician ? '<span class="tech">' + esc(j.Technician) + '</span>' : '') + '</div></div>';
+  }).join('') : '<div class="empty">No jobs found</div>';
+}
+
+function renderChallans() {
+  var q = $('cSearch').value.trim().toLowerCase();
+  var f = challans.filter(function (c) { return !q || [c.ChallanID, c.Customer, c.Product, c.JobNo].join(' ').toLowerCase().indexOf(q) >= 0; });
+  $('chalList').innerHTML = f.length ? f.map(function (c) {
+    return '<div class="item c-Progress" data-act="challan" data-id="' + esc(c.ChallanID) + '" tabindex="0" role="button">' +
+      '<div class="it"><span class="id">' + esc(c.ChallanID) + '</span><span class="badge b-Progress">' + esc(c.CallType || '') + '</span></div>' +
+      '<div class="nm">' + esc(c.Customer) + '</div><div class="pr">' + esc(c.Product) + ' · ' + esc(c.ServiceType || '') + '</div>' +
+      '<div class="meta"><span>' + esc(c.Date) + '</span><span>Job ' + esc(c.JobNo || '—') + '</span></div></div>';
+  }).join('') : '<div class="empty">No challans</div>';
+}
+
+function renderVendors() {
+  $('vTabs').innerHTML = tabsHTML(['All', 'At Vendor', 'Received Back', 'Delivered'], vFilter, 'vf');
+  var f = vendors.filter(function (v) { return vFilter === 'All' || v.Status === vFilter; });
+  var t = new Date(); t.setHours(0, 0, 0, 0);
+  $('venList').innerHTML = f.length ? f.map(function (v) {
+    var late = v.Status === 'At Vendor' && parseDMY(v.ExpectedReturn) && parseDMY(v.ExpectedReturn) < t;
+    return '<div class="item c-Vendor" data-act="vendor" data-id="' + esc(v.VendorJobID) + '" tabindex="0" role="button">' +
+      '<div class="it"><span class="id" style="color:var(--purple)">' + esc(v.VendorJobID) + '</span><span class="badge b-' + vStatusKey(v) + '">' + esc(v.Status) + '</span></div>' +
+      '<div class="nm">' + esc(v.Customer || '—') + '</div>' +
+      '<div class="pr">' + esc(v.Product) + ' → <span style="color:var(--purple)">' + esc(v.VendorName) + '</span></div>' +
+      '<div class="meta"><span>Sent ' + esc(v.SentDate) + '</span><span class="' + (late ? 'late' : '') + '">Due back ' + esc(v.ExpectedReturn || '—') + (late ? ' (late)' : '') + '</span>' +
+      (v.VendorCharge ? '<span>' + esc(money(v.VendorCharge)) + '</span>' : '') + '</div></div>';
+  }).join('') : '<div class="empty">No vendor jobs</div>';
+}
+
+/* =====================================================================
+   MODALS
+   ===================================================================== */
+function openModal(html) { $('mc').innerHTML = html; $('ov').classList.add('on'); }
+function closeModal() { $('ov').classList.remove('on'); }
+function kv(l, v, cls, full) { return '<div' + (full ? ' class="full"' : '') + '><div class="dl">' + esc(l) + '</div><div class="dv ' + (cls || '') + '">' + esc(v || '—') + '</div></div>'; }
+function sec(t, inner) { return '<div class="ds"><div class="dt">' + esc(t) + '</div><div class="dg">' + inner + '</div></div>'; }
+function fg(label, id, attrs, value) { return '<div class="fg"><label class="fl" for="' + id + '">' + esc(label) + '</label><input class="fi" id="' + id + '" value="' + esc(value || '') + '" ' + (attrs || '') + '></div>'; }
+function sel(label, id, opts, cur) { return '<div class="fg"><label class="fl" for="' + id + '">' + esc(label) + '</label><select class="fi" id="' + id + '">' + opts.map(function (o) { return '<option' + (o === cur ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select></div>'; }
+function dl(id, arr) { return '<datalist id="' + id + '">' + arr.map(function (x) { return '<option value="' + esc(x) + '">'; }).join('') + '</datalist>'; }
+function techNames() { return uniq(KNOWN_TECHS.concat(jobs.map(function (j) { return j.Technician; }))); }
+function vendorNames() { return uniq(KNOWN_VENDORS.concat(vendors.map(function (v) { return v.VendorName; }))); }
+function v$(id) { var e = $(id); return e ? e.value.trim() : ''; }
+function jobOptions(cur) { return '<option value="">-- none --</option>' + jobs.map(function (j) { return '<option value="' + esc(j.JobID) + '"' + (j.JobID === cur ? ' selected' : '') + '>' + esc(j.JobID + ' · ' + j.Customer) + '</option>'; }).join(''); }
+function setIf(id, v) { var e = $(id); if (e && !e.value && v) e.value = v; }
+
+/* ---- service jobs ---- */
+function openNewJob() {
+  openModal('<div class="mh"><div class="mt">+ New Service Job</div></div>' +
+    '<div class="f2">' + fg('Received', 'f-date', 'type="date"', toISO(td())) + fg('Promise / due date', 'f-due', 'type="date"') + '</div>' +
+    fg('Customer name', 'f-cust', 'autocomplete="off"') + fg('Phone (mobile)', 'f-phone', 'type="tel" inputmode="tel"') + fg('Address (optional)', 'f-addr') +
+    '<div class="f2">' + fg('Product', 'f-prod', 'placeholder="e.g. Laptop"') + fg('Brand / model', 'f-brand') + '</div>' +
+    fg('Serial no.', 'f-serial') + '<div class="fg"><label class="fl" for="f-prob">Problem</label><textarea class="fi" id="f-prob" rows="2"></textarea></div>' +
+    '<div class="f2">' + fg('Technician', 'f-tech', 'list="techs"') + fg('Estimate (Rs.)', 'f-est', 'type="number" inputmode="decimal" min="0"') + '</div>' + dl('techs', techNames()) +
+    '<button class="go" data-act="saveJob">Save job</button><button class="no" data-act="close">Cancel</button>');
+}
+function saveJob(btn) {
+  if (!v$('f-cust') || !v$('f-prod')) return toast('Customer name and product are required');
+  var data = { Date: v$('f-date'), DueDate: v$('f-due'), Customer: v$('f-cust'), Phone: v$('f-phone'), Address: v$('f-addr'), Product: v$('f-prod'), Brand: v$('f-brand'), Serial: v$('f-serial'), Problem: v$('f-prob'), Technician: v$('f-tech'), Estimate: v$('f-est') };
+  busy(btn, addRec('jobs', data)).then(function (rec) {
+    replaceLocal('jobs', rec); closeModal(); renderAll(); toast('Saved ' + rec.JobID);
+    openJob(rec.JobID);
+  }).catch(explain);
+}
+
+function openJob(id) {
+  var j = byId(jobs, 'JobID', id); if (!j) return;
+  var k = effStatus(j);
+  var write = can('write');
+  openModal('<div class="mh"><div class="mt">' + esc(j.JobID) + '</div>' + badge(k) + '</div>' +
+    sec('Customer', kv('Name', j.Customer) + kv('Phone', j.Phone, 'mono') + (j.Address ? kv('Address', j.Address, '', true) : '')) +
+    sec('Product', kv('Product', j.Product) + kv('Brand / model', j.Brand) + kv('Serial no.', j.Serial, 'mono') + kv('Technician', j.Technician || 'Unassigned') + kv('Problem', j.Problem, '', true) + (j.Remarks ? kv('Remarks', j.Remarks, '', true) : '')) +
+    sec('Dates & money', kv('Received', j.Date, 'mono') + kv('Due', j.DueDate, 'mono') + kv('Estimate', money(j.Estimate), 'mono') + kv('Final amount', money(j.FinalAmount), 'mono') + kv('Payment', j.Payment) + kv('Delivered', j.DeliveryDate, 'mono')) +
+    '<div class="ab">' +
+    '<button class="ap" data-act="statusMenu" data-id="' + esc(id) + '">Update status</button>' +
+    '<button class="as" data-act="wa" data-id="' + esc(id) + '">WhatsApp</button>' +
+    (write ? '<button class="ag" data-act="deliver" data-id="' + esc(id) + '">Mark delivered</button><button class="as" data-act="editJob" data-id="' + esc(id) + '">Edit / billing</button><button class="av" data-act="newVendor" data-id="' + esc(id) + '">Send to vendor</button>' : '') +
+    (can('del') ? '<button class="ad" data-act="del" data-type="jobs" data-id="' + esc(id) + '">Delete</button>' : '') + '</div>' +
+    '<div class="ds" style="margin-top:16px"><div class="dt">Print documents</div>' +
+    pItem('pChallan', id, 'Customer challan', 'Intake receipt for the customer') + pItem('pJobCard', id, 'Job card', 'Technician work order') +
+    pItem('pDelivery', id, 'Delivery receipt', 'Customer sign-off on collection') + pItem('pReport', '', 'Register report', 'All jobs, current status') + '</div><button class="no" data-act="close">Close</button>');
+}
+function pItem(act, id, t, s) { return '<div class="pi" data-act="' + act + '" data-id="' + esc(id) + '"><div><b>' + esc(t) + '</b><small>' + esc(s) + '</small></div></div>'; }
+
+function openStatusMenu(id) {
+  var j = byId(jobs, 'JobID', id); if (!j) return;
+  var opts = ROLE === 'tech' ? ['Pending', 'In Progress'] : ['Pending', 'In Progress', 'Delivered'];
+  openModal('<div class="mh"><div class="mt">Update ' + esc(id) + '</div></div>' +
+    opts.map(function (o) { return '<label class="opt"><input type="radio" name="st" value="' + esc(o) + '"' + (j.Status === o ? ' checked' : '') + '> ' + esc(o) + '</label>'; }).join('') +
+    '<div class="fg"><label class="fl" for="st-rem">Note / remarks</label><textarea class="fi" id="st-rem" rows="2">' + esc(j.Remarks) + '</textarea></div>' +
+    '<button class="go" data-act="saveStatus" data-id="' + esc(id) + '">Save</button><button class="no" data-act="close">Cancel</button>');
+}
+function saveStatus(btn, id) {
+  var r = document.querySelector('input[name="st"]:checked');
+  var data = { Remarks: v$('st-rem') };
+  if (r) data.Status = r.value;
+  if (data.Status === 'Delivered') return deliverMenu(id);
+  busy(btn, updRec('jobs', id, data)).then(function (rec) { replaceLocal('jobs', rec); closeModal(); renderAll(); toast(id + ' updated'); }).catch(explain);
+}
+
+function deliverMenu(id) {
+  var j = byId(jobs, 'JobID', id); if (!j) return;
+  openModal('<div class="mh"><div class="mt">Deliver ' + esc(id) + '</div></div><p style="color:var(--ink3);font-size:12px;margin-bottom:12px">' + esc(j.Customer) + ' · ' + esc(j.Product) + '</p>' +
+    fg('Final amount (Rs.)', 'd-final', 'type="number" inputmode="decimal" min="0"', j.FinalAmount || j.Estimate) + sel('Payment', 'd-pay', ['Paid', 'Advance', 'Due'], j.Payment === 'Due' ? 'Paid' : j.Payment) +
+    '<button class="go" data-act="saveDeliver" data-id="' + esc(id) + '">Mark delivered</button><button class="no" data-act="close">Cancel</button>');
+}
+function saveDeliver(btn, id) {
+  busy(btn, updRec('jobs', id, { Status: 'Delivered', FinalAmount: v$('d-final'), Payment: v$('d-pay') })).then(function (rec) { replaceLocal('jobs', rec); closeModal(); renderAll(); toast(id + ' delivered'); }).catch(explain);
+}
+
+function openEditJob(id) {
+  var j = byId(jobs, 'JobID', id); if (!j) return;
+  openModal('<div class="mh"><div class="mt">Edit ' + esc(id) + '</div></div>' +
+    fg('Technician', 'e-tech', 'list="techs"', j.Technician) + dl('techs', techNames()) +
+    '<div class="f2">' + fg('Due date', 'e-due', 'type="date"', toISO(j.DueDate)) + fg('Phone', 'e-phone', 'type="tel"', j.Phone) + '</div>' +
+    '<div class="f2">' + fg('Estimate (Rs.)', 'e-est', 'type="number" min="0"', j.Estimate) + fg('Final amount (Rs.)', 'e-final', 'type="number" min="0"', j.FinalAmount) + '</div>' +
+    sel('Payment', 'e-pay', ['Due', 'Advance', 'Paid'], j.Payment) +
+    '<div class="fg"><label class="fl" for="e-rem">Remarks</label><textarea class="fi" id="e-rem" rows="2">' + esc(j.Remarks) + '</textarea></div>' +
+    '<button class="go" data-act="saveEdit" data-id="' + esc(id) + '">Save changes</button><button class="no" data-act="close">Cancel</button>');
+}
+function saveEdit(btn, id) {
+  var data = { Technician: v$('e-tech'), DueDate: v$('e-due'), Phone: v$('e-phone'), Estimate: v$('e-est'), FinalAmount: v$('e-final'), Payment: v$('e-pay'), Remarks: v$('e-rem') };
+  busy(btn, updRec('jobs', id, data)).then(function (rec) { replaceLocal('jobs', rec); closeModal(); renderAll(); toast(id + ' updated'); }).catch(explain);
+}
+
+/* ---- challans ---- */
+function openNewChallan() {
+  openModal('<div class="mh"><div class="mt">+ New Challan</div></div>' +
+    '<div class="fg"><label class="fl" for="c-job">Link to service job</label><select class="fi" id="c-job">' + jobOptions('') + '</select></div>' +
+    sel('Call type', 'c-type', ['Regular Sales', 'Free Replacement', 'After Rectification', 'Warranty Replace', 'Given as Standby', 'Stock Transfer'], 'Regular Sales') +
+    fg('Customer name', 'c-cust') + '<div class="f2">' + fg('Phone', 'c-phone', 'type="tel"') + fg('Address', 'c-addr') + '</div>' +
+    '<div class="f2">' + fg('Product', 'c-prod') + fg('Brand / model', 'c-brand') + '</div>' + fg('Serial no.', 'c-serial') + fg('Problem', 'c-prob') +
+    sel('Service type', 'c-svc', ['Repair', 'Replace', 'Demo', 'Installation', 'AMC'], 'Repair') +
+    '<div class="f2">' + fg('Estimate (Rs.)', 'c-est', 'type="number" min="0"') + fg('Advance (Rs.)', 'c-adv', 'type="number" min="0"') + '</div>' +
+    '<button class="go" data-act="saveChallan">Save challan</button><button class="no" data-act="close">Cancel</button>');
+}
+function saveChallan(btn) {
+  if (!v$('c-cust') || !v$('c-prod')) return toast('Customer and product are required');
+  var data = { JobNo: v$('c-job'), CallType: v$('c-type'), Customer: v$('c-cust'), Phone: v$('c-phone'), Address: v$('c-addr'), Product: v$('c-prod'), Brand: v$('c-brand'), Serial: v$('c-serial'), Problem: v$('c-prob'), ServiceType: v$('c-svc'), Estimate: v$('c-est'), Advance: v$('c-adv') };
+  busy(btn, addRec('challans', data)).then(function (rec) { replaceLocal('challans', rec); closeModal(); renderAll(); toast('Saved ' + rec.ChallanID); }).catch(explain);
+}
+function openChallan(id) {
+  var c = byId(challans, 'ChallanID', id); if (!c) return;
+  openModal('<div class="mh"><div class="mt">' + esc(c.ChallanID) + '</div></div>' +
+    sec('Challan', kv('Customer', c.Customer) + kv('Phone', c.Phone, 'mono') + kv('Product', c.Product) + kv('Linked job', c.JobNo, 'mono') + kv('Call type', c.CallType) + kv('Service type', c.ServiceType) + kv('Estimate', money(c.Estimate), 'mono') + kv('Advance', money(c.Advance), 'mono')) +
+    '<div class="ds"><div class="dt">Actions</div>' + pItem('pChallanRec', id, 'Print challan', 'A4, ready to print') +
+    '<div class="ab"><button class="as" data-act="wa" data-type="challans" data-id="' + esc(id) + '">WhatsApp</button>' + (can('del') ? '<button class="ad" data-act="del" data-type="challans" data-id="' + esc(id) + '">Delete</button>' : '') + '</div></div><button class="no" data-act="close">Close</button>');
+}
+
+/* ---- vendor jobs ---- */
+function openNewVendor(jobId) {
+  var j = jobId ? byId(jobs, 'JobID', jobId) : null; j = j || {};
+  openModal('<div class="mh"><div class="mt">+ Send to Vendor</div></div>' +
+    '<div class="fg"><label class="fl" for="v-job">Service job</label><select class="fi" id="v-job">' + jobOptions(jobId) + '</select></div>' +
+    fg('Customer', 'v-cust', '', j.Customer) + '<div class="f2">' + fg('Product', 'v-prod', '', j.Product) + fg('Brand / model', 'v-brand', '', j.Brand) + '</div>' +
+    fg('Serial no.', 'v-serial', '', j.Serial) + fg('Problem', 'v-prob', '', j.Problem) +
+    '<div class="f2">' + fg('Vendor', 'v-vendor', 'list="vnames"') + fg('Vendor phone', 'v-vphone', 'type="tel"') + '</div>' + dl('vnames', vendorNames()) +
+    '<div class="f2">' + fg('Sent on', 'v-sent', 'type="date"', toISO(td())) + fg('Expected back', 'v-exp', 'type="date"') + '</div>' +
+    fg('Vendor receipt no.', 'v-rec') +
+    '<button class="go" data-act="saveVendor">Save</button><button class="no" data-act="close">Cancel</button>');
+}
+function saveVendor(btn) {
+  if (!v$('v-vendor') || !v$('v-prod')) return toast('Vendor and product are required');
+  var data = { JobNo: v$('v-job'), Customer: v$('v-cust'), Product: v$('v-prod'), Brand: v$('v-brand'), Serial: v$('v-serial'), Problem: v$('v-prob'), VendorName: v$('v-vendor'), VendorContact: v$('v-vphone'), SentDate: v$('v-sent'), ExpectedReturn: v$('v-exp'), ReceiptNo: v$('v-rec') };
+  busy(btn, addRec('vendors', data)).then(function (rec) { replaceLocal('vendors', rec); closeModal(); renderAll(); toast('Saved ' + rec.VendorJobID); }).catch(explain);
+}
+function openVendor(id) {
+  var v = byId(vendors, 'VendorJobID', id); if (!v) return;
+  openModal('<div class="mh"><div class="mt" style="color:var(--purple)">' + esc(v.VendorJobID) + '</div><span class="badge b-' + vStatusKey(v) + '">' + esc(v.Status) + '</span></div>' +
+    sec('Job', kv('Customer', v.Customer) + kv('Product', v.Product) + kv('Vendor', v.VendorName) + kv('Vendor phone', v.VendorContact, 'mono') + kv('Linked job', v.JobNo, 'mono') + kv('Receipt no.', v.ReceiptNo, 'mono') + kv('Sent', v.SentDate, 'mono') + kv('Expected back', v.ExpectedReturn, 'mono') + kv('Actual return', v.ActualReturn, 'mono') + kv('Vendor charge', money(v.VendorCharge), 'mono') + kv('Work done', v.WorkDone, '', true)) +
+    (can('write') ? '<div class="ab">' + (v.Status === 'At Vendor' ? '<button class="ap" data-act="vBack" data-id="' + esc(id) + '">Received back</button>' : '') + (v.Status !== 'Delivered' ? '<button class="ag" data-act="vDone" data-id="' + esc(id) + '">Delivered to customer</button>' : '') + (can('del') ? '<button class="ad" data-act="del" data-type="vendors" data-id="' + esc(id) + '">Delete</button>' : '') + '</div>' : '') +
+    '<div class="ds" style="margin-top:16px"><div class="dt">Print documents</div>' + pItem('pVDispatch', id, 'Dispatch slip', 'Material sent to vendor') + pItem('pVReceipt', id, 'Return receipt', 'Material received back') + '</div><button class="no" data-act="close">Close</button>');
+}
+function openVBack(id) {
+  var v = byId(vendors, 'VendorJobID', id); if (!v) return;
+  openModal('<div class="mh"><div class="mt">Received back ' + esc(id) + '</div></div>' + fg('Work done by vendor', 'b-work', '', v.WorkDone) + fg('Vendor charge (Rs.)', 'b-chg', 'type="number" min="0"', v.VendorCharge) +
+    '<button class="go" data-act="saveVBack" data-id="' + esc(id) + '">Save</button><button class="no" data-act="close">Cancel</button>');
+}
+function saveVBack(btn, id) {
+  busy(btn, updRec('vendors', id, { Status: 'Received Back', WorkDone: v$('b-work'), VendorCharge: v$('b-chg') })).then(function (rec) { replaceLocal('vendors', rec); closeModal(); renderAll(); toast('Marked received back'); }).catch(explain);
+}
+function vDone(id) { updRec('vendors', id, { Status: 'Delivered' }).then(function (rec) { replaceLocal('vendors', rec); closeModal(); renderAll(); toast('Marked delivered'); }).catch(explain); }
+
+/* ---- other actions ---- */
+function whatsapp(type, id) {
+  var rec = type === 'challans' ? byId(challans, 'ChallanID', id) : byId(jobs, 'JobID', id); if (!rec) return;
+  var digits = String(rec.Phone || '').replace(/\D/g, '');
+  if (digits.length === 12 && digits.indexOf('91') === 0) digits = digits.slice(2);
+  if (digits.length !== 10) return toast('This customer has no valid 10-digit mobile number');
+  var text;
+  if (type === 'challans') text = 'Dear ' + rec.Customer + ', we have received your ' + rec.Product + ' at Placewell Retail (ref ' + rec.ChallanID + '). Call ' + COMPANY.customerPhone + ' for any query. Thank you.';
+  else {
+    var s = rec.Status === 'Delivered' ? 'has been delivered. Thank you for choosing Placewell' : (rec.Status === 'In Progress' ? 'is under repair' : 'has been received and is in our queue');
+    text = 'Dear ' + rec.Customer + ', your ' + rec.Product + ' (job ' + rec.JobID + ') ' + s + '. Call ' + COMPANY.customerPhone + ' for any query. - Placewell Retail';
+  }
+  window.open('https://wa.me/91' + digits + '?text=' + encodeURIComponent(text), '_blank', 'noopener');
+}
+function del(type, id) {
+  if (!confirm('Delete ' + id + ' permanently? This cannot be undone.')) return;
+  delRec(type, id).then(function () { var L = listFor(type); var r = byId(L, idCol(type), id); if (r) L.splice(L.indexOf(r), 1); closeModal(); renderAll(); toast('Deleted ' + id); }).catch(explain);
+}
+
+/* =====================================================================
+   PRINTING  (all values escaped; opens a clean A4 page with 1 inch margins)
+   ===================================================================== */
+var PCSS = '@page{size:A4;margin:1in}*{box-sizing:border-box}body{font-family:Arial,Helvetica,sans-serif;font-size:11.5px;color:#111;margin:0}' +
+  '.hd{display:flex;justify-content:space-between;gap:12px;border-bottom:2.5px solid #111;padding-bottom:10px;margin-bottom:12px}' +
+  '.co b{font-family:monospace;font-size:19px;letter-spacing:1px}.co div{font-size:9px;color:#444;line-height:1.5}.co .lg{font-size:9px;letter-spacing:2px;text-transform:uppercase;color:#555}' +
+  '.dn{text-align:right}.dn .t{font-family:monospace;font-weight:800;letter-spacing:2px;color:#9a6b00;text-transform:uppercase;font-size:15px}.dn .n{font-family:monospace;font-weight:700;font-size:20px;margin-top:3px}.dn .d{font-size:10px;color:#777;margin-top:3px}' +
+  '.sc{border:1px solid #bbb;margin-bottom:10px}.sc .h{background:#111;color:#f5a800;font-family:monospace;font-size:8.5px;letter-spacing:2px;text-transform:uppercase;padding:4px 8px}' +
+  '.fs{display:flex;flex-wrap:wrap}.f{padding:5px 8px;border-bottom:1px solid #ddd}.f small{display:block;font-family:monospace;font-size:7.5px;letter-spacing:1px;text-transform:uppercase;color:#888}.f div{font-weight:600;min-height:15px;margin-top:2px}' +
+  'table{border-collapse:collapse;width:100%}th,td{border:1px solid #bbb;padding:5px 7px;font-size:9.5px;text-align:left}th{background:#eee;font-family:monospace;font-size:8px;text-transform:uppercase;letter-spacing:1px}' +
+  '.tm{background:#f7f7f7;border:1px solid #ddd;padding:8px;margin-top:10px;font-size:9px;color:#555;line-height:1.6}.tm b{font-family:monospace;letter-spacing:1px;text-transform:uppercase;font-size:8.5px;color:#111}' +
+  '.sg{display:flex;margin-top:26px;border-top:1px solid #ddd;padding-top:10px}.sg div{flex:1;text-align:center;font-family:monospace;font-size:8px;letter-spacing:1px;text-transform:uppercase;color:#777}.sg i{display:block;border-bottom:1px solid #888;height:34px;margin:0 12px 4px}' +
+  '.nt{border:1px solid #f5a800;background:#fffbea;padding:7px;font-size:9.5px;color:#555;margin-top:10px}';
+function pdoc(title, no, body) {
+  var hd = '<div class="hd"><div class="co"><b>PLACE<span style="color:#9a6b00">WELL</span></b><div class="lg">' + esc(COMPANY.legal) + '</div><div>' +
+    COMPANY.lines.map(esc).join('<br>') + '<br>' + esc(COMPANY.taxLine) + '</div></div><div class="dn"><div class="t">' + esc(title) + '</div><div class="n">' + esc(no) + '</div><div class="d">' + esc(td()) + '</div></div></div>';
+  return '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>' + esc(title + ' ' + no) + '</title><style>' + PCSS + '</style></head><body>' + hd + body + '</body></html>';
+}
+function F(label, val, w) { return '<div class="f" style="width:' + (w || 50) + '%"><small>' + esc(label) + '</small><div>' + esc(val || '') + '</div></div>'; }
+function SC(title, inner) { return '<div class="sc"><div class="h">' + esc(title) + '</div><div class="fs">' + inner + '</div></div>'; }
+function TERMS() { return '<div class="tm"><b>Terms &amp; conditions</b><br>1. No warranty on physically damaged or tampered goods.<br>2. Please collect goods within 25 days of receipt; uncollected goods may be scrapped.<br>3. Please do not hand over accessories with the goods; if given, Placewell will not be held responsible.</div>'; }
+function SIG(a) { return '<div class="sg">' + a.map(function (x) { return '<div><i></i>' + esc(x) + '</div>'; }).join('') + '</div>'; }
+function printHTML(html) {
+  var w = window.open('', '_blank');
+  if (w) { w.document.open(); w.document.write(html); w.document.close(); w.focus(); setTimeout(function () { try { w.print(); } catch (e) {} }, 500); return; }
+  var fr = $('pf'); fr.onload = function () { try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) {} }; fr.srcdoc = html;
+}
+
+function challanDoc(c) {
+  var j = c.JobNo ? byId(jobs, 'JobID', c.JobNo) : null;
+  printHTML(pdoc('Service Challan', c.no,
+    SC('Customer', F('Customer name', c.Customer) + F('Phone', c.Phone) + F('Address', c.Address, 100) + F('Date', c.Date, 33) + F('Promise / due date', j ? j.DueDate : c.Due, 33) + F('Job no.', c.JobNo || c.no, 34)) +
+    SC('Product', F('Product', c.Product, 40) + F('Brand / model', c.Brand, 35) + F('Serial no.', c.Serial, 25) + F('Problem reported', c.Problem, 70) + F('Service type', c.ServiceType || 'Repair', 30) +
+      F('Call type', c.CallType || 'Regular Sales', 40) + F('Estimate', c.Estimate ? money(c.Estimate) : '', 30) + F('Advance paid', c.Advance ? money(c.Advance) : '', 30)) +
+    TERMS() + SIG(['Received by (CSE)', 'Customer signature with seal', 'For Placewell'])));
+}
+function pChallan(id) {
+  var j = byId(jobs, 'JobID', id); if (!j) return;
+  var ch = null; challans.forEach(function (c) { if (c.JobNo === id && !ch) ch = c; }); ch = ch || {};
+  challanDoc({ no: j.JobID, Customer: j.Customer, Phone: j.Phone, Address: j.Address || ch.Address, Date: j.Date, JobNo: j.JobID, Due: j.DueDate, Product: j.Product, Brand: j.Brand, Serial: j.Serial, Problem: j.Problem, ServiceType: ch.ServiceType, CallType: ch.CallType, Estimate: j.Estimate, Advance: ch.Advance });
+}
+function pChallanRec(id) { var c = byId(challans, 'ChallanID', id); if (c) challanDoc({ no: c.JobNo || c.ChallanID, Customer: c.Customer, Phone: c.Phone, Address: c.Address, Date: c.Date, JobNo: c.JobNo, Product: c.Product, Brand: c.Brand, Serial: c.Serial, Problem: c.Problem, ServiceType: c.ServiceType, CallType: c.CallType, Estimate: c.Estimate, Advance: c.Advance }); }
+function pJobCard(id) {
+  var j = byId(jobs, 'JobID', id); if (!j) return;
+  printHTML(pdoc('Job Card', j.JobID,
+    SC('Job', F('Customer', j.Customer) + F('Phone', j.Phone) + F('Product', j.Product, 40) + F('Brand / model', j.Brand, 35) + F('Serial no.', j.Serial, 25) + F('Problem', j.Problem, 100)) +
+    SC('Assignment', F('Technician', j.Technician) + F('Received', j.Date, 25) + F('Due', j.DueDate, 25) + F('Estimate', j.Estimate ? money(j.Estimate) : '', 33) + F('Status', statusLabel(effStatus(j)), 33) + F('Remarks', j.Remarks, 34)) +
+    '<div class="sc"><div class="h">Work done (technician to fill)</div><table><tr><th>#</th><th>Action taken</th><th>Parts used</th><th>Time</th></tr>' + '<tr><td>1</td><td>&nbsp;</td><td></td><td></td></tr>'.repeat(4) + '</table></div>' +
+    SC('Outcome', F('Final amount', '', 34) + F('Rectified (Yes/No)', '', 33) + F('Call closed (Yes/No)', '', 33)) + SIG(['Technician', 'QC check', 'Approved by'])));
+}
+function pDelivery(id) {
+  var j = byId(jobs, 'JobID', id); if (!j) return;
+  printHTML(pdoc('Delivery Receipt', j.JobID + '-DR',
+    SC('Customer & product', F('Customer', j.Customer) + F('Phone', j.Phone) + F('Product', j.Product, 40) + F('Brand / model', j.Brand, 35) + F('Serial no.', j.Serial, 25)) +
+    SC('Service', F('Problem reported', j.Problem, 100) + F('Work done', '', 100) + F('Received', j.Date, 33) + F('Delivered', j.DeliveryDate || td(), 33) + F('Job no.', j.JobID, 34)) +
+    SC('Payment', F('Estimate', j.Estimate ? money(j.Estimate) : '', 33) + F('Final amount', j.FinalAmount ? money(j.FinalAmount) : '', 33) + F('Payment', j.Payment, 34)) +
+    '<div class="nt">I confirm receipt of the above product in satisfactory condition after service by ' + esc(COMPANY.legal) + '.</div>' + SIG(['Handed over by', 'Customer signature & date', 'Witness (if any)'])));
+}
+function pVDispatch(id) {
+  var v = byId(vendors, 'VendorJobID', id); if (!v) return;
+  printHTML(pdoc('Vendor Dispatch Slip', v.VendorJobID,
+    '<div class="nt" style="margin:0 0 10px;background:#f6f0fb;border-color:#9c27b0"><b>FROM</b> ' + esc(COMPANY.legal) + ' &nbsp;&rarr;&nbsp; <b>TO</b> ' + esc(v.VendorName) + '</div>' +
+    SC('Dispatch', F('Vendor job', v.VendorJobID, 33) + F('Service job', v.JobNo, 33) + F('Dispatch date', v.SentDate, 34) + F('Vendor', v.VendorName) + F('Vendor phone', v.VendorContact) + F('Expected back', v.ExpectedReturn) + F('Vendor receipt no.', v.ReceiptNo)) +
+    SC('Material', F('Customer', v.Customer) + F('Product', v.Product) + F('Brand / model', v.Brand, 40) + F('Serial no.', v.Serial, 30) + F('Problem', v.Problem, 30)) +
+    '<div class="sc"><div class="h">Items checklist</div><table><tr><th>#</th><th>Item</th><th>Qty</th><th>Condition</th><th>Remarks</th></tr><tr><td>1</td><td>' + esc(v.Product) + '</td><td>1</td><td></td><td></td></tr>' + '<tr><td>&nbsp;</td><td></td><td></td><td></td><td></td></tr>'.repeat(2) + '</table></div>' +
+    '<div class="nt">Please return by <b>' + esc(v.ExpectedReturn || '—') + '</b> with your service report attached.</div>' + SIG(['Dispatched by (Placewell)', 'Received by (vendor)', 'Authorised by'])));
+}
+function pVReceipt(id) {
+  var v = byId(vendors, 'VendorJobID', id); if (!v) return;
+  printHTML(pdoc('Vendor Return Receipt', v.VendorJobID + '-RN',
+    SC('Job', F('Vendor job', v.VendorJobID, 33) + F('Vendor', v.VendorName, 33) + F('Vendor receipt no.', v.ReceiptNo, 34) + F('Product', v.Product, 40) + F('Brand / model', v.Brand, 35) + F('Serial no.', v.Serial, 25) + F('Sent', v.SentDate, 33) + F('Returned', v.ActualReturn || td(), 33) + F('Customer', v.Customer, 34)) +
+    SC('Work by vendor', F('Work done', v.WorkDone, 100) + F('Vendor charge', v.VendorCharge ? money(v.VendorCharge) : '', 50) + F('Status', v.Status, 50)) +
+    '<div class="sc"><div class="h">QC check on return</div><table><tr><th>#</th><th>Item</th><th>Qty</th><th>Condition</th><th>QC OK?</th></tr><tr><td>1</td><td>' + esc(v.Product) + '</td><td>1</td><td></td><td></td></tr><tr><td>2</td><td></td><td></td><td></td><td></td></tr></table></div>' +
+    SIG(['Received by (Placewell)', 'QC check by', 'Vendor representative'])));
+}
+function pReport() {
+  var rows = jobs.map(function (j) { return '<tr><td><b>' + esc(j.JobID) + '</b></td><td>' + esc(j.Date) + '</td><td>' + esc(j.Customer) + '</td><td>' + esc(j.Product) + '</td><td>' + esc(j.Technician) + '</td><td>' + esc(j.Estimate) + '</td><td><b>' + esc(statusLabel(effStatus(j))) + '</b></td><td>' + esc(j.DueDate) + '</td></tr>'; }).join('');
+  printHTML(pdoc('Register Report', td(), '<table><tr><th>Job</th><th>Date</th><th>Customer</th><th>Product</th><th>Tech</th><th>Est</th><th>Status</th><th>Due</th></tr>' + rows + '</table>'));
+}
+
+/* =====================================================================
+   LOGIN / SESSION
+   ===================================================================== */
+function showApp() {
+  $('login').hidden = true; $('app').hidden = false;
+  document.body.className = 'r-' + ROLE;
+  $('roleChip').textContent = LIVE ? ROLE : 'demo';
+  $('logoutBtn').hidden = !LIVE;
+}
+function showLogin(msg) { $('app').hidden = true; $('login').hidden = false; $('loginErr').textContent = msg || ''; $('codeInput').value = ''; setTimeout(function () { $('codeInput').focus(); }, 50); }
+function doLogin(btn) {
+  var code = $('codeInput').value.trim();
+  if (!code) { $('loginErr').textContent = 'Please enter your access code'; return; }
+  CODE = code; btn.disabled = true; $('loginErr').textContent = '';
+  api('login').then(function (r) {
+    ROLE = r.role;
+    store('local').del('pw_code'); store('session').del('pw_code');
+    store($('remember').checked ? 'local' : 'session').set('pw_code', code);
+    showApp(); return syncAll(true);
+  }).catch(function (e) {
+    CODE = ''; $('loginErr').textContent = e.auth ? 'Wrong access code' : 'Could not connect. Check internet and the app URL.';
+  }).then(function () { btn.disabled = false; });
+}
+function logout(msg) {
+  store('local').del('pw_code'); store('session').del('pw_code');
+  CODE = ''; jobs = []; challans = []; vendors = []; closeModal(); showLogin(msg || '');
+}
+function connect() {
+  var u = v$('apiIn');
+  if (!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_\-]+\/exec$/.test(u)) return toast('That does not look like a Web App URL ending in /exec');
+  store('local').set('pw_api_url', u); location.reload();
+}
+
+/* =====================================================================
+   EVENTS (no inline handlers; ids are read from data- attributes)
+   ===================================================================== */
+var ACTS = {
+  login: function (d, el) { doLogin(el); }, logout: function () { logout(); }, sync: function () { syncAll(false); },
+  nav: function (d) { document.querySelectorAll('.page').forEach(function (p) { p.classList.remove('on'); }); $('p-' + d.page).classList.add('on'); document.querySelectorAll('.nav').forEach(function (n) { n.classList.toggle('on', n.dataset.page === d.page); }); if (LIVE) syncAll(true); },
+  job: function (d) { openJob(d.id); }, challan: function (d) { openChallan(d.id); }, vendor: function (d) { openVendor(d.id); },
+  newJob: openNewJob, newChallan: openNewChallan, newVendor: function (d) { openNewVendor(d.id); },
+  saveJob: function (d, el) { saveJob(el); }, saveChallan: function (d, el) { saveChallan(el); }, saveVendor: function (d, el) { saveVendor(el); },
+  statusMenu: function (d) { openStatusMenu(d.id); }, saveStatus: function (d, el) { saveStatus(el, d.id); },
+  deliver: function (d) { deliverMenu(d.id); }, saveDeliver: function (d, el) { saveDeliver(el, d.id); },
+  editJob: function (d) { openEditJob(d.id); }, saveEdit: function (d, el) { saveEdit(el, d.id); },
+  vBack: function (d) { openVBack(d.id); }, saveVBack: function (d, el) { saveVBack(el, d.id); }, vDone: function (d) { vDone(d.id); },
+  wa: function (d) { whatsapp(d.type || 'jobs', d.id); }, del: function (d) { del(d.type, d.id); },
+  pChallan: function (d) { pChallan(d.id); }, pChallanRec: function (d) { pChallanRec(d.id); }, pJobCard: function (d) { pJobCard(d.id); }, pDelivery: function (d) { pDelivery(d.id); },
+  pVDispatch: function (d) { pVDispatch(d.id); }, pVReceipt: function (d) { pVReceipt(d.id); }, pReport: pReport,
+  sf: function (d) { sFilter = d.val; renderJobs(); }, vf: function (d) { vFilter = d.val; renderVendors(); },
+  connect: connect, close: closeModal
+};
+document.addEventListener('click', function (e) {
+  if (e.target === $('ov')) return closeModal();
+  var el = e.target.closest('[data-act]'); if (!el) return;
+  var fn = ACTS[el.dataset.act]; if (fn) fn(el.dataset, el);
+});
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape') closeModal();
+  if (e.key === 'Enter') {
+    if (e.target.id === 'codeInput') { doLogin($('loginBtn')); return; }
+    if (e.target.getAttribute && e.target.getAttribute('role') === 'button') e.target.click();
+  }
+});
+document.addEventListener('input', function (e) { if (e.target.id === 'sSearch') renderJobs(); if (e.target.id === 'cSearch') renderChallans(); });
+document.addEventListener('change', function (e) {
+  var t = e.target.id;
+  if (t === 'c-job') { var j = byId(jobs, 'JobID', e.target.value); if (j) { setIf('c-cust', j.Customer); setIf('c-phone', j.Phone); setIf('c-addr', j.Address); setIf('c-prod', j.Product); setIf('c-brand', j.Brand); setIf('c-serial', j.Serial); setIf('c-prob', j.Problem); setIf('c-est', j.Estimate); } }
+  if (t === 'v-job') { var k = byId(jobs, 'JobID', e.target.value); if (k) { setIf('v-cust', k.Customer); setIf('v-prod', k.Product); setIf('v-brand', k.Brand); setIf('v-serial', k.Serial); setIf('v-prob', k.Problem); } }
+});
+document.addEventListener('visibilitychange', function () { if (!document.hidden && LIVE && CODE) syncAll(true); });
+setInterval(function () { if (!document.hidden && LIVE && CODE && !$('ov').classList.contains('on')) syncAll(true); }, 90000);
+
+/* =====================================================================
+   START
+   ===================================================================== */
+(function boot() {
+  if (!LIVE) { demoData(); showApp(); renderAll(); return; }
+  CODE = store('local').get('pw_code') || store('session').get('pw_code') || '';
+  if (!CODE) return showLogin();
+  api('login').then(function (r) { ROLE = r.role; showApp(); return syncAll(true); })
+    .catch(function (e) { CODE = ''; showLogin(e.auth ? 'Please log in again.' : 'Could not reach the server. Check internet, then log in.'); });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,40 @@
+# Placewell Service Manager: Setup Guide (v2, about 20 minutes)
+
+## 1. Create the Sheet and paste the backend
+1. Go to sheets.google.com, create a blank sheet, name it **Placewell Service Manager**.
+2. Extensions > Apps Script. Delete the default code. Paste the whole of `Code.gs`. Save.
+
+## 2. Set access codes (once)
+1. In `setAccessCodes()` type three different codes (8+ characters) between the quotes: owner, staff (front desk), technician.
+2. Select `setAccessCodes` in the function dropdown, click Run, and approve the permissions.
+3. **Delete the codes from the quotes again and Save.** Only scrambled versions are stored.
+4. Select `setupSheets` and Run. Four tabs are created (ServiceJobs, Challans, VendorJobs, ActivityLog). No sample data is added.
+
+## 3. Deploy
+Deploy > New deployment > Web app. Execute as: **Me**. Who has access: **Anyone** (every request still needs a valid code). Deploy, then copy the URL ending in `/exec`.
+After any later edit of Code.gs: Deploy > Manage deployments > Edit > New version.
+
+## 4. Put the URL in the app
+Open `Placewell Service Manager App.html` in a text editor. Find `var SHEET_API_FIXED = '';` and paste the URL between the quotes. Save.
+Check these lines in `COMPANY` just below: phone numbers, email, address and the tax line. The tax line currently shows the VAT/CST numbers read from your 2017 challan; replace with your GSTIN if that is what you now print.
+Edit `KNOWN_TECHS` / `KNOWN_VENDORS` if you want names pre-suggested (new names you type are remembered automatically).
+
+## 5. Host it so phones can open it
+Free option: create a GitHub account, a new public repository, upload the file renamed to `index.html`, then Settings > Pages > deploy from main branch. You get a link like `https://yourname.github.io/repo/`.
+(The page contains no customer data; data is only fetched after login.)
+Phones: open the link, then Android Chrome: menu > Add to Home screen. iPhone Safari: Share > Add to Home Screen.
+
+## 6. Who gets which code
+| Role | Can do |
+|---|---|
+| Owner | Everything, including delete |
+| Staff | View, add, edit, mark delivered. No delete |
+| Technician | View; change status (not Delivered) and remarks only |
+
+If a code is shared or a phone is lost: run `setAccessCodes()` again with new codes. Old codes stop working at once.
+
+## 7. Pilot first
+For 1 to 2 weeks run 2 or 3 staff on the app **alongside** the paper register. Compare daily. Print a challan and a job card and check the layout on your printer.
+
+## Honest limits
+Tested with a simulated Sheet and simulated browser (85 automated checks), **not** yet on a real Google Sheet, real phones or your printer. Expect small fixes during the pilot. Code guessing is only slowed (1.5 s per wrong try), not locked out.
