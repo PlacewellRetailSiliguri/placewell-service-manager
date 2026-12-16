@@ -36,6 +36,7 @@ async function demo(){
   click(w,'[data-act=nav][data-page=ven]');ok(w.document.getElementById('p-ven').classList.contains('on'),'nav to vendor');
   click(w,'[data-act=vendor]');click(w,'[data-act=vBack]');setv(w,'b-work','Board');setv(w,'b-chg','500');click(w,'[data-act=saveVBack]');await sleep(30);
   ok(/Received Back/.test(w.document.getElementById('venList').textContent),'vendor received back');
+  click(w,'[data-act=nav][data-page=job]');
   // input rules
   const before=d0();function d0(){return w.document.querySelectorAll('#jobList .item').length}
   click(w,'[data-act=newJob]');setv(w,'f-cust','Rule Test');setv(w,'f-prod','Phone');setv(w,'f-phone','12345');click(w,'[data-act=saveJob]');await sleep(30);
