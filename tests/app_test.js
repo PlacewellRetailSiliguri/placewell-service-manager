@@ -1,6 +1,6 @@
 const {JSDOM}=require('jsdom');const fs=require('fs');const vm=require('vm');const makeEnv=require('./gs_harness');
 let pass=0,fail=0;const ok=(c,m)=>{if(c)pass++;else{fail++;console.log('FAIL:',m)}};
-const html=fs.readFileSync('../index.html','utf8').replace(/<link[^>]*fonts[^>]*>/,'');
+const html=fs.readFileSync('../index.html','utf8').replace(/<link[^>]*fonts[^>]*>/,'').replace(/var SHEET_API_FIXED = '[^']*';/,"var SHEET_API_FIXED = '';");
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const click=(w,sel)=>{const el=typeof sel==='string'?w.document.querySelector(sel):sel;if(!el)throw new Error('no '+sel);el.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
 const setv=(w,id,v)=>{const e=w.document.getElementById(id);e.value=v;e.dispatchEvent(new w.Event('input',{bubbles:true}));e.dispatchEvent(new w.Event('change',{bubbles:true}))};
@@ -17,7 +17,7 @@ async function demo(){
   click(w,'[data-act=newJob]');setv(w,'f-cust','<b>Test</b>');setv(w,'f-prod','Laptop');setv(w,'f-phone','9800011111');
   click(w,'[data-act=saveJob]');await sleep(30);
   ok(w.document.querySelectorAll('#jobList .item').length===5,'job added');
-  ok(!w.document.querySelector('#jobList b'),'customer name HTML escaped in list');
+  ok(!w.document.querySelector('#jobList .nm b')&&/<b>Test<\/b>/.test(w.document.querySelector('#jobList .nm').textContent),'customer name HTML escaped in list');
   ok(/PW-0006/.test(w.document.getElementById('mc').textContent),'detail opens with new id');
   // deliver flow
   click(w,'[data-act=deliver]');setv(w,'d-final','1200');setv(w,'d-pay','Paid');click(w,'[data-act=saveDeliver]');await sleep(30);
@@ -36,6 +36,17 @@ async function demo(){
   click(w,'[data-act=nav][data-page=ven]');ok(w.document.getElementById('p-ven').classList.contains('on'),'nav to vendor');
   click(w,'[data-act=vendor]');click(w,'[data-act=vBack]');setv(w,'b-work','Board');setv(w,'b-chg','500');click(w,'[data-act=saveVBack]');await sleep(30);
   ok(/Received Back/.test(w.document.getElementById('venList').textContent),'vendor received back');
+  // PWA + install UI
+  const d=w.document;
+  ok(d.querySelector('link[rel=manifest]')&&d.querySelector('link[rel=apple-touch-icon]')&&/viewport-fit=cover/.test(d.querySelector('meta[name=viewport]').content),'manifest, apple icon, viewport-fit present');
+  ok(d.querySelector('meta[name=apple-mobile-web-app-capable]')&&d.querySelector('meta[name=mobile-web-app-capable]'),'standalone meta tags');
+  ok(!d.getElementById('instBtn').hidden,'install button visible in browser');
+  click(w,'#instBtn');ok(/Add to Home Screen/.test(d.getElementById('mc').textContent)&&/Share/.test(d.getElementById('mc').textContent)&&/Install app/.test(d.getElementById('mc').textContent),'install guide opens with iPhone + Android steps');
+  click(w,'[data-act=close]');
+  click(w,'[data-act=nav][data-page=chal]');ok(d.getElementById('fab').getAttribute('data-act')==='newChallan','FAB switches to New Challan');
+  click(w,'[data-act=nav][data-page=job]');
+  ok(d.querySelector('#jobList a.call[href^="tel:"]'),'call button on job card');
+  click(w,'[data-act=hideInst]');ok(d.getElementById('instCard').hidden,'install card can be dismissed');
   ok(errs.length===0,'demo: no JS errors '+errs.join('|'));
   w.close();
 }
