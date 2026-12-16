@@ -47,7 +47,7 @@ a{color:inherit;text-decoration:none}
 .dot.syncing{background:var(--amber);animation:pulse .8s infinite}
 .dot.err{background:var(--red)}
 @keyframes pulse{50%{opacity:.3}}
-.tb{font-size:14px;font-weight:600;min-height:40px;padding:0 12px;border:1px solid var(--bd2);background:transparent;color:var(--ink);cursor:pointer;border-radius:10px}
+.tb{display:inline-flex;align-items:center;justify-content:center;gap:8px;font-size:14px;font-weight:600;min-height:40px;padding:0 12px;border:1px solid var(--bd2);background:transparent;color:var(--ink);cursor:pointer;border-radius:10px}
 .tb.inst{background:var(--amber);border-color:var(--amber);color:#000}
 .bottomnav{display:flex;background:var(--hd);border-top:1px solid var(--bd);flex-shrink:0;padding-bottom:var(--sab)}
 .nav{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:60px;cursor:pointer;gap:3px;border:0;background:none;color:var(--ink3);position:relative}
@@ -72,6 +72,7 @@ a{color:inherit;text-decoration:none}
 .k-done{border-left-color:var(--green)}.k-done b{color:var(--green)}
 .k-vendor{border-left-color:var(--purple)}.k-vendor b{color:var(--purple)}
 .k-over{border-left-color:var(--red)}.k-over b{color:var(--red)}
+.k-pay{border-left-color:var(--amber2)}.k-pay b{color:var(--amber2)}
 .act{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--bd);cursor:pointer;min-height:56px}
 .act:last-child{border-bottom:0}
 .act .d{width:10px;height:10px;border-radius:50%;flex-shrink:0}
@@ -186,9 +187,9 @@ body.r-tech .w{display:none!important}
 }
 /* desktop: sidebar layout, wide content, card grids */
 @media(min-width:960px){
-  #app{display:grid;grid-template-columns:250px 1fr;grid-template-rows:auto 1fr}
+  #app{display:grid;grid-template-columns:220px 1fr;grid-template-rows:auto 1fr}
   .bottomnav{grid-column:1;grid-row:1/3;flex-direction:column;justify-content:flex-start;align-items:stretch;border-top:0;border-right:1px solid var(--bd);padding:22px 14px;gap:6px;background:var(--hd)}
-  .sidelogo{display:block;width:150px;height:150px;border-radius:18px;margin:0 auto 22px}
+  .sidelogo{display:block;width:130px;height:130px;border-radius:18px;margin:0 auto 22px}
   .nav{flex:0 0 auto;flex-direction:row;justify-content:flex-start;gap:14px;min-height:54px;padding:0 16px;border-radius:12px}
   .nav.on{background:rgba(255,152,0,.14)}
   .nav.on::before{left:0;right:auto;top:18%;bottom:18%;width:4px;height:auto;border-radius:0 4px 4px 0}
@@ -196,9 +197,9 @@ body.r-tech .w{display:none!important}
   .nav i svg.ic{width:24px;height:24px}
   .topbar{grid-column:2;grid-row:1;padding:12px 32px;border-bottom:1px solid var(--bd)}
   .topbar .brand{display:none}
-  .main{grid-column:2;grid-row:2;padding-bottom:60px}
-  .page{max-width:1240px;padding:28px 32px}
-  .stats{grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}
+  .main{grid-column:2;grid-row:2;padding-bottom:110px}
+  .page{max-width:1240px;padding:26px 28px}
+  .stats{grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
   .st{font-size:28px}
   .sb{max-width:560px}
   #jobList,#chalList,#venList{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:14px;align-items:start}
@@ -209,6 +210,42 @@ body.r-tech .w{display:none!important}
   .main{scroll-behavior:smooth}
 }
 @media(min-width:1500px){.page{max-width:1400px}}
+@media(min-width:1300px){.stats{grid-template-columns:repeat(7,1fr)}}
+.tbl-wrap{display:none}.exp{display:none}
+.dash2{display:block}
+@media(min-width:960px){
+  #jobList,#chalList,#venList{display:none!important}
+  .tbl-wrap{display:block}
+  #p-job,#p-chal,#p-ven{max-width:none}
+  body.r-owner .exp{display:inline-flex}
+  .dash2{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+  .sh{margin-bottom:16px}.sh .exp{margin-left:auto}
+  .tbl-scroll{overflow:auto;max-height:calc(100vh - 330px);border:1px solid var(--bd);border-radius:12px;background:var(--s1)}
+  table.reg{border-collapse:separate;border-spacing:0;width:100%;font-size:13.5px}
+  table.reg th{position:sticky;top:0;z-index:2;background:#0c0c0a;color:var(--ink2);font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;text-align:left;padding:11px 10px;border-bottom:2px solid var(--amber);white-space:nowrap;cursor:pointer;user-select:none}
+  table.reg th:hover{color:var(--amber)}
+  table.reg th.on{color:var(--amber)}
+  table.reg th .sa{font-size:9px;margin-left:5px}
+  table.reg td{padding:9px 10px;border-bottom:1px solid var(--bd);white-space:nowrap;max-width:190px;overflow:hidden;text-overflow:ellipsis}
+  table.reg td.wide{white-space:normal;min-width:150px;max-width:220px;line-height:1.3}
+  table.reg td.prod{white-space:normal;min-width:120px;line-height:1.3}
+  table.reg td.prod small{display:block;color:var(--ink3);font-size:12px}
+  table.reg th:first-child,table.reg td:first-child{position:sticky;left:0;z-index:1;background:var(--s1)}
+  table.reg th:first-child{z-index:3;background:#0c0c0a}
+  table.reg tbody tr:nth-child(even) td:first-child{background:#20201d}
+  table.reg tbody tr:hover td:first-child{background:#2b2418}
+  table.reg th.r,table.reg td.r{text-align:right;font-variant-numeric:tabular-nums}
+  table.reg tbody tr{cursor:pointer}
+  table.reg tbody tr:nth-child(even){background:rgba(255,255,255,.02)}
+  table.reg tbody tr:hover{background:rgba(255,152,0,.09)}
+  table.reg tr.tr-over{box-shadow:inset 4px 0 0 var(--red)}
+  table.reg td.idc{color:var(--amber);font-weight:800;font-family:var(--fh)}
+  table.reg td.late{color:var(--red);font-weight:700}
+  table.reg .mute{color:var(--ink3)}
+  table.reg .badge{margin:0;font-size:11px;padding:2px 9px}
+  .tbl-sum{margin-top:10px;font-size:14px;color:var(--ink2)}.tbl-sum b{color:var(--ink)}
+  .sb{max-width:620px}
+}
 @media(min-width:720px) and (max-width:959px){.fab{right:calc(50% - 340px)}}
 </style>
 </head>
@@ -246,23 +283,24 @@ body.r-tech .w{display:none!important}
       <div class="instcard" id="instCard" hidden><img src="assets/icon-192.png" alt=""><div><b>Install on your phone</b>One tap from your Home Screen, like a normal app.</div><button class="add" data-act="install">How</button><button class="x" data-act="hideInst" aria-label="Dismiss"><span data-ic="x"></span></button></div>
       <div class="banner" id="banner" hidden></div>
       <div class="stats" id="stats"></div>
-      <div class="card"><div class="ct">Needs attention &amp; recent</div><div id="feed"></div></div>
+      <div class="dash2"><div class="card"><div class="ct">Needs attention &amp; recent jobs</div><div id="feed"></div></div>
+      <div class="card"><div class="ct">At vendors (not yet returned)</div><div id="vfeed"></div></div></div>
     </div>
     <div class="page" id="p-job">
-      <div class="sh"><div class="st">Service Register</div></div>
+      <div class="sh"><div class="st">Service Register</div><button class="tb exp" data-act="export" data-type="jobs"><span data-ic="download"></span> Export CSV</button></div>
       <div class="sb"><span data-ic="search"></span><input id="sSearch" type="search" placeholder="Search job, customer, product, phone"></div>
       <div class="tabs" id="sTabs"></div>
-      <div id="jobList"></div>
+      <div id="jobList"></div><div class="tbl-wrap" id="jobTable"></div>
     </div>
     <div class="page" id="p-chal">
-      <div class="sh"><div class="st">Challans</div></div>
+      <div class="sh"><div class="st">Challans</div><button class="tb exp" data-act="export" data-type="challans"><span data-ic="download"></span> Export CSV</button></div>
       <div class="sb"><span data-ic="search"></span><input id="cSearch" type="search" placeholder="Search challan, customer, product"></div>
-      <div id="chalList"></div>
+      <div id="chalList"></div><div class="tbl-wrap" id="chalTable"></div>
     </div>
     <div class="page" id="p-ven">
-      <div class="sh"><div class="st">Vendor Job Work</div></div>
+      <div class="sh"><div class="st">Vendor Job Work</div><button class="tb exp" data-act="export" data-type="vendors"><span data-ic="download"></span> Export CSV</button></div>
       <div class="tabs" id="vTabs"></div>
-      <div id="venList"></div>
+      <div id="venList"></div><div class="tbl-wrap" id="venTable"></div>
     </div>
   </div>
   <button class="fab w" id="fab" data-act="newJob"><i data-ic="plus"></i><span id="fabLbl">New Job</span></button>
@@ -535,7 +573,7 @@ function renderDash() {
   var c = { Pending: 0, Progress: 0, Delivered: 0, Overdue: 0 };
   jobs.forEach(function (j) { c[effStatus(j)]++; });
   var atV = vendors.filter(function (v) { return v.Status === 'At Vendor'; }).length;
-  var S = [['total', jobs.length, 'Total Jobs'], ['pending', c.Pending, 'Pending'], ['progress', c.Progress, 'In Progress'], ['done', c.Delivered, 'Delivered'], ['vendor', atV, 'At Vendor'], ['over', c.Overdue, 'Overdue']];
+  var S = [['total', jobs.length, 'Total Jobs'], ['pending', c.Pending, 'Pending'], ['progress', c.Progress, 'In Progress'], ['done', c.Delivered, 'Delivered'], ['vendor', atV, 'At Vendor'], ['over', c.Overdue, 'Overdue'], ['pay', jobs.filter(function (j) { return j.Status === 'Delivered' && j.Payment !== 'Paid'; }).length, 'Payment pending']];
   $('stats').innerHTML = S.map(function (s) { return '<div class="stat k-' + s[0] + '"><b>' + s[1] + '</b><small>' + s[2] + '</small></div>'; }).join('');
   var attention = jobs.filter(function (j) { return effStatus(j) === 'Overdue'; });
   var rest = jobs.filter(function (j) { return effStatus(j) !== 'Overdue'; });
@@ -545,6 +583,12 @@ function renderDash() {
     var k = effStatus(j);
     return '<div class="act" data-act="job" data-id="' + esc(j.JobID) + '"><div class="d" style="background:' + colors[k] + '"></div><div class="i"><div class="n">' + esc(j.Customer) + '</div><div class="s">' + esc(j.JobID) + ' · ' + esc(j.Product) + (k === 'Overdue' ? ' · OVERDUE' : '') + '</div></div><div class="t">' + esc(j.Date) + '</div></div>';
   }).join('') : '<div class="empty">No jobs yet</div>';
+
+  var atVen = vendors.filter(function (v) { return v.Status === 'At Vendor'; }), tday = new Date(); tday.setHours(0, 0, 0, 0);
+  $('vfeed').innerHTML = atVen.length ? atVen.map(function (v) {
+    var late = parseDMY(v.ExpectedReturn) && parseDMY(v.ExpectedReturn) < tday;
+    return '<div class="act" data-act="vendor" data-id="' + esc(v.VendorJobID) + '"><div class="d" style="background:' + (late ? '#ff5a4f' : '#a78bfa') + '"></div><div class="i"><div class="n">' + esc(v.Product) + ' → ' + esc(v.VendorName) + '</div><div class="s">' + esc(v.VendorJobID) + ' · ' + esc(v.Customer || '') + '</div></div><div class="t" style="' + (late ? 'color:#ff5a4f;font-weight:700' : '') + '">' + (late ? 'Late · ' : 'Due ') + esc(v.ExpectedReturn || '—') + '</div></div>';
+  }).join('') : '<div class="empty">Nothing is waiting at a vendor</div>';
 
   var b = $('banner');
   if (!LIVE) {
@@ -573,6 +617,7 @@ function renderJobs() {
       '<div class="meta"><span>Received <b>' + esc(j.Date) + '</b></span><span class="' + (k === 'Overdue' ? 'late' : '') + '">Due <b>' + esc(j.DueDate || '—') + '</b></span></div>' +
       '<div class="meta" style="margin-top:8px"><span>Est. <b>' + esc(money(j.Estimate)) + '</b></span>' + (j.Technician ? '<span class="tech">' + esc(j.Technician) + '</span>' : '') + callBtn(j.Phone) + '</div></div>';
   }).join('') : '<div class="empty">No jobs found</div>';
+  $('jobTable').innerHTML = tableHTML('jobs', f);
 }
 
 function renderChallans() {
@@ -584,6 +629,7 @@ function renderChallans() {
       '<div class="nm">' + esc(c.Customer) + '</div><div class="pr">' + esc(c.Product) + ' · ' + esc(c.ServiceType || '') + '</div>' +
       '<div class="meta"><span>' + esc(c.Date) + '</span><span>Job ' + esc(c.JobNo || '—') + '</span></div></div>';
   }).join('') : '<div class="empty">No challans</div>';
+  $('chalTable').innerHTML = tableHTML('challans', f);
 }
 
 function renderVendors() {
@@ -599,6 +645,92 @@ function renderVendors() {
       '<div class="meta"><span>Sent ' + esc(v.SentDate) + '</span><span class="' + (late ? 'late' : '') + '">Due back ' + esc(v.ExpectedReturn || '—') + (late ? ' (late)' : '') + '</span>' +
       (v.VendorCharge ? '<span>' + esc(money(v.VendorCharge)) + '</span>' : '') + '</div></div>';
   }).join('') : '<div class="empty">No vendor jobs</div>';
+  $('venTable').innerHTML = tableHTML('vendors', f);
+}
+
+
+/* =====================================================================
+   REGISTER TABLES (desktop) + CSV EXPORT
+   ===================================================================== */
+var TBL = {
+  jobs: { idk: 'JobID', cols: [['JobID', 'Job No', 'id'], ['Date', 'Received', 'date'], ['DueDate', 'Due', 'date'], ['_status', 'Status'], ['Customer', 'Customer'], ['Phone', 'Phone'], ['Product', 'Product / Model', 'txt', 'prod'], ['Serial', 'Serial / IMEI'], ['Problem', 'Problem', 'txt', 'wide'], ['Technician', 'Technician'], ['Estimate', 'Estimate', 'num'], ['FinalAmount', 'Final', 'num'], ['Payment', 'Payment'], ['DeliveryDate', 'Delivered', 'date']] },
+  challans: { idk: 'ChallanID', cols: [['ChallanID', 'Challan No', 'id'], ['Date', 'Date', 'date'], ['Customer', 'Customer'], ['Phone', 'Phone'], ['Product', 'Product / Model', 'txt', 'prod'], ['Serial', 'Serial / IMEI'], ['CallType', 'Call type'], ['ServiceType', 'Service'], ['JobNo', 'Job No', 'id'], ['Problem', 'Problem', 'txt', 'wide'], ['Estimate', 'Estimate', 'num'], ['Advance', 'Advance', 'num']] },
+  vendors: { idk: 'VendorJobID', cols: [['VendorJobID', 'Vendor Job', 'id'], ['JobNo', 'Job No', 'id'], ['SentDate', 'Sent', 'date'], ['_status', 'Status'], ['Customer', 'Customer'], ['Product', 'Product'], ['Serial', 'Serial / IMEI'], ['Problem', 'Problem', 'txt', 'wide'], ['VendorName', 'Vendor'], ['VendorContact', 'Vendor phone'], ['ReceiptNo', 'Receipt no.'], ['ExpectedReturn', 'Due back', 'date'], ['ActualReturn', 'Returned', 'date'], ['WorkDone', 'Work done', 'txt', 'wide'], ['VendorCharge', 'Charge', 'num']] }
+};
+var sortState = { jobs: { k: 'JobID', d: -1 }, challans: { k: 'ChallanID', d: -1 }, vendors: { k: 'VendorJobID', d: -1 } };
+function numOf(v) { var n = parseFloat(String(v).replace(/,/g, '')); return isFinite(n) ? n : null; }
+function cellText(type, r, k) {
+  if (k === '_status') return type === 'jobs' ? statusLabel(effStatus(r)) : r.Status;
+  return r[k] == null ? '' : String(r[k]);
+}
+function sortKeyVal(type, r, c) {
+  var t = c[2] || 'txt', v = cellText(type, r, c[0]);
+  if (t === 'date') { var d = parseDMY(v); return d ? d.getTime() : -1; }
+  if (t === 'num') { var n = numOf(v); return n === null ? -1 : n; }
+  if (t === 'id') { var m = /(\d+)$/.exec(v); return m ? parseInt(m[1], 10) : -1; }
+  return v.toLowerCase();
+}
+function sortRows(type, rows) {
+  var st = sortState[type], col = null;
+  TBL[type].cols.forEach(function (c) { if (c[0] === st.k) col = c; });
+  if (!col) return rows.slice();
+  return rows.slice().sort(function (a, b) {
+    var x = sortKeyVal(type, a, col), y = sortKeyVal(type, b, col);
+    if (typeof x === 'string') return x.localeCompare(y) * st.d;
+    return (x - y) * st.d;
+  });
+}
+function tableHTML(type, rows) {
+  var T = TBL[type], st = sortState[type];
+  if (!rows.length) return '<div class="empty">Nothing to show</div>';
+  var head = '<tr>' + T.cols.map(function (c) {
+    var on = st.k === c[0];
+    return '<th class="' + (c[2] === 'num' ? 'r ' : '') + (on ? 'on' : '') + '" data-act="sort" data-type="' + type + '" data-k="' + esc(c[0]) + '" aria-sort="' + (on ? (st.d > 0 ? 'ascending' : 'descending') : 'none') + '">' + esc(c[1]) + '<span class="sa">' + (on ? (st.d > 0 ? '▲' : '▼') : '') + '</span></th>';
+  }).join('') + '</tr>';
+  var body = sortRows(type, rows).map(function (r) {
+    var over = type === 'jobs' && effStatus(r) === 'Overdue';
+    var late = type === 'vendors' && r.Status === 'At Vendor' && parseDMY(r.ExpectedReturn) && parseDMY(r.ExpectedReturn) < new Date(new Date().setHours(0, 0, 0, 0));
+    return '<tr class="' + (over || late ? 'tr-over' : '') + '" data-act="' + (type === 'jobs' ? 'job' : (type === 'challans' ? 'challan' : 'vendor')) + '" data-id="' + esc(r[T.idk]) + '" tabindex="0">' + T.cols.map(function (c) {
+      var k = c[0], v = cellText(type, r, k);
+      if (k === '_status') {
+        var key = type === 'jobs' ? effStatus(r) : vStatusKey(r);
+        return '<td><span class="badge b-' + esc(key) + '">' + esc(v) + '</span></td>';
+      }
+      if (c[2] === 'num') return '<td class="r">' + (numOf(v) === null ? '<span class="mute">—</span>' : esc(numOf(v).toLocaleString('en-IN'))) + '</td>';
+      if (k === T.idk) return '<td class="idc">' + esc(v) + '</td>';
+      if (c[3] === 'prod') return '<td class="prod" title="' + esc(v + ' ' + (r.Brand || '')) + '">' + (v ? esc(v) : '<span class="mute">—</span>') + (r.Brand ? '<small>' + esc(r.Brand) + '</small>' : '') + '</td>';
+      var cls = (c[3] === 'wide' ? 'wide' : '') + (k === 'DueDate' && over ? ' late' : '') + (k === 'ExpectedReturn' && late ? ' late' : '');
+      return '<td class="' + cls + '" title="' + esc(v) + '">' + (v ? esc(v) : '<span class="mute">—</span>') + '</td>';
+    }).join('') + '</tr>';
+  }).join('');
+  var sum = '<div class="tbl-sum"><b>' + rows.length + '</b> of ' + listFor(type).length + ' records';
+  if (type === 'jobs') {
+    var est = 0, fin = 0, pend = 0; rows.forEach(function (r) { est += numOf(r.Estimate) || 0; fin += numOf(r.FinalAmount) || 0; if (r.Status === 'Delivered' && r.Payment !== 'Paid') pend++; });
+    sum += ' &nbsp;·&nbsp; Estimate total <b>Rs. ' + est.toLocaleString('en-IN') + '</b> &nbsp;·&nbsp; Final billed <b>Rs. ' + fin.toLocaleString('en-IN') + '</b> &nbsp;·&nbsp; Delivered, payment not settled <b>' + pend + '</b>';
+  }
+  if (type === 'vendors') {
+    var chg = 0; rows.forEach(function (r) { chg += numOf(r.VendorCharge) || 0; }); sum += ' &nbsp;·&nbsp; Vendor charges <b>Rs. ' + chg.toLocaleString('en-IN') + '</b>';
+  }
+  sum += '</div>';
+  return '<div class="tbl-scroll"><table class="reg"><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div>' + sum;
+}
+function csvCell(v) {
+  var s = v == null ? '' : String(v);
+  if (/^[=+\-@\t\r]/.test(s) && !/^-?\d+(\.\d+)?$/.test(s)) s = "'" + s;       // stop spreadsheet formulas
+  return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+function exportCSV(type) {
+  if (!can('del')) return toast('Only the owner can export');
+  var rows = sortRows(type, listFor(type));
+  if (!rows.length) return toast('Nothing to export');
+  var keys = Object.keys(rows[0]);
+  var lines = [keys.join(',')].concat(rows.map(function (r) { return keys.map(function (k) { return csvCell(r[k]); }).join(','); }));
+  var names = { jobs: 'Service-Register', challans: 'Challans', vendors: 'Vendor-Jobs' };
+  var iso = new Date(); var stamp = iso.getFullYear() + '-' + p2(iso.getMonth() + 1) + '-' + p2(iso.getDate());
+  var blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'Placewell-' + names[type] + '-' + stamp + '.csv';
+  document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  toast('Exported ' + rows.length + ' records');
 }
 
 /* =====================================================================
@@ -944,7 +1076,7 @@ if ('serviceWorker' in navigator && /^https:$|^http:$/.test(location.protocol) &
 var ACTS = {
   login: function (d, el) { doLogin(el); }, logout: function () { logout(); }, sync: function () { syncAll(false); },
   nav: function (d) { document.querySelectorAll('.page').forEach(function (p) { p.classList.remove('on'); }); $('p-' + d.page).classList.add('on'); document.querySelectorAll('.nav').forEach(function (n) { n.classList.toggle('on', n.dataset.page === d.page); }); setFab(d.page); if (LIVE) syncAll(true); },
-  noop: function () {}, togglePw: function () {
+  noop: function () {}, sort: function (d) { var st = sortState[d.type]; if (st.k === d.k) st.d = -st.d; else { st.k = d.k; st.d = 1; } if (d.type === 'jobs') renderJobs(); else if (d.type === 'challans') renderChallans(); else renderVendors(); }, export: function (d) { exportCSV(d.type); }, togglePw: function () {
     var i = $('codeInput'), b = $('eyeBtn'), show = i.type === 'password';
     i.type = show ? 'text' : 'password'; b.setAttribute('aria-pressed', show ? 'true' : 'false'); b.setAttribute('aria-label', show ? 'Hide access code' : 'Show access code');
     b.innerHTML = ic(show ? 'eyeoff' : 'eye'); i.focus();

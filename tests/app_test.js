@@ -46,6 +46,18 @@ async function demo(){
   setv(w,'f-serial','ab 123456');click(w,'[data-act=saveJob]');await sleep(30);
   ok(d0()===before+1&&/AB123456/.test(w.document.getElementById('mc').textContent),'valid phone+serial saved, serial upper-cased');
   click(w,'[data-act=close]');
+  // desktop register tables
+  const tr=w.document.querySelectorAll('#jobTable tbody tr');ok(tr.length===w.document.querySelectorAll('#jobList .item').length&&tr.length>=5,'job table has a row per job');
+  ok(w.document.querySelectorAll('#jobTable thead th').length===14,'job table shows 14 columns');
+  ok(/Estimate total/.test(w.document.querySelector('#jobTable .tbl-sum').textContent),'table summary shows totals');
+  click(w,'#jobTable th[data-k=Customer]');const asc=w.document.querySelector('#jobTable tbody tr').dataset.id;click(w,'#jobTable th[data-k=Customer]');const desc=w.document.querySelector('#jobTable tbody tr').dataset.id;
+  ok(asc!==desc&&w.document.querySelector('#jobTable th[data-k=Customer]').getAttribute('aria-sort')==='descending','column sort toggles');
+  ok(!w.document.querySelector('#jobTable tbody script,#jobTable tbody img'),'table cells escaped');
+  ok(w.document.querySelector('#jobTable tr.tr-over'),'overdue row flagged in table');
+  click(w,'#jobTable tbody tr');ok(/PW-/.test(w.document.querySelector('#mc .mt').textContent),'clicking a table row opens the job');click(w,'[data-act=close]');
+  ok(w.csvCell('=1+1')==="'=1+1",'CSV export neutralises formulas');
+  ok(w.csvCell('a,b')==='"a,b"'&&w.csvCell('say "hi"')==='"say ""hi"""'&&w.csvCell('-12')==='-12','CSV quoting');
+  ok(/Payment pending/.test(w.document.getElementById('stats').textContent)&&w.document.getElementById('vfeed').children.length>=1,'dashboard: payment-pending stat + at-vendor list');
   // PWA + install UI
   const d=w.document;
   ok(d.querySelector('link[rel=manifest]')&&d.querySelector('link[rel=apple-touch-icon]')&&/viewport-fit=cover/.test(d.querySelector('meta[name=viewport]').content),'manifest, apple icon, viewport-fit present');
