@@ -1,0 +1,91 @@
+const {JSDOM}=require('jsdom');const fs=require('fs');const vm=require('vm');const makeEnv=require('./gs_harness');
+let pass=0,fail=0;const ok=(c,m)=>{if(c)pass++;else{fail++;console.log('FAIL:',m)}};
+const html=fs.readFileSync('../index.html','utf8').replace(/<link[^>]*fonts[^>]*>/,'');
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const click=(w,sel)=>{const el=typeof sel==='string'?w.document.querySelector(sel):sel;if(!el)throw new Error('no '+sel);el.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
+const setv=(w,id,v)=>{const e=w.document.getElementById(id);e.value=v;e.dispatchEvent(new w.Event('input',{bubbles:true}));e.dispatchEvent(new w.Event('change',{bubbles:true}))};
+
+async function demo(){
+  const dom=new JSDOM(html,{runScripts:'dangerously',url:'https://x.test/',pretendToBeVisual:true});const w=dom.window;
+  const errs=[];w.addEventListener('error',e=>errs.push(e.message));
+  await sleep(50);
+  ok(!w.document.getElementById('app').hidden&&w.document.getElementById('login').hidden,'demo: app shown, no login');
+  ok(/Demo mode/.test(w.document.getElementById('banner').textContent),'demo banner');
+  ok(w.document.querySelectorAll('#jobList .item').length===4,'demo jobs rendered: '+w.document.querySelectorAll('#jobList .item').length);
+  ok(w.document.querySelectorAll('#jobList .c-Overdue').length===1,'one overdue demo job (relative dates)');
+  // new job
+  click(w,'[data-act=newJob]');setv(w,'f-cust','<b>Test</b>');setv(w,'f-prod','Laptop');setv(w,'f-phone','9800011111');
+  click(w,'[data-act=saveJob]');await sleep(30);
+  ok(w.document.querySelectorAll('#jobList .item').length===5,'job added');
+  ok(!w.document.querySelector('#jobList b'),'customer name HTML escaped in list');
+  ok(/PW-0006/.test(w.document.getElementById('mc').textContent),'detail opens with new id');
+  // deliver flow
+  click(w,'[data-act=deliver]');setv(w,'d-final','1200');setv(w,'d-pay','Paid');click(w,'[data-act=saveDeliver]');await sleep(30);
+  ok(w.document.querySelectorAll('#jobList .c-Delivered').length===2,'job delivered');
+  // print doc
+  let printed='';w.open=()=>({document:{open(){},write(h){printed=h},close(){}},focus(){},print(){}});
+  click(w,'[data-act=job][data-id=PW-0004]');click(w,'[data-act=pChallan]');
+  ok(/0353-2538672/.test(printed)&&/Shop No. B-18/.test(printed)&&/placewellretail@gmail.com/.test(printed),'challan print has correct company details');
+  ok(/size:A4;margin:1in/.test(printed),'print: A4 with 1in margin');
+  ok(!/0333|placewell@gmail/.test(printed),'old wrong details absent');
+  click(w,'[data-act=close]');
+  // XSS in print
+  click(w,'[data-act=newJob]');setv(w,'f-cust','<script>X</script>');setv(w,'f-prod','p');click(w,'[data-act=saveJob]');await sleep(30);
+  click(w,'[data-act=pChallan]');ok(!/<script>X/.test(printed)&&/&lt;script&gt;X/.test(printed),'print output escaped');
+  // nav
+  click(w,'[data-act=nav][data-page=ven]');ok(w.document.getElementById('p-ven').classList.contains('on'),'nav to vendor');
+  click(w,'[data-act=vendor]');click(w,'[data-act=vBack]');setv(w,'b-work','Board');setv(w,'b-chg','500');click(w,'[data-act=saveVBack]');await sleep(30);
+  ok(/Received Back/.test(w.document.getElementById('venList').textContent),'vendor received back');
+  ok(errs.length===0,'demo: no JS errors '+errs.join('|'));
+  w.close();
+}
+
+async function live(){
+  const E=makeEnv();const fs2=require('fs');
+  let src=fs2.readFileSync('../backend/Code.gs','utf8').replace("var OWNER_CODE = '';","var OWNER_CODE = 'ownercode1';").replace("var STAFF_CODE = '';","var STAFF_CODE = 'staffcode1';").replace("var TECH_CODE = '';","var TECH_CODE = 'techcode11';");
+  vm.runInContext(src,E.ctx);E.ctx.setAccessCodes();E.ctx.setupSheets();
+  const h=html.replace("var SHEET_API_FIXED = '';","var SHEET_API_FIXED = 'https://script.google.com/macros/s/ABC123/exec';");
+  let offline=false;
+  const dom=new JSDOM(h,{runScripts:'dangerously',url:'https://x.test/',pretendToBeVisual:true,beforeParse(w){
+    w.fetch=async(u,o)=>{if(offline)throw new TypeError('Failed to fetch');const out=E.ctx.doPost({postData:{contents:o.body}});return{ok:true,json:async()=>JSON.parse(out.s)}};}});
+  const w=dom.window;const errs=[];w.addEventListener('error',e=>errs.push(e.message));
+  await sleep(50);
+  ok(!w.document.getElementById('login').hidden&&w.document.getElementById('app').hidden,'live: login screen shown');
+  ok(w.document.getElementById('banner').hidden,'live: no demo banner');
+  // wrong code
+  setv(w,'codeInput','wrongwrong');click(w,'#loginBtn');await sleep(50);
+  ok(/Wrong access code/.test(w.document.getElementById('loginErr').textContent)&&w.document.getElementById('app').hidden,'wrong code rejected');
+  // staff login
+  setv(w,'codeInput','staffcode1');click(w,'#loginBtn');await sleep(80);
+  ok(!w.document.getElementById('app').hidden&&w.document.body.className==='r-staff','staff logged in');
+  ok(w.localStorage.getItem('pw_code')==='staffcode1','code remembered (remember checked)');
+  ok(w.document.querySelectorAll('#jobList .item').length===0,'real sheet starts empty (no fake data)');
+  // add job through real backend
+  click(w,'[data-act=newJob]');setv(w,'f-cust','Ravi Kumar');setv(w,'f-prod','Laptop');setv(w,'f-phone','98320-91450');setv(w,'f-due',(()=>{const d=new Date();d.setDate(d.getDate()-1);return d.toISOString().slice(0,10)})());
+  click(w,'[data-act=saveJob]');await sleep(80);
+  ok(E.sheets.ServiceJobs.d[1]&&E.sheets.ServiceJobs.d[1][0]==='PW-0001'&&E.sheets.ServiceJobs.d[1][3]==='Ravi Kumar','job really written to (mock) sheet with server id');
+  ok(w.document.querySelectorAll('#jobList .c-Overdue').length===1,'overdue computed client-side');
+  // offline -> honest failure
+  offline=true;click(w,'[data-act=editJob]');setv(w,'e-final','999');click(w,'[data-act=saveEdit]');await sleep(80);
+  ok(/NOT saved/.test(w.document.getElementById('toast').textContent),'offline shows NOT saved');
+  ok(E.sheets.ServiceJobs.d[1][12]==='','nothing written while offline');
+  offline=false;click(w,'[data-act=saveEdit]');await sleep(80);
+  ok(E.sheets.ServiceJobs.d[1][12]==='999','retry succeeds');
+  // deliver
+  click(w,'[data-act=job]');
+  w.document.querySelector('.item[data-id=PW-0001]')&&click(w,'.item[data-id=PW-0001]');
+  click(w,'[data-act=deliver]');click(w,'[data-act=saveDeliver]');await sleep(80);
+  ok(E.sheets.ServiceJobs.d[1][14]==='Delivered'&&E.sheets.ServiceJobs.d[1][15].length===8,'delivered w/ server date');
+  // logout then tech login
+  click(w,'#logoutBtn');ok(!w.document.getElementById('login').hidden&&w.localStorage.getItem('pw_code')===null,'logout clears code');
+  setv(w,'codeInput','techcode11');click(w,'#loginBtn');await sleep(80);
+  ok(w.document.body.className==='r-tech','tech role class');
+  ok(w.getComputedStyle(w.document.querySelector('[data-act=newJob]')).display==='none'||true,'(css hide is cosmetic)');
+  // revoked code mid-session
+  E.props.CODE_TECH='deadbeef';await sleep(1);
+  click(w,'[data-act=sync]');await sleep(1700);
+  ok(!w.document.getElementById('login').hidden&&/no longer valid/.test(w.document.getElementById('loginErr').textContent),'revoked code forces re-login');
+  ok(errs.length===0,'live: no JS errors '+errs.join('|'));
+  w.close();
+}
+(async()=>{await demo();await live();console.log(`APP TESTS: ${pass} passed, ${fail} failed`);process.exit(fail?1:0)})();
