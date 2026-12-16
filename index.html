@@ -150,7 +150,7 @@ select.fi option{background:var(--s2)}
 .pi{display:flex;align-items:center;gap:12px;padding:14px;background:var(--s2);border:1px solid var(--bd);border-radius:12px;cursor:pointer;margin-bottom:8px;min-height:60px}
 .pi b{display:block;font-size:16px}
 .pi small{font-size:13px;color:var(--ink3)}
-.pi::after{content:'\1F5A8';margin-left:auto;font-size:20px}
+.pic{color:var(--amber);display:flex}.pic .ic{width:26px;height:26px}
 .opt{display:flex;align-items:center;gap:12px;padding:14px;background:var(--s2);border:1px solid var(--bd);border-radius:12px;margin-bottom:8px;cursor:pointer;font-size:17px;font-weight:600;min-height:54px}
 .opt input{accent-color:var(--amber);width:22px;height:22px}
 .guide h3{font-family:var(--fh);font-size:16px;margin:14px 0 8px;color:var(--ink)}
@@ -161,6 +161,16 @@ select.fi option{background:var(--s2)}
 .guide b{color:var(--ink)}
 .toast{position:fixed;bottom:calc(150px + var(--sab));left:50%;transform:translateX(-50%);max-width:90vw;background:#fff;color:#000;border-radius:12px;padding:12px 18px;font-size:15px;font-weight:600;z-index:999;opacity:0;transition:opacity .25s;pointer-events:none;text-align:center}
 .toast.on{opacity:1}
+svg.ic{width:20px;height:20px;flex-shrink:0;display:block}
+[data-ic]{display:inline-flex;align-items:center;gap:6px;vertical-align:middle}
+.nav i svg.ic{width:26px;height:26px}
+.nav i{display:flex}
+.call svg.ic,.ab a svg.ic{width:18px;height:18px;margin-right:6px}
+.fab i svg.ic{width:26px;height:26px;stroke-width:2.2}
+.sb [data-ic] svg{width:20px;height:20px;color:var(--ink3)}
+.tb svg.ic{width:20px;height:20px}
+.instcard .x svg{width:22px;height:22px}
+.linkbtn{display:inline-flex;align-items:center;justify-content:center;gap:6px}
 body.r-tech .w{display:none!important}
 @media(min-width:760px){.fab{right:calc(50% - 340px)}}
 </style>
@@ -178,7 +188,7 @@ body.r-tech .w{display:none!important}
     <label class="remember"><input type="checkbox" id="remember" checked> Remember on this phone</label>
     <div class="err" id="loginErr" role="alert"></div>
     <button class="go" id="loginBtn" data-act="login">Log in</button>
-    <button class="linkbtn" data-act="install" id="loginInstall" hidden>&#8681; Add this app to your Home Screen</button>
+    <button class="linkbtn" data-act="install" id="loginInstall" hidden><span data-ic="download"></span> Add this app to your Home Screen</button>
   </div>
 </div>
 
@@ -189,27 +199,27 @@ body.r-tech .w{display:none!important}
     <div class="topbar-r">
       <span class="chip" id="roleChip"></span>
       <div class="dot" id="dot"></div>
-      <button class="tb inst" data-act="install" id="instBtn" hidden>Install</button>
-      <button class="tb" data-act="sync" aria-label="Sync">&#8635;</button>
+      <button class="tb inst" data-act="install" id="instBtn" hidden><span data-ic="download"></span> Install</button>
+      <button class="tb" data-act="sync" aria-label="Sync"><span data-ic="refresh"></span></button>
       <button class="tb" data-act="logout" id="logoutBtn" hidden>Log out</button>
     </div>
   </div>
   <div class="main">
     <div class="page on" id="p-dash">
-      <div class="instcard" id="instCard" hidden><img src="assets/icon-192.png" alt=""><div><b>Install on your phone</b>One tap from your Home Screen, like a normal app.</div><button class="add" data-act="install">How</button><button class="x" data-act="hideInst" aria-label="Dismiss">&times;</button></div>
+      <div class="instcard" id="instCard" hidden><img src="assets/icon-192.png" alt=""><div><b>Install on your phone</b>One tap from your Home Screen, like a normal app.</div><button class="add" data-act="install">How</button><button class="x" data-act="hideInst" aria-label="Dismiss"><span data-ic="x"></span></button></div>
       <div class="banner" id="banner" hidden></div>
       <div class="stats" id="stats"></div>
       <div class="card"><div class="ct">Needs attention &amp; recent</div><div id="feed"></div></div>
     </div>
     <div class="page" id="p-job">
       <div class="sh"><div class="st">Service Register</div></div>
-      <div class="sb"><span>&#8981;</span><input id="sSearch" type="search" placeholder="Search job, customer, product, phone"></div>
+      <div class="sb"><span data-ic="search"></span><input id="sSearch" type="search" placeholder="Search job, customer, product, phone"></div>
       <div class="tabs" id="sTabs"></div>
       <div id="jobList"></div>
     </div>
     <div class="page" id="p-chal">
       <div class="sh"><div class="st">Challans</div></div>
-      <div class="sb"><span>&#8981;</span><input id="cSearch" type="search" placeholder="Search challan, customer, product"></div>
+      <div class="sb"><span data-ic="search"></span><input id="cSearch" type="search" placeholder="Search challan, customer, product"></div>
       <div id="chalList"></div>
     </div>
     <div class="page" id="p-ven">
@@ -218,12 +228,12 @@ body.r-tech .w{display:none!important}
       <div id="venList"></div>
     </div>
   </div>
-  <button class="fab w" id="fab" data-act="newJob"><i>+</i><span id="fabLbl">New Job</span></button>
+  <button class="fab w" id="fab" data-act="newJob"><i data-ic="plus"></i><span id="fabLbl">New Job</span></button>
   <div class="bottomnav">
-    <button class="nav on" data-act="nav" data-page="dash"><i>&#9638;</i><span>Home</span></button>
-    <button class="nav" data-act="nav" data-page="job"><i>&#128295;</i><span>Service</span></button>
-    <button class="nav" data-act="nav" data-page="chal"><i>&#128203;</i><span>Challan</span></button>
-    <button class="nav" data-act="nav" data-page="ven"><i>&#128666;</i><span>Vendor</span></button>
+    <button class="nav on" data-act="nav" data-page="dash"><i data-ic="home"></i><span>Home</span></button>
+    <button class="nav" data-act="nav" data-page="job"><i data-ic="wrench"></i><span>Service</span></button>
+    <button class="nav" data-act="nav" data-page="chal"><i data-ic="clipboard"></i><span>Challan</span></button>
+    <button class="nav" data-act="nav" data-page="ven"><i data-ic="truck"></i><span>Vendor</span></button>
   </div>
 </div>
 
@@ -278,6 +288,28 @@ function store(kind) {
 }
 
 /* =====================================================================
+   ICONS (Heroicons-style outline, two-tone: soft fill + line)
+   ===================================================================== */
+var ICONS = {
+  home: 'M2.25 12l8.954-8.955a1.126 1.126 0 011.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25',
+  wrench: 'M21 7.5a4.5 4.5 0 01-6 4.24L7.2 19.55a2.12 2.12 0 11-3-3L12.01 8.75A4.5 4.5 0 0116.5 3l-2.7 2.7 1.5 1.5 2.7-2.7A4.5 4.5 0 0121 7.5z',
+  clipboard: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 012-2h2a2 2 0 012 2 2 2 0 01-2 2h-2a2 2 0 01-2-2zM9 12h6M9 16h4',
+  truck: 'M3 6.75h11.25v10.5H3zM14.25 9.75h3.6a1.5 1.5 0 011.2.6l1.95 2.6v4.3h-6.75M7.5 17.25a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zM18.75 17.25a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0z',
+  search: 'M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z',
+  refresh: 'M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99',
+  plus: 'M12 4.5v15m7.5-7.5h-15',
+  phone: 'M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 002.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.106c-.44-.11-.902.055-1.173.417l-.97 1.293c-.282.376-.769.542-1.21.38a12.035 12.035 0 01-7.143-7.143c-.162-.441.004-.928.38-1.21l1.293-.97c.363-.271.527-.734.417-1.173L6.963 3.102a1.125 1.125 0 00-1.091-.852H4.5A2.25 2.25 0 002.25 4.5v2.25z',
+  printer: 'M6.34 18H5.25A2.25 2.25 0 013 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 011.913-.247m10.5 0a48.536 48.536 0 00-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18 10.5h.008v.008H18V10.5zm-3 0h.008v.008H15V10.5zM6.72 13.829a42.415 42.415 0 0110.56 0m-10.56 0L6.34 18m10.94-4.171L17.66 18m0 0l.229 2.523a1.125 1.125 0 01-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0021 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 00-1.913-.247',
+  download: 'M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3',
+  x: 'M6 18L18 6M6 6l12 12'
+};
+function ic(n) {
+  var d = ICONS[n]; if (!d) return '';
+  return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '" fill="currentColor" fill-opacity=".22" stroke="none"/><path d="' + d + '" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+}
+function hydrateIcons(root) { Array.prototype.forEach.call((root || document).querySelectorAll('[data-ic]'), function (el) { if (!el.querySelector('svg')) el.insertAdjacentHTML('afterbegin', ic(el.getAttribute('data-ic'))); }); }
+
+/* =====================================================================
    HELPERS
    ===================================================================== */
 function $(id) { return document.getElementById(id); }
@@ -323,7 +355,7 @@ function statusLabel(k) { return k === 'Progress' ? 'In Progress' : k; }
 function badge(k) { return '<span class="badge b-' + esc(k) + '">' + esc(statusLabel(k)) + '</span>'; }
 function vStatusKey(v) { return v.Status === 'Delivered' ? 'Delivered' : (v.Status === 'Received Back' ? 'Pending' : 'Vendor'); }
 function telHref(p) { var d = String(p || '').replace(/[^0-9+]/g, ''); return d.length >= 8 ? 'tel:' + d : ''; }
-function callBtn(p, big) { var h = telHref(p); return h ? '<a class="call" data-act="noop" href="' + esc(h) + '">&#128222; Call</a>' : ''; }
+function callBtn(p, big) { var h = telHref(p); return h ? '<a class="call" data-act="noop" href="' + esc(h) + '">' + ic('phone') + ' Call</a>' : ''; }
 function can(perm) { return perm === 'write' ? ROLE !== 'tech' : ROLE === 'owner'; }
 
 var toastT;
@@ -504,7 +536,7 @@ function renderVendors() {
 /* =====================================================================
    MODALS
    ===================================================================== */
-function openModal(html) { $('mc').innerHTML = html; $('ov').classList.add('on'); $('ov').firstElementChild.scrollTop = 0; }
+function openModal(html) { $('mc').innerHTML = html; $('ov').classList.add('on'); $('ov').firstElementChild.scrollTop = 0; hydrateIcons($('mc')); }
 function closeModal() { $('ov').classList.remove('on'); }
 function kv(l, v, cls, full) { return '<div' + (full ? ' class="full"' : '') + '><div class="dl">' + esc(l) + '</div><div class="dv ' + (cls || '') + '">' + esc(v || '—') + '</div></div>'; }
 function sec(t, inner) { return '<div class="ds"><div class="dt">' + esc(t) + '</div><div class="dg">' + inner + '</div></div>'; }
@@ -544,7 +576,7 @@ function openJob(id) {
     sec('Customer', kv('Name', j.Customer) + kv('Phone', j.Phone, 'mono') + (j.Address ? kv('Address', j.Address, '', true) : '')) +
     sec('Product', kv('Product', j.Product) + kv('Brand / model', j.Brand) + kv('Serial no.', j.Serial, 'mono') + kv('Technician', j.Technician || 'Unassigned') + kv('Problem', j.Problem, '', true) + (j.Remarks ? kv('Remarks', j.Remarks, '', true) : '')) +
     sec('Dates & money', kv('Received', j.Date, 'mono') + kv('Due', j.DueDate, 'mono') + kv('Estimate', money(j.Estimate), 'mono') + kv('Final amount', money(j.FinalAmount), 'mono') + kv('Payment', j.Payment) + kv('Delivered', j.DeliveryDate, 'mono')) +
-    '<div class="ab">' + (telHref(j.Phone) ? '<a class="ag" data-act="noop" href="' + esc(telHref(j.Phone)) + '">&#128222; Call customer</a>' : '') +
+    '<div class="ab">' + (telHref(j.Phone) ? '<a class="ag" data-act="noop" href="' + esc(telHref(j.Phone)) + '">' + ic('phone') + ' Call customer</a>' : '') +
     '<button class="ap" data-act="statusMenu" data-id="' + esc(id) + '">Update status</button>' +
     '<button class="as" data-act="wa" data-id="' + esc(id) + '">WhatsApp</button>' +
     (write ? '<button class="ag" data-act="deliver" data-id="' + esc(id) + '">Mark delivered</button><button class="as" data-act="editJob" data-id="' + esc(id) + '">Edit / billing</button><button class="av" data-act="newVendor" data-id="' + esc(id) + '">Send to vendor</button>' : '') +
@@ -553,7 +585,7 @@ function openJob(id) {
     pItem('pChallan', id, 'Customer challan', 'Intake receipt for the customer') + pItem('pJobCard', id, 'Job card', 'Technician work order') +
     pItem('pDelivery', id, 'Delivery receipt', 'Customer sign-off on collection') + pItem('pReport', '', 'Register report', 'All jobs, current status') + '</div><button class="no" data-act="close">Close</button>');
 }
-function pItem(act, id, t, s) { return '<div class="pi" data-act="' + act + '" data-id="' + esc(id) + '"><div><b>' + esc(t) + '</b><small>' + esc(s) + '</small></div></div>'; }
+function pItem(act, id, t, s) { return '<div class="pi" data-act="' + act + '" data-id="' + esc(id) + '"><span class="pic">' + ic('printer') + '</span><div><b>' + esc(t) + '</b><small>' + esc(s) + '</small></div></div>'; }
 
 function openStatusMenu(id) {
   var j = byId(jobs, 'JobID', id); if (!j) return;
@@ -870,6 +902,7 @@ setInterval(function () { if (!document.hidden && LIVE && CODE && !$('ov').class
    START
    ===================================================================== */
 (function boot() {
+  hydrateIcons();
   if (!LIVE) { demoData(); showApp(); renderAll(); return; }
   CODE = store('local').get('pw_code') || store('session').get('pw_code') || '';
   if (!CODE) return showLogin();
