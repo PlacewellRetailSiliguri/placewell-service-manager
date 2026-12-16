@@ -886,8 +886,22 @@ function openVendor(id) {
   var v = byId(vendors, 'VendorJobID', id); if (!v) return;
   openModal('<div class="mh"><div class="mt" style="color:var(--purple)">' + esc(v.VendorJobID) + '</div><span class="badge b-' + vStatusKey(v) + '">' + esc(v.Status) + '</span></div>' +
     sec('Job', kv('Customer', v.Customer) + kv('Product', v.Product) + kv('Vendor', v.VendorName) + kv('Vendor phone', v.VendorContact, 'mono') + kv('Linked job', v.JobNo, 'mono') + kv('Receipt no.', v.ReceiptNo, 'mono') + kv('Sent', v.SentDate, 'mono') + kv('Expected back', v.ExpectedReturn, 'mono') + kv('Actual return', v.ActualReturn, 'mono') + kv('Vendor charge', money(v.VendorCharge), 'mono') + kv('Work done', v.WorkDone, '', true)) +
-    (can('write') ? '<div class="ab">' + (v.Status === 'At Vendor' ? '<button class="ap" data-act="vBack" data-id="' + esc(id) + '">Received back</button>' : '') + (v.Status !== 'Delivered' ? '<button class="ag" data-act="vDone" data-id="' + esc(id) + '">Delivered to customer</button>' : '') + (can('del') ? '<button class="ad" data-act="del" data-type="vendors" data-id="' + esc(id) + '">Delete</button>' : '') + '</div>' : '') +
+    (can('write') ? '<div class="ab"><button class="as" data-act="editVendor" data-id="' + esc(id) + '">Edit / vendor charge</button>' + (v.Status === 'At Vendor' ? '<button class="ap" data-act="vBack" data-id="' + esc(id) + '">Received back</button>' : '') + (v.Status !== 'Delivered' ? '<button class="ag" data-act="vDone" data-id="' + esc(id) + '">Delivered to customer</button>' : '') + (can('del') ? '<button class="ad" data-act="del" data-type="vendors" data-id="' + esc(id) + '">Delete</button>' : '') + '</div>' : '') +
     '<div class="ds" style="margin-top:16px"><div class="dt">Print documents</div>' + pItem('pVDispatch', id, 'Dispatch slip', 'Material sent to vendor') + pItem('pVReceipt', id, 'Return receipt', 'Material received back') + '</div><button class="no" data-act="close">Close</button>');
+}
+function openEditVendor(id) {
+  var v = byId(vendors, 'VendorJobID', id); if (!v) return;
+  openModal('<div class="mh"><div class="mt" style="color:var(--purple)">Edit ' + esc(id) + '</div></div><p style="color:var(--ink3);font-size:14px;margin-bottom:12px">' + esc(v.Product) + ' → ' + esc(v.VendorName) + '</p>' +
+    fg('Vendor charge (Rs.)', 'x-chg', 'type="number" inputmode="decimal" min="0"', v.VendorCharge) +
+    fg('Work done by vendor', 'x-work', '', v.WorkDone) +
+    '<div class="f2">' + fg('Expected back', 'x-exp', 'type="date"', toISO(v.ExpectedReturn)) + fg('Vendor receipt no.', 'x-rec', '', v.ReceiptNo) + '</div>' +
+    fg('Vendor phone', 'x-vph', 'type="tel" inputmode="numeric" maxlength="16"', v.VendorContact) +
+    '<button class="go" data-act="saveEditVendor" data-id="' + esc(id) + '">Save changes</button><button class="no" data-act="close">Cancel</button>');
+}
+function saveEditVendor(btn, id) {
+  var vp = normPhone(v$('x-vph'), false); if (vp.err) return fieldErr('x-vph', vp.err);
+  var data = { VendorCharge: v$('x-chg'), WorkDone: v$('x-work'), ExpectedReturn: v$('x-exp'), ReceiptNo: v$('x-rec'), VendorContact: vp.v };
+  busy(btn, updRec('vendors', id, data)).then(function (rec) { replaceLocal('vendors', rec); closeModal(); renderAll(); toast(id + ' updated'); }).catch(explain);
 }
 function openVBack(id) {
   var v = byId(vendors, 'VendorJobID', id); if (!v) return;
@@ -1087,7 +1101,7 @@ var ACTS = {
   statusMenu: function (d) { openStatusMenu(d.id); }, saveStatus: function (d, el) { saveStatus(el, d.id); },
   deliver: function (d) { deliverMenu(d.id); }, saveDeliver: function (d, el) { saveDeliver(el, d.id); },
   editJob: function (d) { openEditJob(d.id); }, saveEdit: function (d, el) { saveEdit(el, d.id); },
-  vBack: function (d) { openVBack(d.id); }, saveVBack: function (d, el) { saveVBack(el, d.id); }, vDone: function (d) { vDone(d.id); },
+  vBack: function (d) { openVBack(d.id); }, editVendor: function (d) { openEditVendor(d.id); }, saveEditVendor: function (d, el) { saveEditVendor(el, d.id); }, saveVBack: function (d, el) { saveVBack(el, d.id); }, vDone: function (d) { vDone(d.id); },
   wa: function (d) { whatsapp(d.type || 'jobs', d.id); }, del: function (d) { del(d.type, d.id); },
   pChallan: function (d) { pChallan(d.id); }, pChallanRec: function (d) { pChallanRec(d.id); }, pJobCard: function (d) { pJobCard(d.id); }, pDelivery: function (d) { pDelivery(d.id); },
   pVDispatch: function (d) { pVDispatch(d.id); }, pVReceipt: function (d) { pVReceipt(d.id); }, pReport: pReport,
