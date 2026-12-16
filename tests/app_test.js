@@ -30,12 +30,21 @@ async function demo(){
   ok(!/0333|placewell@gmail/.test(printed),'old wrong details absent');
   click(w,'[data-act=close]');
   // XSS in print
-  click(w,'[data-act=newJob]');setv(w,'f-cust','<script>X</script>');setv(w,'f-prod','p');click(w,'[data-act=saveJob]');await sleep(30);
+  click(w,'[data-act=newJob]');setv(w,'f-cust','<script>X</script>');setv(w,'f-prod','p');setv(w,'f-phone','9800022222');click(w,'[data-act=saveJob]');await sleep(30);
   click(w,'[data-act=pChallan]');ok(!/<script>X/.test(printed)&&/&lt;script&gt;X/.test(printed),'print output escaped');
   // nav
   click(w,'[data-act=nav][data-page=ven]');ok(w.document.getElementById('p-ven').classList.contains('on'),'nav to vendor');
   click(w,'[data-act=vendor]');click(w,'[data-act=vBack]');setv(w,'b-work','Board');setv(w,'b-chg','500');click(w,'[data-act=saveVBack]');await sleep(30);
   ok(/Received Back/.test(w.document.getElementById('venList').textContent),'vendor received back');
+  // input rules
+  const before=d0();function d0(){return w.document.querySelectorAll('#jobList .item').length}
+  click(w,'[data-act=newJob]');setv(w,'f-cust','Rule Test');setv(w,'f-prod','Phone');setv(w,'f-phone','12345');click(w,'[data-act=saveJob]');await sleep(30);
+  ok(/10-digit/.test(w.document.getElementById('toast').textContent)&&d0()===before,'bad phone blocked in app');
+  setv(w,'f-phone','+91 98765-43210');setv(w,'f-serial','490154203237519');click(w,'[data-act=saveJob]');await sleep(30);
+  ok(/IMEI/.test(w.document.getElementById('toast').textContent)&&d0()===before,'bad IMEI blocked in app');
+  setv(w,'f-serial','ab 123456');click(w,'[data-act=saveJob]');await sleep(30);
+  ok(d0()===before+1&&/AB123456/.test(w.document.getElementById('mc').textContent),'valid phone+serial saved, serial upper-cased');
+  click(w,'[data-act=close]');
   // PWA + install UI
   const d=w.document;
   ok(d.querySelector('link[rel=manifest]')&&d.querySelector('link[rel=apple-touch-icon]')&&/viewport-fit=cover/.test(d.querySelector('meta[name=viewport]').content),'manifest, apple icon, viewport-fit present');

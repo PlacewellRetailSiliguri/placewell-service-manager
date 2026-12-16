@@ -31,7 +31,7 @@ var CFG = {
       'Problem', 'Technician', 'Estimate', 'Remarks'],
     update: ['DueDate', 'Customer', 'Phone', 'Address', 'Product', 'Brand', 'Serial', 'Problem',
       'Technician', 'Estimate', 'FinalAmount', 'Payment', 'Status', 'DeliveryDate', 'Remarks'],
-    required: ['Customer', 'Product'],
+    required: ['Customer', 'Phone', 'Product'],
     enums: { Status: ['Pending', 'In Progress', 'Delivered'], Payment: ['Due', 'Advance', 'Paid'] },
     fixed: { FinalAmount: '', Payment: 'Due', Status: 'Pending', DeliveryDate: '' },
     defaults: function () { return { Date: today_() }; },
@@ -46,7 +46,7 @@ var CFG = {
       'Problem', 'ServiceType', 'JobNo', 'Estimate', 'Advance'],
     update: ['Customer', 'Phone', 'Address', 'Product', 'Brand', 'Serial', 'CallType', 'Problem',
       'ServiceType', 'JobNo', 'Estimate', 'Advance'],
-    required: ['Customer', 'Product'],
+    required: ['Customer', 'Phone', 'Product'],
     enums: {
       CallType: ['Regular Sales', 'Free Replacement', 'After Rectification', 'Warranty Replace',
         'Given as Standby', 'Stock Transfer'],
@@ -77,7 +77,7 @@ var LOG_HEADERS = ['Timestamp', 'Role', 'Action', 'Type', 'RecordID', 'Details']
 var FIELD_TYPE = {
   Date: 'date', DueDate: 'date', DeliveryDate: 'date', SentDate: 'date',
   ExpectedReturn: 'date', ActualReturn: 'date',
-  Phone: 'phone', VendorContact: 'phone',
+  Phone: 'phone', VendorContact: 'phone', Serial: 'serial',
   Estimate: 'num', FinalAmount: 'num', Advance: 'num', VendorCharge: 'num'
 };
 var LONG_FIELDS = { Problem: 1, Remarks: 1, Address: 1, WorkDone: 1 };   // 300 chars; others 120
@@ -345,10 +345,8 @@ function cleanField_(cfg, key, val) {
   var type = FIELD_TYPE[key];
   if (type === 'date') return normDate_(val);
   var s = clean_(val, LONG_FIELDS[key] ? 300 : 120);
-  if (type === 'phone') {
-    if (s && !/^[0-9+\-\s()\/,.]{3,40}$/.test(s)) throw user_(key + ' should contain digits only');
-    return s;
-  }
+  if (type === 'phone') return normPhone_(key, s);
+  if (type === 'serial') return normSerial_(key, s);
   if (type === 'num') {
     if (s === '') return '';
     var n = Number(s.replace(/,/g, ''));
@@ -359,6 +357,38 @@ function cleanField_(cfg, key, val) {
     throw user_('Invalid value for ' + key);
   }
   return s;
+}
+
+// Indian mobile: 10 digits starting 6-9 (a leading +91 / 91 / 0 is removed).
+// Landline: STD code starting with 0, 10-11 digits in total. Stored as digits only.
+function normPhone_(key, s) {
+  if (!s) return '';
+  var d = s.replace(/\D/g, '');
+  if (d.length === 12 && d.indexOf('91') === 0) d = d.slice(2);
+  if (d.length === 11 && d.charAt(0) === '0' && /^[6-9]/.test(d.charAt(1))) d = d.slice(1);
+  if (/^[6-9]\d{9}$/.test(d)) return d;
+  if (/^0\d{9,10}$/.test(d)) return d;
+  throw user_(key + ' must be a 10-digit mobile number (or a landline with STD code)');
+}
+
+// Serial / IMEI: letters, digits and - / . _ only; 4-30 characters; upper case.
+// A 15-digit number is treated as an IMEI and its check digit is verified.
+function normSerial_(key, s) {
+  if (!s) return '';
+  var v = s.replace(/\s+/g, '').toUpperCase();
+  if (!/^[A-Z0-9][A-Z0-9\-\/._]{3,29}$/.test(v)) throw user_(key + ' must be 4 to 30 letters or digits (no symbols)');
+  if (/^\d{15}$/.test(v) && !luhn_(v)) throw user_('IMEI looks wrong. Please check the 15 digits');
+  return v;
+}
+
+function luhn_(num) {
+  var sum = 0;
+  for (var i = 0; i < num.length; i++) {
+    var n = parseInt(num.charAt(num.length - 1 - i), 10);
+    if (i % 2 === 1) { n *= 2; if (n > 9) n -= 9; }
+    sum += n;
+  }
+  return sum % 10 === 0;
 }
 
 // Strips control characters, trims, and removes leading = or @ so a spreadsheet

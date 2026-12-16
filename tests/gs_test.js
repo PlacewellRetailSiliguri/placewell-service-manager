@@ -35,30 +35,38 @@ ok(P({code:S,action:'add',type:'__proto__',data:{}}).error==='Unknown record typ
 ok(P({code:S,action:'add',type:'constructor',data:{}}).error==='Unknown record type','constructor type blocked');
 
 // add jobs, numbering
-let a=P({code:S,action:'add',type:'jobs',data:{Customer:'Ravi',Product:'Laptop',Phone:'98320-91450',Date:'2026-12-16',DueDate:'20/12/2026',Estimate:'1,500',Status:'Delivered',JobID:'PW-9999',Payment:'Paid'}});
+let a=P({code:S,action:'add',type:'jobs',data:{Customer:'Ravi',Product:'Laptop',Phone:'98320-91450',Serial:'abc 12345',Date:'2026-12-16',DueDate:'20/12/2026',Estimate:'1,500',Status:'Delivered',JobID:'PW-9999',Payment:'Paid'}});
 ok(a.ok&&a.record.JobID==='PW-0001','first id PW-0001 '+JSON.stringify(a));
 ok(a.record.Date==='16/12/26'&&a.record.DueDate==='20/12/26','dates normalised');
 ok(a.record.Status==='Pending'&&a.record.Payment==='Due','client cannot set Status/Payment on add');
-ok(a.record.Phone==='98320-91450','phone preserved');
+ok(a.record.Phone==='9832091450','phone normalised to 10 digits');
 ok(a.record.Estimate==='1500','estimate parsed');
 ok(a.record.ChallanNo==='PW-0001'&&a.record.CreatedByRole==='staff','challan no = job id; role stamped');
-let b=P({code:O,action:'add',type:'jobs',data:{Customer:'Sita',Product:'Phone'}});
+let b=P({code:O,action:'add',type:'jobs',data:{Customer:'Sita',Product:'Phone',Phone:'+91 98765 43210'}});
 ok(b.record.JobID==='PW-0002','sequential id');
 ok(b.record.Date.length===8,'default date today');
 
 // validation
 ok(P({code:S,action:'add',type:'jobs',data:{Customer:'',Product:'x'}}).error==='Customer is required','required');
-ok(/valid amount/.test(P({code:S,action:'add',type:'jobs',data:{Customer:'a',Product:'b',Estimate:'abc'}}).error),'bad amount');
-ok(/valid amount/.test(P({code:S,action:'add',type:'jobs',data:{Customer:'a',Product:'b',Estimate:'-5'}}).error),'negative amount');
-ok(/Invalid date/.test(P({code:S,action:'add',type:'jobs',data:{Customer:'a',Product:'b',Date:'32/13/26'}}).error),'bad date');
-ok(/digits/.test(P({code:S,action:'add',type:'jobs',data:{Customer:'a',Product:'b',Phone:'<script>'}}).error),'bad phone');
+ok(/valid amount/.test(P({code:S,action:'add',type:'jobs',data:{Customer:'a',Product:'b',Phone:'9876543210',Estimate:'abc'}}).error),'bad amount');
+ok(/valid amount/.test(P({code:S,action:'add',type:'jobs',data:{Customer:'a',Product:'b',Phone:'9876543210',Estimate:'-5'}}).error),'negative amount');
+ok(/Invalid date/.test(P({code:S,action:'add',type:'jobs',data:{Customer:'a',Product:'b',Phone:'9876543210',Date:'32/13/26'}}).error),'bad date');
+const bp=(ph)=>P({code:S,action:'add',type:'jobs',data:{Customer:'a',Product:'b',Phone:ph}});
+ok(/10-digit/.test(bp('<script>').error)&&/10-digit/.test(bp('12345').error)&&/10-digit/.test(bp('5876543210').error)&&/10-digit/.test(bp('98765432101').error),'bad phones rejected (letters, short, starts 5, 11 digits)');
+ok(bp('098765 43210').ok&&bp('0353-2538672').ok&&/required/.test(bp('').error),'0-prefix mobile + STD landline accepted; phone required');
+ok(bp('9876543210').record.Phone==='9876543210'&&bp('+91-98765-43210').record.Phone==='9876543210','phone normalised');
+const sr=(sn)=>P({code:S,action:'add',type:'jobs',data:{Customer:'a',Product:'b',Phone:'9876543210',Serial:sn}});
+ok(sr('ab 12-34/x').record.Serial==='AB1234-34/X'||sr('ab 12-34/x').record.Serial==='AB12-34/X','serial upper-cased, spaces removed');
+ok(/4 to 30/.test(sr('ab').error)&&/4 to 30/.test(sr('abc$%^').error)&&/4 to 30/.test(sr('x'.repeat(31)).error),'bad serials rejected');
+ok(sr('490154203237518').ok&&/IMEI/.test(sr('490154203237519').error),'IMEI check digit verified (valid ok, wrong rejected)');
+ok(sr('').ok,'serial optional');
 
 // injection
-let inj=P({code:S,action:'add',type:'jobs',data:{Customer:'=HYPERLINK("http://evil","x")',Product:'@SUM(1)',Problem:'==cmd'}});
+let inj=P({code:S,action:'add',type:'jobs',data:{Customer:'=HYPERLINK("http://evil","x")',Phone:'9876543210',Product:'@SUM(1)',Problem:'==cmd'}});
 ok(inj.ok&&!/^[=@]/.test(inj.record.Customer)&&!/^[=@]/.test(inj.record.Product)&&!/^[=@]/.test(inj.record.Problem),'formula chars stripped');
-let xss=P({code:S,action:'add',type:'jobs',data:{Customer:'<img src=x onerror=alert(1)>',Product:'p'}});
+let xss=P({code:S,action:'add',type:'jobs',data:{Customer:'<img src=x onerror=alert(1)>',Phone:'9876543210',Product:'p'}});
 ok(xss.ok&&xss.record.Customer.includes('<img'),'html stored as text (escaped client-side)');
-ok(P({code:S,action:'add',type:'jobs',data:{Customer:'a'.repeat(500),Product:'p'}}).record.Customer.length===120,'length cap 120');
+ok(P({code:S,action:'add',type:'jobs',data:{Customer:'a'.repeat(500),Phone:'9876543210',Product:'p'}}).record.Customer.length===120,'length cap 120');
 
 // update permissions
 let u=P({code:S,action:'update',type:'jobs',id:'PW-0001',data:{Status:'Delivered',FinalAmount:'1400',Payment:'Paid'}});
@@ -80,9 +88,9 @@ ok(P({code:T,action:'getAll'}).ok,'tech can read');
 ok(!P({code:S,action:'delete',type:'jobs',id:'PW-0002'}).ok,'staff cannot delete');
 
 // challans & vendors
-let c=P({code:S,action:'add',type:'challans',data:{Customer:'Ravi',Product:'Laptop',CallType:'Regular Sales',ServiceType:'Repair',JobNo:'PW-0001',Advance:'500'}});
+let c=P({code:S,action:'add',type:'challans',data:{Customer:'Ravi',Product:'Laptop',Phone:'9832091450',CallType:'Regular Sales',ServiceType:'Repair',JobNo:'PW-0001',Advance:'500'}});
 ok(c.ok&&c.record.ChallanID==='PW-C-0001','challan id');
-ok(!P({code:S,action:'add',type:'challans',data:{Customer:'a',Product:'b',CallType:'Bogus'}}).ok,'challan enum');
+ok(!P({code:S,action:'add',type:'challans',data:{Customer:'a',Product:'b',Phone:'9876543210',CallType:'Bogus'}}).ok,'challan enum');
 let v=P({code:S,action:'add',type:'vendors',data:{VendorName:'V1',Product:'Laptop',JobNo:'PW-0001',ExpectedReturn:'25/12/26',Status:'Delivered',WorkDone:'x'}});
 ok(v.ok&&v.record.VendorJobID==='PW-V-0001'&&v.record.Status==='At Vendor'&&v.record.WorkDone==='','vendor add; fixed fields enforced');
 let vb=P({code:S,action:'update',type:'vendors',id:'PW-V-0001',data:{Status:'Received Back',WorkDone:'Motherboard',VendorCharge:'800'}});
@@ -94,7 +102,7 @@ ok(g.ok&&g.jobs.length>=4&&g.challans.length===1&&g.vendors.length===1&&g.role==
 
 // numbering survives delete of last + gaps
 let d=P({code:O,action:'delete',type:'jobs',id:'PW-0002'});ok(d.ok,'owner delete');
-let n=P({code:S,action:'add',type:'jobs',data:{Customer:'x',Product:'y'}});
+let n=P({code:S,action:'add',type:'jobs',data:{Customer:'x',Product:'y',Phone:'9876543210'}});
 const ids=P({code:S,action:'getAll'}).jobs.map(j=>j.JobID);ok(new Set(ids).size===ids.length,'no duplicate ids after delete: '+ids);
 
 // log never contains codes

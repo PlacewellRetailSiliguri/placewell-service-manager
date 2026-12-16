@@ -264,7 +264,7 @@ var COMPANY = {
   taxLine: 'VAT No: 19894298033  |  CST No: 19894298227',
   customerPhone: '93331-17200'
 };
-var KNOWN_TECHS = ['Rohan'];       // suggestions only; new names you type are remembered
+var KNOWN_TECHS = ['Rohan'];       // starting suggestions. Add your technicians here, e.g. ['Rohan', 'Name2', 'Name3']. Any new name typed in a job is also remembered.
 var KNOWN_VENDORS = [];            // same for vendors
 
 /* =====================================================================
@@ -356,6 +356,34 @@ function badge(k) { return '<span class="badge b-' + esc(k) + '">' + esc(statusL
 function vStatusKey(v) { return v.Status === 'Delivered' ? 'Delivered' : (v.Status === 'Received Back' ? 'Pending' : 'Vendor'); }
 function telHref(p) { var d = String(p || '').replace(/[^0-9+]/g, ''); return d.length >= 8 ? 'tel:' + d : ''; }
 function callBtn(p, big) { var h = telHref(p); return h ? '<a class="call" data-act="noop" href="' + esc(h) + '">' + ic('phone') + ' Call</a>' : ''; }
+/* ---- input rules (same rules are enforced again on the server) ---- */
+function normPhone(p, required) {
+  var s = String(p || '').trim();
+  if (!s) return required ? { err: 'Phone number is required' } : { v: '' };
+  var d = s.replace(/\D/g, '');
+  if (d.length === 12 && d.indexOf('91') === 0) d = d.slice(2);
+  if (d.length === 11 && d.charAt(0) === '0' && /^[6-9]/.test(d.charAt(1))) d = d.slice(1);
+  if (/^[6-9]\d{9}$/.test(d) || /^0\d{9,10}$/.test(d)) return { v: d };
+  return { err: 'Enter a 10-digit mobile number starting with 6, 7, 8 or 9 (landline: with STD code)' };
+}
+function luhn(num) {
+  var sum = 0;
+  for (var i = 0; i < num.length; i++) { var n = parseInt(num.charAt(num.length - 1 - i), 10); if (i % 2 === 1) { n *= 2; if (n > 9) n -= 9; } sum += n; }
+  return sum % 10 === 0;
+}
+function normSerial(x) {
+  var s = String(x || '').replace(/\s+/g, '').toUpperCase();
+  if (!s) return { v: '' };
+  if (!/^[A-Z0-9][A-Z0-9\-\/._]{3,29}$/.test(s)) return { err: 'Serial must be 4 to 30 letters or digits (no symbols)' };
+  if (/^\d{15}$/.test(s) && !luhn(s)) return { err: 'IMEI looks wrong. Please check the 15 digits' };
+  return { v: s };
+}
+function fieldErr(id, msg) { toast(msg); var e = $(id); if (e) { e.focus(); e.style.borderColor = 'var(--red)'; } return false; }
+function openSerialDup(sn, exceptId) {
+  if (!sn) return null;
+  for (var i = 0; i < jobs.length; i++) if (jobs[i].Serial === sn && jobs[i].JobID !== exceptId && jobs[i].Status !== 'Delivered') return jobs[i];
+  return null;
+}
 function can(perm) { return perm === 'write' ? ROLE !== 'tech' : ROLE === 'owner'; }
 
 var toastT;
@@ -553,15 +581,20 @@ function setIf(id, v) { var e = $(id); if (e && !e.value && v) e.value = v; }
 function openNewJob() {
   openModal('<div class="mh"><div class="mt">+ New Service Job</div></div>' +
     '<div class="f2">' + fg('Received', 'f-date', 'type="date"', toISO(td())) + fg('Promise / due date', 'f-due', 'type="date"') + '</div>' +
-    fg('Customer name', 'f-cust', 'autocomplete="off"') + fg('Phone (mobile)', 'f-phone', 'type="tel" inputmode="tel"') + fg('Address (optional)', 'f-addr') +
+    fg('Customer name', 'f-cust', 'autocomplete="off"') + fg('Mobile number', 'f-phone', 'type="tel" inputmode="numeric" maxlength="16" autocomplete="off" placeholder="10-digit mobile"') + fg('Address (optional)', 'f-addr') +
     '<div class="f2">' + fg('Product', 'f-prod', 'placeholder="e.g. Laptop"') + fg('Brand / model', 'f-brand') + '</div>' +
-    fg('Serial no.', 'f-serial') + '<div class="fg"><label class="fl" for="f-prob">Problem</label><textarea class="fi" id="f-prob" rows="2"></textarea></div>' +
+    fg('Serial no. / IMEI', 'f-serial', 'autocapitalize="characters" autocomplete="off" maxlength="30" placeholder="From the back or box"') + '<div class="fg"><label class="fl" for="f-prob">Problem</label><textarea class="fi" id="f-prob" rows="2"></textarea></div>' +
     '<div class="f2">' + fg('Technician', 'f-tech', 'list="techs"') + fg('Estimate (Rs.)', 'f-est', 'type="number" inputmode="decimal" min="0"') + '</div>' + dl('techs', techNames()) +
     '<button class="go" data-act="saveJob">Save job</button><button class="no" data-act="close">Cancel</button>');
 }
 function saveJob(btn) {
-  if (!v$('f-cust') || !v$('f-prod')) return toast('Customer name and product are required');
-  var data = { Date: v$('f-date'), DueDate: v$('f-due'), Customer: v$('f-cust'), Phone: v$('f-phone'), Address: v$('f-addr'), Product: v$('f-prod'), Brand: v$('f-brand'), Serial: v$('f-serial'), Problem: v$('f-prob'), Technician: v$('f-tech'), Estimate: v$('f-est') };
+  if (!v$('f-cust')) return fieldErr('f-cust', 'Customer name is required');
+  if (!v$('f-prod')) return fieldErr('f-prod', 'Product is required');
+  var ph = normPhone(v$('f-phone'), true); if (ph.err) return fieldErr('f-phone', ph.err);
+  var sn = normSerial(v$('f-serial')); if (sn.err) return fieldErr('f-serial', sn.err);
+  var dup = openSerialDup(sn.v);
+  if (dup && !confirm('This serial number is already in ' + dup.JobID + ' (' + dup.Customer + ', ' + dup.Status + '). Save another job anyway?')) return;
+  var data = { Date: v$('f-date'), DueDate: v$('f-due'), Customer: v$('f-cust'), Phone: ph.v, Address: v$('f-addr'), Product: v$('f-prod'), Brand: v$('f-brand'), Serial: sn.v, Problem: v$('f-prob'), Technician: v$('f-tech').trim(), Estimate: v$('f-est') };
   busy(btn, addRec('jobs', data)).then(function (rec) {
     replaceLocal('jobs', rec); closeModal(); renderAll(); toast('Saved ' + rec.JobID);
     openJob(rec.JobID);
@@ -617,14 +650,16 @@ function openEditJob(id) {
   var j = byId(jobs, 'JobID', id); if (!j) return;
   openModal('<div class="mh"><div class="mt">Edit ' + esc(id) + '</div></div>' +
     fg('Technician', 'e-tech', 'list="techs"', j.Technician) + dl('techs', techNames()) +
-    '<div class="f2">' + fg('Due date', 'e-due', 'type="date"', toISO(j.DueDate)) + fg('Phone', 'e-phone', 'type="tel"', j.Phone) + '</div>' +
-    '<div class="f2">' + fg('Estimate (Rs.)', 'e-est', 'type="number" min="0"', j.Estimate) + fg('Final amount (Rs.)', 'e-final', 'type="number" min="0"', j.FinalAmount) + '</div>' +
+    '<div class="f2">' + fg('Due date', 'e-due', 'type="date"', toISO(j.DueDate)) + fg('Mobile number', 'e-phone', 'type="tel" inputmode="numeric" maxlength="16"', j.Phone) + '</div>' +
+    fg('Serial no. / IMEI', 'e-serial', 'autocapitalize="characters" maxlength="30"', j.Serial) + '<div class="f2">' + fg('Estimate (Rs.)', 'e-est', 'type="number" min="0"', j.Estimate) + fg('Final amount (Rs.)', 'e-final', 'type="number" min="0"', j.FinalAmount) + '</div>' +
     sel('Payment', 'e-pay', ['Due', 'Advance', 'Paid'], j.Payment) +
     '<div class="fg"><label class="fl" for="e-rem">Remarks</label><textarea class="fi" id="e-rem" rows="2">' + esc(j.Remarks) + '</textarea></div>' +
     '<button class="go" data-act="saveEdit" data-id="' + esc(id) + '">Save changes</button><button class="no" data-act="close">Cancel</button>');
 }
 function saveEdit(btn, id) {
-  var data = { Technician: v$('e-tech'), DueDate: v$('e-due'), Phone: v$('e-phone'), Estimate: v$('e-est'), FinalAmount: v$('e-final'), Payment: v$('e-pay'), Remarks: v$('e-rem') };
+  var ph = normPhone(v$('e-phone'), true); if (ph.err) return fieldErr('e-phone', ph.err);
+  var sn = normSerial(v$('e-serial')); if (sn.err) return fieldErr('e-serial', sn.err);
+  var data = { Serial: sn.v, Technician: v$('e-tech'), DueDate: v$('e-due'), Phone: ph.v, Estimate: v$('e-est'), FinalAmount: v$('e-final'), Payment: v$('e-pay'), Remarks: v$('e-rem') };
   busy(btn, updRec('jobs', id, data)).then(function (rec) { replaceLocal('jobs', rec); closeModal(); renderAll(); toast(id + ' updated'); }).catch(explain);
 }
 
@@ -633,15 +668,18 @@ function openNewChallan() {
   openModal('<div class="mh"><div class="mt">+ New Challan</div></div>' +
     '<div class="fg"><label class="fl" for="c-job">Link to service job</label><select class="fi" id="c-job">' + jobOptions('') + '</select></div>' +
     sel('Call type', 'c-type', ['Regular Sales', 'Free Replacement', 'After Rectification', 'Warranty Replace', 'Given as Standby', 'Stock Transfer'], 'Regular Sales') +
-    fg('Customer name', 'c-cust') + '<div class="f2">' + fg('Phone', 'c-phone', 'type="tel"') + fg('Address', 'c-addr') + '</div>' +
-    '<div class="f2">' + fg('Product', 'c-prod') + fg('Brand / model', 'c-brand') + '</div>' + fg('Serial no.', 'c-serial') + fg('Problem', 'c-prob') +
+    fg('Customer name', 'c-cust') + '<div class="f2">' + fg('Mobile number', 'c-phone', 'type="tel" inputmode="numeric" maxlength="16" placeholder="10-digit mobile"') + fg('Address', 'c-addr') + '</div>' +
+    '<div class="f2">' + fg('Product', 'c-prod') + fg('Brand / model', 'c-brand') + '</div>' + fg('Serial no. / IMEI', 'c-serial', 'autocapitalize="characters" maxlength="30"') + fg('Problem', 'c-prob') +
     sel('Service type', 'c-svc', ['Repair', 'Replace', 'Demo', 'Installation', 'AMC'], 'Repair') +
     '<div class="f2">' + fg('Estimate (Rs.)', 'c-est', 'type="number" min="0"') + fg('Advance (Rs.)', 'c-adv', 'type="number" min="0"') + '</div>' +
     '<button class="go" data-act="saveChallan">Save challan</button><button class="no" data-act="close">Cancel</button>');
 }
 function saveChallan(btn) {
-  if (!v$('c-cust') || !v$('c-prod')) return toast('Customer and product are required');
-  var data = { JobNo: v$('c-job'), CallType: v$('c-type'), Customer: v$('c-cust'), Phone: v$('c-phone'), Address: v$('c-addr'), Product: v$('c-prod'), Brand: v$('c-brand'), Serial: v$('c-serial'), Problem: v$('c-prob'), ServiceType: v$('c-svc'), Estimate: v$('c-est'), Advance: v$('c-adv') };
+  if (!v$('c-cust')) return fieldErr('c-cust', 'Customer name is required');
+  if (!v$('c-prod')) return fieldErr('c-prod', 'Product is required');
+  var ph = normPhone(v$('c-phone'), true); if (ph.err) return fieldErr('c-phone', ph.err);
+  var sn = normSerial(v$('c-serial')); if (sn.err) return fieldErr('c-serial', sn.err);
+  var data = { JobNo: v$('c-job'), CallType: v$('c-type'), Customer: v$('c-cust'), Phone: ph.v, Address: v$('c-addr'), Product: v$('c-prod'), Brand: v$('c-brand'), Serial: sn.v, Problem: v$('c-prob'), ServiceType: v$('c-svc'), Estimate: v$('c-est'), Advance: v$('c-adv') };
   busy(btn, addRec('challans', data)).then(function (rec) { replaceLocal('challans', rec); closeModal(); renderAll(); toast('Saved ' + rec.ChallanID); }).catch(explain);
 }
 function openChallan(id) {
@@ -658,15 +696,18 @@ function openNewVendor(jobId) {
   openModal('<div class="mh"><div class="mt">+ Send to Vendor</div></div>' +
     '<div class="fg"><label class="fl" for="v-job">Service job</label><select class="fi" id="v-job">' + jobOptions(jobId) + '</select></div>' +
     fg('Customer', 'v-cust', '', j.Customer) + '<div class="f2">' + fg('Product', 'v-prod', '', j.Product) + fg('Brand / model', 'v-brand', '', j.Brand) + '</div>' +
-    fg('Serial no.', 'v-serial', '', j.Serial) + fg('Problem', 'v-prob', '', j.Problem) +
-    '<div class="f2">' + fg('Vendor', 'v-vendor', 'list="vnames"') + fg('Vendor phone', 'v-vphone', 'type="tel"') + '</div>' + dl('vnames', vendorNames()) +
+    fg('Serial no. / IMEI', 'v-serial', 'autocapitalize="characters" maxlength="30"', j.Serial) + fg('Problem', 'v-prob', '', j.Problem) +
+    '<div class="f2">' + fg('Vendor', 'v-vendor', 'list="vnames"') + fg('Vendor phone', 'v-vphone', 'type="tel" inputmode="numeric" maxlength="16" placeholder="10-digit mobile"') + '</div>' + dl('vnames', vendorNames()) +
     '<div class="f2">' + fg('Sent on', 'v-sent', 'type="date"', toISO(td())) + fg('Expected back', 'v-exp', 'type="date"') + '</div>' +
     fg('Vendor receipt no.', 'v-rec') +
     '<button class="go" data-act="saveVendor">Save</button><button class="no" data-act="close">Cancel</button>');
 }
 function saveVendor(btn) {
-  if (!v$('v-vendor') || !v$('v-prod')) return toast('Vendor and product are required');
-  var data = { JobNo: v$('v-job'), Customer: v$('v-cust'), Product: v$('v-prod'), Brand: v$('v-brand'), Serial: v$('v-serial'), Problem: v$('v-prob'), VendorName: v$('v-vendor'), VendorContact: v$('v-vphone'), SentDate: v$('v-sent'), ExpectedReturn: v$('v-exp'), ReceiptNo: v$('v-rec') };
+  if (!v$('v-vendor')) return fieldErr('v-vendor', 'Vendor name is required');
+  if (!v$('v-prod')) return fieldErr('v-prod', 'Product is required');
+  var vp = normPhone(v$('v-vphone'), false); if (vp.err) return fieldErr('v-vphone', vp.err);
+  var sn = normSerial(v$('v-serial')); if (sn.err) return fieldErr('v-serial', sn.err);
+  var data = { JobNo: v$('v-job'), Customer: v$('v-cust'), Product: v$('v-prod'), Brand: v$('v-brand'), Serial: sn.v, Problem: v$('v-prob'), VendorName: v$('v-vendor'), VendorContact: vp.v, SentDate: v$('v-sent'), ExpectedReturn: v$('v-exp'), ReceiptNo: v$('v-rec') };
   busy(btn, addRec('vendors', data)).then(function (rec) { replaceLocal('vendors', rec); closeModal(); renderAll(); toast('Saved ' + rec.VendorJobID); }).catch(explain);
 }
 function openVendor(id) {
@@ -889,7 +930,7 @@ document.addEventListener('keydown', function (e) {
     if (e.target.getAttribute && e.target.getAttribute('role') === 'button') e.target.click();
   }
 });
-document.addEventListener('input', function (e) { if (e.target.id === 'sSearch') renderJobs(); if (e.target.id === 'cSearch') renderChallans(); });
+document.addEventListener('input', function (e) { if (e.target.id && /-serial$/.test(e.target.id)) { var p = e.target.selectionStart; e.target.value = e.target.value.toUpperCase(); try { e.target.setSelectionRange(p, p); } catch (x) {} } if (e.target.style && e.target.style.borderColor) e.target.style.borderColor = ''; if (e.target.id === 'sSearch') renderJobs(); if (e.target.id === 'cSearch') renderChallans(); });
 document.addEventListener('change', function (e) {
   var t = e.target.id;
   if (t === 'c-job') { var j = byId(jobs, 'JobID', e.target.value); if (j) { setIf('c-cust', j.Customer); setIf('c-phone', j.Phone); setIf('c-addr', j.Address); setIf('c-prod', j.Product); setIf('c-brand', j.Brand); setIf('c-serial', j.Serial); setIf('c-prob', j.Problem); setIf('c-est', j.Estimate); } }
