@@ -73,6 +73,10 @@ async function live(){
   await sleep(50);
   ok(!w.document.getElementById('login').hidden&&w.document.getElementById('app').hidden,'live: login screen shown');
   ok(w.document.getElementById('banner').hidden,'live: no demo banner');
+  // eye toggle
+  const ci=w.document.getElementById('codeInput');ok(ci.type==='password','code hidden by default');
+  click(w,'#eyeBtn');ok(ci.type==='text'&&w.document.getElementById('eyeBtn').getAttribute('aria-pressed')==='true','eye shows code');
+  click(w,'#eyeBtn');ok(ci.type==='password','eye hides code again');
   // wrong code
   setv(w,'codeInput','wrongwrong');click(w,'#loginBtn');await sleep(50);
   ok(/Wrong access code/.test(w.document.getElementById('loginErr').textContent)&&w.document.getElementById('app').hidden,'wrong code rejected');
