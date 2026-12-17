@@ -157,6 +157,7 @@ async function live(){
   click(w,'[data-act=testReport]');await sleep(80);
   ok(sent.length===1&&sent[0].to==='boss@example.com'&&/Last report sent: [\d\/]/.test(w.document.getElementById('mc').textContent),'test report sent and last-sent time shown');
   click(w,'[data-act=close]');
+  const gd=JSON.parse(E.ctx.doGet().s);ok(/^v5/.test(gd.version||''),'doGet reports the backend version');
   // logout then tech login
   click(w,'#logoutBtn');ok(!w.document.getElementById('login').hidden&&w.localStorage.getItem('pw_code')===null,'logout clears code');
   setv(w,'codeInput','techcode11');click(w,'#loginBtn');await sleep(80);

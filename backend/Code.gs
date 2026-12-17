@@ -18,6 +18,7 @@
  */
 
 var TZ = 'Asia/Kolkata';
+var BACKEND_VERSION = 'v5 settings+report 2026-12-17';   // open your /exec link in a browser: it should show this
 var MAX_BODY = 20000;                 // characters; rejects oversized requests
 
 // ----------------------------------------------------------------------------
@@ -392,7 +393,7 @@ function prepareSheet_(sh, headers) {
 // Web app entry points
 // ----------------------------------------------------------------------------
 function doGet() {
-  return json_({ ok: true, service: 'Placewell Service Manager API', note: 'Use POST with an access code.' });
+  return json_({ ok: true, service: 'Placewell Service Manager API', version: BACKEND_VERSION, note: 'Use POST with an access code.' });
 }
 
 function doPost(e) {
