@@ -11,6 +11,8 @@
  *      (Every request must carry a valid access code, so "Anyone" only means
  *       "anyone can knock"; without a code they get nothing.)
  *
+ * RECOMMENDED: run setupDailyBackup() once (see the AUTOMATIC BACKUP section below).
+ *
  * After you edit this file later, use Deploy > Manage deployments > Edit >
  * New version, otherwise the live app keeps running the old code.
  */
@@ -139,6 +141,48 @@ function setupSheets() {
   var blank = ss.getSheetByName('Sheet1');
   if (blank && blank.getLastRow() === 0 && ss.getSheets().length > 1) ss.deleteSheet(blank);
   Logger.log('Sheets ready: ' + Object.keys(CFG).map(function (k) { return CFG[k].sheet; }).join(', '));
+}
+
+// ----------------------------------------------------------------------------
+// AUTOMATIC BACKUP
+//   Run setupDailyBackup() once. Every night (about 2 am India time) a full copy of
+//   this Sheet is saved into a Drive folder called "Placewell Backups". The newest
+//   30 copies are kept; older ones go to the Drive bin. Run backupNow() any time
+//   for an extra copy (for example before a big change).
+//   Backups hold customer details: keep that folder private to the owner.
+// ----------------------------------------------------------------------------
+var BACKUP_FOLDER = 'Placewell Backups';
+var BACKUP_KEEP = 30;
+
+function setupDailyBackup() {
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (t.getHandlerFunction() === 'backupNow') ScriptApp.deleteTrigger(t);
+  });
+  ScriptApp.newTrigger('backupNow').timeBased().everyDays(1).atHour(2).inTimezone(TZ).create();
+  var name = backupNow();                          // first copy right away, also asks Drive permission
+  Logger.log('Daily backup is on. First copy saved as: ' + name);
+}
+
+function backupNow() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var folder = backupFolder_();
+  var stamp = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd_HHmm');
+  var name = ss.getName() + ' - backup ' + stamp;
+  DriveApp.getFileById(ss.getId()).makeCopy(name, folder);
+  pruneBackups_(folder);
+  return name;
+}
+
+function backupFolder_() {
+  var it = DriveApp.getFoldersByName(BACKUP_FOLDER);
+  return it.hasNext() ? it.next() : DriveApp.createFolder(BACKUP_FOLDER);
+}
+
+function pruneBackups_(folder) {
+  var files = [], it = folder.getFiles();
+  while (it.hasNext()) { var f = it.next(); files.push({ f: f, t: f.getDateCreated().getTime() }); }
+  files.sort(function (a, b) { return b.t - a.t; });                // newest first
+  files.slice(BACKUP_KEEP).forEach(function (x) { x.f.setTrashed(true); });
 }
 
 function prepareSheet_(sh, headers) {
