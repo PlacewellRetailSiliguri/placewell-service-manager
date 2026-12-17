@@ -15,6 +15,7 @@ const fd=c.Utilities.formatDate;c.Utilities.formatDate=(d,tz,f)=>f==='yyyy-MM-dd
 ok(!P({code:S,action:'getSettings'}).ok&&!P({code:T,action:'getSettings'}).ok,'staff and tech cannot open settings');
 ok(!P({code:S,action:'setSettings',data:{}}).ok&&!P({code:S,action:'sendReportNow'}).ok&&!P({code:S,action:'backupNow'}).ok,'staff cannot change settings, send report or run backup');
 let r=P({code:O,action:'getSettings'});ok(r.ok&&r.settings.backupHour===2&&r.settings.backupOn&&!r.settings.reportOn&&r.settings.reportHour===21,'defaults: backup 2 am on, report 9 pm off');
+ok(r.settings.sheetName&&typeof r.settings.sheetUrl==='string','settings report which Sheet the script saves into');
 // validation
 const base={backupOn:true,backupHour:3,reportOn:true,reportHour:20,reportTo:'owner@example.com'};
 ok(!P({code:O,action:'setSettings',data:Object.assign({},base,{backupHour:24})}).ok,'hour 24 rejected');

@@ -59,6 +59,7 @@ a{color:inherit;text-decoration:none}
 #app{flex:1;display:flex;flex-direction:column;min-height:0}
 .topbar{display:flex;align-items:center;gap:10px;padding:calc(8px + var(--sat)) 14px 8px;background:var(--hd);border-bottom:2px solid var(--amber);flex-shrink:0}
 .topbar-r{margin-left:auto;display:flex;align-items:center;gap:8px}
+.lnk{color:var(--blue);font-weight:700;font-size:14px;text-decoration:underline}
 .storesel{font-family:var(--fh);font-size:12px;font-weight:700;color:var(--ink);background:transparent;border:1px solid var(--bd2);border-radius:10px;min-height:36px;padding:0 8px;max-width:128px;cursor:pointer}.storesel option{color:#111}
 .chip{font-family:var(--fh);font-size:11px;font-weight:700;color:#000;background:var(--amber);padding:3px 9px;border-radius:20px;text-transform:uppercase;letter-spacing:.6px}
 .dot{width:10px;height:10px;border-radius:50%;background:var(--green)}
@@ -1044,7 +1045,8 @@ function openSettings() {
 }
 function showSettings(st) {
   openModal('<div class="mh"><div class="mt">Settings</div></div>' +
-    '<div class="ds"><div class="dt">Automatic backup</div>' +
+    '<div class="ds"><div class="dt">Connected Sheet</div><p style="color:var(--ink2);font-size:13px;margin-bottom:6px">Everything you save goes into: <b>' + esc(st.sheetName || 'unknown') + '</b></p>' + (/^https:\/\/docs\.google\.com\//.test(st.sheetUrl || '') ? '<a class="lnk" href="' + esc(st.sheetUrl) + '" target="_blank" rel="noopener">Open this Sheet</a>' : '') + '</div>' +
+    '<div class="ds" style="margin-top:16px"><div class="dt">Automatic backup</div>' +
     onOff('s-bon', 'Daily backup', st.backupOn) +
     '<div class="fg"><label class="fl" for="s-bh">Backup time</label><select class="fi" id="s-bh">' + hourOpts(st.backupHour) + '</select></div>' +
     '<p style="color:var(--ink3);font-size:12px;margin-bottom:10px">Last backup: <b>' + esc(lastTxt(st.lastBackup)) + '</b>. A copy goes to your Drive folder "Placewell Service Daily Backup".</p>' +

@@ -149,6 +149,7 @@ async function live(){
   click(w,'[data-act=settings]');await sleep(80);
   ok(w.document.getElementById('s-bh')&&w.document.getElementById('s-bh').value==='2'&&w.document.getElementById('s-rh').value==='21','settings screen shows current times (2 AM backup, 9 PM report)');
   ok(/Daily report email/.test(w.document.getElementById('mc').textContent),'settings has report section');
+  ok(/Connected Sheet/.test(w.document.getElementById('mc').textContent),'settings shows the connected Sheet');
   setv(w,'s-ron','1');click(w,'[data-act=saveSettings]');await sleep(80);
   ok(/Add an email/.test(w.document.getElementById('toast').textContent),'report on without email is blocked in the app');
   setv(w,'s-bh','4');setv(w,'s-rh','8');setv(w,'s-rto','boss@example.com');click(w,'[data-act=saveSettings]');await sleep(80);
@@ -157,7 +158,7 @@ async function live(){
   click(w,'[data-act=testReport]');await sleep(80);
   ok(sent.length===1&&sent[0].to==='boss@example.com'&&/Last report sent: [\d\/]/.test(w.document.getElementById('mc').textContent),'test report sent and last-sent time shown');
   click(w,'[data-act=close]');
-  const gd=JSON.parse(E.ctx.doGet().s);ok(/^v5/.test(gd.version||''),'doGet reports the backend version');
+  const gd=JSON.parse(E.ctx.doGet().s);ok(/^v6/.test(gd.version||''),'doGet reports the backend version');
   // logout then tech login
   click(w,'#logoutBtn');ok(!w.document.getElementById('login').hidden&&w.localStorage.getItem('pw_code')===null,'logout clears code');
   setv(w,'codeInput','techcode11');click(w,'#loginBtn');await sleep(80);

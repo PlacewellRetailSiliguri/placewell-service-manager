@@ -18,7 +18,7 @@ function makeEnv(){
   const ss={getSheetByName:n=>sheets[n]||null,insertSheet:n=>sheets[n]=new Sheet(n),getSheets:()=>Object.values(sheets),deleteSheet:s=>delete sheets[s.name]};
   const props={};
   const ctx={console,Logger:{log(){}},
-    SpreadsheetApp:{getActiveSpreadsheet:()=>ss,newDataValidation:()=>({requireValueInList(){return this},setAllowInvalid(){return this},build(){return{}}})},
+    SpreadsheetApp:{getActiveSpreadsheet:()=>{if(!ss.getName){ss.getName=()=>'Placewell Test Sheet';ss.getUrl=()=>'https://docs.google.com/spreadsheets/d/test/edit';ss.getId=()=>'test'}return ss},newDataValidation:()=>({requireValueInList(){return this},setAllowInvalid(){return this},build(){return{}}})},
     PropertiesService:{getScriptProperties:()=>({getProperty:k=>props[k]===undefined?null:props[k],setProperty:(k,v)=>{props[k]=v}})},
     LockService:{getScriptLock:()=>({waitLock(){},releaseLock(){}})},
     Utilities:{sleep(ms){ctx.__slept=(ctx.__slept||0)+ms},getUuid:()=>crypto.randomUUID(),

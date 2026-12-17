@@ -18,7 +18,7 @@
  */
 
 var TZ = 'Asia/Kolkata';
-var BACKEND_VERSION = 'v5 settings+report 2026-12-17';   // open your /exec link in a browser: it should show this
+var BACKEND_VERSION = 'v6 connected-sheet 2026-12-17';   // open your /exec link in a browser: it should show this
 var MAX_BODY = 20000;                 // characters; rejects oversized requests
 
 // ----------------------------------------------------------------------------
@@ -228,7 +228,8 @@ function getSettings_() {
   return {
     backupOn: o.BACKUP_ON === '1', backupHour: parseInt(o.BACKUP_HOUR, 10),
     reportOn: o.REPORT_ON === '1', reportHour: parseInt(o.REPORT_HOUR, 10), reportTo: o.REPORT_TO,
-    lastBackup: p.getProperty('LAST_BACKUP') || '', lastReport: p.getProperty('LAST_REPORT') || ''
+    lastBackup: p.getProperty('LAST_BACKUP') || '', lastReport: p.getProperty('LAST_REPORT') || '',
+    sheetName: SpreadsheetApp.getActiveSpreadsheet().getName(), sheetUrl: SpreadsheetApp.getActiveSpreadsheet().getUrl()
   };
 }
 
@@ -277,6 +278,15 @@ function applyTriggers_() {
   var s = getSettings_();
   if (s.backupOn) ScriptApp.newTrigger('backupNow').timeBased().everyDays(1).atHour(s.backupHour).inTimezone(TZ).create();
   if (s.reportOn && s.reportTo) ScriptApp.newTrigger('sendDailyReport').timeBased().everyDays(1).atHour(s.reportHour).inTimezone(TZ).create();
+}
+
+/** Run from the editor: shows which Google Sheet THIS script saves into (open View > Logs / Execution log). */
+function whereAmI() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var jobs = ss.getSheetByName(CFG.jobs.sheet), n = jobs ? Math.max(0, jobs.getLastRow() - 1) : 0;
+  Logger.log('This script saves into the Sheet: "' + ss.getName() + '"');
+  Logger.log('Open it here: ' + ss.getUrl());
+  Logger.log('Service jobs in it right now: ' + n);
 }
 
 /** Run once from the editor after pasting this code: it asks Google for the "send email" permission. */
