@@ -140,6 +140,23 @@ async function live(){
   w.document.querySelector('.item[data-id=PW-0001]')&&click(w,'.item[data-id=PW-0001]');
   click(w,'[data-act=deliver]');click(w,'[data-act=saveDeliver]');await sleep(80);
   ok(E.sheets.ServiceJobs.d[1][14]==='Delivered'&&E.sheets.ServiceJobs.d[1][15].length===8,'delivered w/ server date');
+  // owner settings
+  ok(w.document.getElementById('setBtn').hidden,'staff does not see the settings button');
+  click(w,'#logoutBtn');setv(w,'codeInput','ownercode1');click(w,'#loginBtn');await sleep(80);
+  ok(!w.document.getElementById('setBtn').hidden,'owner sees the settings button');
+  let trg=[];E.ctx.ScriptApp={getProjectTriggers:()=>trg.slice(),deleteTrigger:t=>{trg=trg.filter(x=>x!==t)},newTrigger:hh=>{const t={hh,getHandlerFunction:()=>hh};const b={timeBased:()=>b,everyDays:()=>b,atHour:n=>{t.hour=n;return b},inTimezone:()=>b,create:()=>{trg.push(t);return t}};return b}};
+  const sent=[];E.ctx.MailApp={sendEmail:o=>sent.push(o)};
+  click(w,'[data-act=settings]');await sleep(80);
+  ok(w.document.getElementById('s-bh')&&w.document.getElementById('s-bh').value==='2'&&w.document.getElementById('s-rh').value==='21','settings screen shows current times (2 AM backup, 9 PM report)');
+  ok(/Daily report email/.test(w.document.getElementById('mc').textContent),'settings has report section');
+  setv(w,'s-ron','1');click(w,'[data-act=saveSettings]');await sleep(80);
+  ok(/Add an email/.test(w.document.getElementById('toast').textContent),'report on without email is blocked in the app');
+  setv(w,'s-bh','4');setv(w,'s-rh','8');setv(w,'s-rto','boss@example.com');click(w,'[data-act=saveSettings]');await sleep(80);
+  ok(trg.length===2&&trg.some(t=>t.hh==='backupNow'&&t.hour===4)&&trg.some(t=>t.hh==='sendDailyReport'&&t.hour===8),'saving from the app sets the new backup and report times');
+  ok(w.document.getElementById('s-bh').value==='4'&&w.document.getElementById('s-rto').value==='boss@example.com','settings screen reloads with saved values');
+  click(w,'[data-act=testReport]');await sleep(80);
+  ok(sent.length===1&&sent[0].to==='boss@example.com'&&/Last report sent: [\d\/]/.test(w.document.getElementById('mc').textContent),'test report sent and last-sent time shown');
+  click(w,'[data-act=close]');
   // logout then tech login
   click(w,'#logoutBtn');ok(!w.document.getElementById('login').hidden&&w.localStorage.getItem('pw_code')===null,'logout clears code');
   setv(w,'codeInput','techcode11');click(w,'#loginBtn');await sleep(80);

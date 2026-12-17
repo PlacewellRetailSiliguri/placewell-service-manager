@@ -45,3 +45,10 @@ Tested with a simulated Sheet and simulated browser (85 automated checks), **not
 3. Run `fillBlankStores` once. Old rows with no store are set to Hill Cart Road.
 4. Deploy > Manage deployments > pencil icon > New version > Deploy.
 5. Store names live in `STORES` (Code.gs) and `PICKUP_POINTS` (index.html). Keep the spelling identical in both.
+
+## Owner settings and daily report email
+1. Paste the new `backend/Code.gs` into Apps Script and Save.
+2. Run `authorizeEmail` once and approve the permissions (Google will ask again because this version can send email).
+3. Deploy > Manage deployments > pencil icon > New version > Deploy.
+4. In the app, log in with the owner code and tap the settings (sliders) button in the top bar. Set the backup time, turn on the daily report, enter up to 3 email addresses, and press Save settings. Use "Send test report now" to check it.
+Times are whole hours, India time; Google runs the job somewhere inside that hour.

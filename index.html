@@ -281,6 +281,7 @@ body.r-tech .w{display:none!important}
       <span class="chip" id="roleChip"></span>
       <div class="dot" id="dot"></div>
       <button class="tb inst" data-act="install" id="instBtn" hidden><span data-ic="download"></span> Install</button>
+      <button class="tb" data-act="settings" id="setBtn" aria-label="Settings" hidden><span data-ic="cog"></span></button>
       <button class="tb" data-act="sync" aria-label="Sync"><span data-ic="refresh"></span></button>
       <button class="tb" data-act="logout" id="logoutBtn" hidden>Log out</button>
     </div>
@@ -393,6 +394,7 @@ function store(kind) {
    ICONS (Heroicons-style outline, two-tone: soft fill + line)
    ===================================================================== */
 var ICONS = {
+  cog: 'M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75',
   home: 'M2.25 12l8.954-8.955a1.126 1.126 0 011.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25',
   wrench: 'M21 7.5a4.5 4.5 0 01-6 4.24L7.2 19.55a2.12 2.12 0 11-3-3L12.01 8.75A4.5 4.5 0 0116.5 3l-2.7 2.7 1.5 1.5 2.7-2.7A4.5 4.5 0 0121 7.5z',
   clipboard: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 012-2h2a2 2 0 012 2 2 2 0 01-2 2h-2a2 2 0 01-2-2zM9 12h6M9 16h4',
@@ -538,8 +540,8 @@ function replaceLocal(type, rec) {
   L.unshift(rec);
 }
 
-function busy(btn, p) {
-  var t = btn.textContent; btn.disabled = true; btn.textContent = 'Saving…';
+function busy(btn, p, label) {
+  var t = btn.textContent; btn.disabled = true; btn.textContent = label || 'Saving…';
   var done = function () { btn.disabled = false; btn.textContent = t; };
   return p.then(function (r) { done(); return r; }, function (e) { done(); throw e; });
 }
@@ -988,6 +990,53 @@ function sendPickup(id) {
   window.open('https://wa.me/91' + digits + '?text=' + encodeURIComponent(msg), '_blank', 'noopener');
   closeModal();
 }
+/* ---- owner settings: backup time + daily report email ---- */
+function hourOpts(cur) {
+  var o = '';
+  for (var h = 0; h < 24; h++) {
+    var lab = (h % 12 === 0 ? 12 : h % 12) + ':00 ' + (h < 12 ? 'AM' : 'PM');
+    o += '<option value="' + h + '"' + (h === cur ? ' selected' : '') + '>' + lab + '</option>';
+  }
+  return o;
+}
+function onOff(id, label, on) {
+  return '<div class="fg"><label class="fl" for="' + id + '">' + esc(label) + '</label><select class="fi" id="' + id + '"><option value="1"' + (on ? ' selected' : '') + '>On</option><option value="0"' + (on ? '' : ' selected') + '>Off</option></select></div>';
+}
+function lastTxt(iso) {
+  var m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(iso || '');
+  return m ? m[3] + '/' + m[2] + '/' + m[1].slice(2) + ' ' + m[4] + ':' + m[5] : 'not yet';
+}
+function openSettings() {
+  if (!LIVE || ROLE !== 'owner') return toast('Settings are for the owner, with the Sheet connected');
+  api('getSettings').then(function (r) { showSettings(r.settings); }).catch(explain);
+}
+function showSettings(st) {
+  openModal('<div class="mh"><div class="mt">Settings</div></div>' +
+    '<div class="ds"><div class="dt">Automatic backup</div>' +
+    onOff('s-bon', 'Daily backup', st.backupOn) +
+    '<div class="fg"><label class="fl" for="s-bh">Backup time</label><select class="fi" id="s-bh">' + hourOpts(st.backupHour) + '</select></div>' +
+    '<p style="color:var(--ink3);font-size:12px;margin-bottom:10px">Last backup: <b>' + esc(lastTxt(st.lastBackup)) + '</b>. A copy goes to your Drive folder "Placewell Service Daily Backup".</p>' +
+    '<button class="as" data-act="backupNowBtn">Back up now</button></div>' +
+    '<div class="ds" style="margin-top:16px"><div class="dt">Daily report email</div>' +
+    onOff('s-ron', 'Daily report', st.reportOn) +
+    '<div class="fg"><label class="fl" for="s-rh">Report time</label><select class="fi" id="s-rh">' + hourOpts(st.reportHour) + '</select></div>' +
+    fg('Send to (up to 3 emails, separated by commas)', 's-rto', 'type="text" inputmode="email" autocomplete="off" maxlength="200"', st.reportTo) +
+    '<p style="color:var(--ink3);font-size:12px;margin-bottom:10px">Last report sent: <b>' + esc(lastTxt(st.lastReport)) + '</b>. The email has counts per store and the overdue list. It has no customer names or phone numbers.</p>' +
+    '<button class="as" data-act="testReport">Send test report now</button></div>' +
+    '<p style="color:var(--ink3);font-size:11px;margin:14px 0 10px">Times are India time. Google runs a timed job somewhere inside the hour you choose, not at an exact minute. "Send test report" uses the addresses you last saved.</p>' +
+    '<button class="go" data-act="saveSettings">Save settings</button><button class="no" data-act="close">Close</button>');
+}
+function saveSettings(btn) {
+  var data = { backupOn: v$('s-bon') === '1', backupHour: Number(v$('s-bh')), reportOn: v$('s-ron') === '1', reportHour: Number(v$('s-rh')), reportTo: v$('s-rto') };
+  if (data.reportOn && !data.reportTo) return fieldErr('s-rto', 'Add an email address, or turn the report off');
+  busy(btn, api('setSettings', { data: data })).then(function (r) { toast('Settings saved'); showSettings(r.settings); }).catch(explain);
+}
+function testReport(btn) {
+  busy(btn, api('sendReportNow'), 'Sending…').then(function (r) { toast('Report sent to ' + r.sentTo); showSettings(r.settings); }).catch(explain);
+}
+function backupNowBtn(btn) {
+  busy(btn, api('backupNow'), 'Backing up…').then(function (r) { toast('Backup saved'); showSettings(r.settings); }).catch(explain);
+}
 function del(type, id) {
   if (!confirm('Delete ' + id + ' permanently? This cannot be undone.')) return;
   delRec(type, id).then(function () { var L = listFor(type); var r = byId(L, idCol(type), id); if (r) L.splice(L.indexOf(r), 1); closeModal(); renderAll(); toast('Deleted ' + id); }).catch(explain);
@@ -1086,7 +1135,7 @@ function showApp() {
   var sv = lsGet('pw_filter'); storeFilter = STORES.indexOf(sv) >= 0 ? sv : 'All';
   var ss = $('storeSel'); ss.innerHTML = ['All'].concat(STORES).map(function (x) { return '<option value="' + esc(x) + '">' + esc(x === 'All' ? 'All stores' : x) + '</option>'; }).join(''); ss.value = storeFilter;
   ss.onchange = function () { storeFilter = ss.value; lsSet('pw_filter', storeFilter); renderAll(); };
-  $('logoutBtn').hidden = !LIVE; refreshInstallUI();
+  $('logoutBtn').hidden = !LIVE; $('setBtn').hidden = !(LIVE && ROLE === 'owner'); refreshInstallUI();
 }
 function showLogin(msg) { var ci = $('codeInput'); if (ci && ci.type !== 'password') ACTS.togglePw(); refreshInstallUI(); $('app').hidden = true; $('login').hidden = false; $('loginErr').textContent = msg || ''; $('codeInput').value = ''; setTimeout(function () { $('codeInput').focus(); }, 50); }
 function doLogin(btn) {
@@ -1169,6 +1218,7 @@ var ACTS = {
   deliver: function (d) { deliverMenu(d.id); }, saveDeliver: function (d, el) { saveDeliver(el, d.id); },
   editJob: function (d) { openEditJob(d.id); }, saveEdit: function (d, el) { saveEdit(el, d.id); },
   vBack: function (d) { openVBack(d.id); }, editVendor: function (d) { openEditVendor(d.id); }, saveEditVendor: function (d, el) { saveEditVendor(el, d.id); }, saveVBack: function (d, el) { saveVBack(el, d.id); }, vDone: function (d) { vDone(d.id); },
+  settings: openSettings, saveSettings: function (d, el) { saveSettings(el); }, testReport: function (d, el) { testReport(el); }, backupNowBtn: function (d, el) { backupNowBtn(el); },
   pickup: function (d) { openPickup(d.id); }, sendPickup: function (d) { sendPickup(d.id); },
   wa: function (d) { whatsapp(d.type || 'jobs', d.id); }, del: function (d) { del(d.type, d.id); },
   pChallan: function (d) { pChallan(d.id); }, pChallanRec: function (d) { pChallanRec(d.id); }, pJobCard: function (d) { pJobCard(d.id); }, pDelivery: function (d) { pDelivery(d.id); },

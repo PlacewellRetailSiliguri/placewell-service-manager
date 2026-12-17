@@ -182,10 +182,9 @@ var BACKUP_FOLDER = 'Placewell Service Daily Backup';
 var BACKUP_KEEP = 30;
 
 function setupDailyBackup() {
-  ScriptApp.getProjectTriggers().forEach(function (t) {
-    if (t.getHandlerFunction() === 'backupNow') ScriptApp.deleteTrigger(t);
-  });
-  ScriptApp.newTrigger('backupNow').timeBased().everyDays(1).atHour(2).inTimezone(TZ).create();
+  var p = PropertiesService.getScriptProperties();
+  if (p.getProperty('BACKUP_ON') === null) p.setProperty('BACKUP_ON', '1');
+  applyTriggers_();                                // schedule comes from Settings (default 2 am)
   var name = backupNow();                          // first copy right away, also asks Drive permission
   Logger.log('Daily backup is on. First copy saved as: ' + name);
 }
@@ -197,6 +196,7 @@ function backupNow() {
   var name = ss.getName() + ' - backup ' + stamp;
   DriveApp.getFileById(ss.getId()).makeCopy(name, folder);
   pruneBackups_(folder);
+  PropertiesService.getScriptProperties().setProperty('LAST_BACKUP', nowIso_());
   return name;
 }
 
@@ -210,6 +210,171 @@ function pruneBackups_(folder) {
   while (it.hasNext()) { var f = it.next(); files.push({ f: f, t: f.getDateCreated().getTime() }); }
   files.sort(function (a, b) { return b.t - a.t; });                // newest first
   files.slice(BACKUP_KEEP).forEach(function (x) { x.f.setTrashed(true); });
+}
+
+// ----------------------------------------------------------------------------
+// SETTINGS (owner changes these inside the app) + DAILY REPORT EMAIL
+//   Backup time and report time are whole hours (Google runs a timed job somewhere
+//   inside the chosen hour). Settings are kept in Script Properties.
+// ----------------------------------------------------------------------------
+var SETTING_DEFAULTS = { BACKUP_ON: '1', BACKUP_HOUR: '2', REPORT_ON: '0', REPORT_HOUR: '21', REPORT_TO: '' };
+
+function getSettings_() {
+  var p = PropertiesService.getScriptProperties(), o = {};
+  Object.keys(SETTING_DEFAULTS).forEach(function (k) {
+    var v = p.getProperty(k); o[k] = v === null ? SETTING_DEFAULTS[k] : v;
+  });
+  return {
+    backupOn: o.BACKUP_ON === '1', backupHour: parseInt(o.BACKUP_HOUR, 10),
+    reportOn: o.REPORT_ON === '1', reportHour: parseInt(o.REPORT_HOUR, 10), reportTo: o.REPORT_TO,
+    lastBackup: p.getProperty('LAST_BACKUP') || '', lastReport: p.getProperty('LAST_REPORT') || ''
+  };
+}
+
+function hour_(v, label) {
+  var n = Number(v);
+  if (v === '' || v === null || v === undefined || !isFinite(n) || n % 1 !== 0 || n < 0 || n > 23) {
+    throw user_(label + ' must be an hour between 0 and 23');
+  }
+  return n;
+}
+
+function emails_(v) {
+  var list = String(v || '').split(/[,;\s]+/).filter(function (x) { return x; });
+  if (list.length > 3) throw user_('Use at most 3 email addresses');
+  list.forEach(function (x) {
+    if (x.length > 100 || !/^[^\s@,;<>"']+@[^\s@,;<>"']+\.[^\s@,;<>"']+$/.test(x)) throw user_('"' + x.slice(0, 40) + '" is not a valid email address');
+  });
+  return list.join(',');
+}
+
+function setSettings_(role, d) {
+  if (role !== 'owner') throw user_('Only the owner can change settings');
+  d = d || {};
+  var backupHour = hour_(d.backupHour, 'Backup time');
+  var reportHour = hour_(d.reportHour, 'Report time');
+  var to = emails_(d.reportTo);
+  var reportOn = d.reportOn === true || d.reportOn === 'true';
+  if (reportOn && !to) throw user_('Add at least one email address for the daily report');
+  var p = PropertiesService.getScriptProperties();
+  p.setProperty('BACKUP_ON', d.backupOn === true || d.backupOn === 'true' ? '1' : '0');
+  p.setProperty('BACKUP_HOUR', String(backupHour));
+  p.setProperty('REPORT_ON', reportOn ? '1' : '0');
+  p.setProperty('REPORT_HOUR', String(reportHour));
+  p.setProperty('REPORT_TO', to);
+  applyTriggers_();
+  log_(role, 'SETTINGS', 'settings', '', 'backup ' + (getSettings_().backupOn ? 'on@' + backupHour : 'off') + ', report ' + (reportOn ? 'on@' + reportHour : 'off'));
+  return { ok: true, settings: getSettings_() };
+}
+
+// Replaces the timed jobs so they match the saved settings.
+function applyTriggers_() {
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    var h = t.getHandlerFunction();
+    if (h === 'backupNow' || h === 'sendDailyReport') ScriptApp.deleteTrigger(t);
+  });
+  var s = getSettings_();
+  if (s.backupOn) ScriptApp.newTrigger('backupNow').timeBased().everyDays(1).atHour(s.backupHour).inTimezone(TZ).create();
+  if (s.reportOn && s.reportTo) ScriptApp.newTrigger('sendDailyReport').timeBased().everyDays(1).atHour(s.reportHour).inTimezone(TZ).create();
+}
+
+/** Run once from the editor after pasting this code: it asks Google for the "send email" permission. */
+function authorizeEmail() {
+  MailApp.getRemainingDailyQuota();
+  Logger.log('Email permission is ready. You can now use the daily report from the app.');
+}
+
+function parseDMY_(s) {
+  var m = /^(\d{2})\/(\d{2})\/(\d{2})$/.exec(String(s || ''));
+  return m ? new Date(2000 + Number(m[3]), Number(m[2]) - 1, Number(m[1])) : null;
+}
+function htmlEsc_(s) {
+  return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+// Builds the report from the Sheet. No phone numbers or customer names are included.
+function buildReport_() {
+  var today = today_(), t0 = parseDMY_(today);
+  var jobs = readAll_(CFG.jobs), chal = readAll_(CFG.challans), ven = readAll_(CFG.vendors);
+  var groups = STORES.slice(); 
+  var hasBlank = jobs.concat(chal, ven).some(function (r) { return STORES.indexOf(r.Store) < 0; });
+  if (hasBlank) groups.push('No store');
+  function g(r) { return STORES.indexOf(r.Store) >= 0 ? r.Store : 'No store'; }
+  var M = groups.map(function (name) {
+    var J = jobs.filter(function (j) { return g(j) === name; });
+    var open = J.filter(function (j) { return j.Status !== 'Delivered'; });
+    var over = open.filter(function (j) { var d = parseDMY_(j.DueDate); return d && d < t0; });
+    var delivered = J.filter(function (j) { return j.DeliveryDate === today; });
+    return {
+      name: name,
+      received: J.filter(function (j) { return j.Date === today; }).length,
+      delivered: delivered.length,
+      billed: delivered.reduce(function (a, j) { return a + (Number(j.FinalAmount) || 0); }, 0),
+      open: open.length, overdue: over.length,
+      payPending: J.filter(function (j) { return j.Status === 'Delivered' && j.Payment !== 'Paid'; }).length,
+      challans: chal.filter(function (c) { return g(c) === name && c.Date === today; }).length,
+      atVendor: ven.filter(function (v) { return g(v) === name && v.Status === 'At Vendor'; }).length
+    };
+  });
+  var rows = [['Jobs received today', 'received'], ['Jobs delivered today', 'delivered'], ['Billed on jobs delivered today (Rs.)', 'billed'],
+    ['Challans issued today', 'challans'], ['Open jobs (not delivered)', 'open'], ['Overdue jobs', 'overdue'],
+    ['Delivered, payment pending', 'payPending'], ['Items at vendors', 'atVendor']];
+  var late = jobs.filter(function (j) { var d = parseDMY_(j.DueDate); return j.Status !== 'Delivered' && d && d < t0; })
+    .map(function (j) { return { j: j, days: Math.round((t0 - parseDMY_(j.DueDate)) / 86400000) }; })
+    .sort(function (a, b) { return b.days - a.days; });
+  var shown = late.slice(0, 15);
+
+  var text = 'Placewell service report, ' + today + '\n\n';
+  rows.forEach(function (r) {
+    var tot = 0, parts = M.map(function (m) { tot += m[r[1]]; return m.name + ': ' + m[r[1]]; });
+    text += r[0] + ': ' + tot + (M.length > 1 ? '  (' + parts.join(', ') + ')' : '') + '\n';
+  });
+  text += '\nMost overdue jobs' + (late.length > shown.length ? ' (showing ' + shown.length + ' of ' + late.length + ')' : '') + ':\n';
+  text += shown.length ? shown.map(function (x) { return x.j.JobID + ' | ' + (STORES.indexOf(x.j.Store) >= 0 ? x.j.Store : '-') + ' | ' + x.j.Product + ' | due ' + x.j.DueDate + ' | ' + x.days + ' days late'; }).join('\n') : 'None';
+  text += '\n\nThis is an automatic email from your Placewell Service Manager Sheet.';
+
+  var th = 'style="text-align:left;padding:6px 10px;background:#131311;color:#FF9800;font-size:12px"';
+  var td = 'style="padding:6px 10px;border-bottom:1px solid #ddd;font-size:13px"';
+  var html = '<div style="font-family:Arial,sans-serif;max-width:640px"><h2 style="margin:0 0 4px">Placewell service report</h2><div style="color:#666;margin-bottom:12px">' + htmlEsc_(today) + '</div>' +
+    '<table style="border-collapse:collapse;width:100%"><tr><th ' + th + '></th>' + M.map(function (m) { return '<th ' + th + '>' + htmlEsc_(m.name) + '</th>'; }).join('') + '<th ' + th + '>Total</th></tr>' +
+    rows.map(function (r) {
+      var tot = 0; var cells = M.map(function (m) { tot += m[r[1]]; return '<td ' + td + '>' + m[r[1]] + '</td>'; }).join('');
+      return '<tr><td ' + td + '>' + htmlEsc_(r[0]) + '</td>' + cells + '<td ' + td + '><b>' + tot + '</b></td></tr>';
+    }).join('') + '</table>' +
+    '<h3 style="margin:18px 0 6px">Most overdue jobs' + (late.length > shown.length ? ' (showing ' + shown.length + ' of ' + late.length + ')' : '') + '</h3>' +
+    (shown.length ? '<table style="border-collapse:collapse;width:100%"><tr><th ' + th + '>Job</th><th ' + th + '>Store</th><th ' + th + '>Product</th><th ' + th + '>Due</th><th ' + th + '>Days late</th></tr>' +
+      shown.map(function (x) { return '<tr><td ' + td + '>' + htmlEsc_(x.j.JobID) + '</td><td ' + td + '>' + htmlEsc_(STORES.indexOf(x.j.Store) >= 0 ? x.j.Store : '-') + '</td><td ' + td + '>' + htmlEsc_(x.j.Product) + '</td><td ' + td + '>' + htmlEsc_(x.j.DueDate) + '</td><td ' + td + '>' + x.days + '</td></tr>'; }).join('') + '</table>' : '<div>None</div>') +
+    '<p style="color:#888;font-size:11px;margin-top:18px">Automatic email from your Placewell Service Manager Sheet. It lists job numbers and products only, no customer names or phone numbers.</p></div>';
+  return { subject: 'Placewell service report ' + today, text: text, html: html };
+}
+
+// Called by the timed job, and by "Send test report now" in the app.
+function sendDailyReport() {
+  var s = getSettings_();
+  if (!s.reportTo) return '';
+  var rep = buildReport_();
+  MailApp.sendEmail({ to: s.reportTo, subject: rep.subject, body: rep.text, htmlBody: rep.html, name: 'Placewell Service Manager' });
+  PropertiesService.getScriptProperties().setProperty('LAST_REPORT', nowIso_());
+  return s.reportTo;
+}
+
+function sendReportNow_(role) {
+  if (role !== 'owner') throw user_('Only the owner can send the report');
+  if (!getSettings_().reportTo) throw user_('Save an email address first');
+  var to;
+  try { to = sendDailyReport(); }
+  catch (e) { throw user_('Could not send the email. First time? Open Apps Script, run authorizeEmail once, approve the permission, then try again.'); }
+  log_(role, 'REPORT', 'settings', '', 'test report sent');
+  return { ok: true, sentTo: to, settings: getSettings_() };
+}
+
+function backupNow_(role) {
+  if (role !== 'owner') throw user_('Only the owner can run a backup');
+  var name;
+  try { name = backupNow(); }
+  catch (e) { throw user_('Backup failed. First time? Open Apps Script, run setupDailyBackup once and approve Drive access.'); }
+  log_(role, 'BACKUP', 'settings', '', name);
+  return { ok: true, name: name, settings: getSettings_() };
 }
 
 function prepareSheet_(sh, headers) {
@@ -260,6 +425,15 @@ function handle_(req) {
         ok: true, role: role,
         jobs: readAll_(CFG.jobs), challans: readAll_(CFG.challans), vendors: readAll_(CFG.vendors)
       };
+    case 'getSettings':
+      if (role !== 'owner') throw user_('Only the owner can open settings');
+      return { ok: true, settings: getSettings_() };
+    case 'setSettings':
+      return setSettings_(role, req.data);
+    case 'sendReportNow':
+      return sendReportNow_(role);
+    case 'backupNow':
+      return backupNow_(role);
     case 'add':
       return locked_(function () { return add_(role, req.type, req.data); });
     case 'update':
