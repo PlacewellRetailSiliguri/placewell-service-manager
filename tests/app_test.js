@@ -22,6 +22,14 @@ async function demo(){
   // deliver flow
   click(w,'[data-act=deliver]');setv(w,'d-final','1200');setv(w,'d-pay','Paid');click(w,'[data-act=saveDeliver]');await sleep(30);
   ok(w.document.querySelectorAll('#jobList .c-Delivered').length===2,'job delivered');
+  // ready for pickup
+  let waUrl='';const ow=w.open;w.open=(u)=>{waUrl=u;return null};
+  click(w,'[data-act=job][data-id=PW-0004]');click(w,'[data-act=pickup]');
+  ok(/ready for pickup at Placewell Retail, Moullick Complex/.test(w.document.getElementById('pk-msg').value),'pickup message uses Hill Cart Road address');
+  setv(w,'pk-store','City Centre');ok(/Shop No. B-18/.test(w.document.getElementById('pk-msg').value)&&/93331-17200/.test(w.document.getElementById('pk-msg').value),'pickup message switches to City Centre');
+  click(w,'[data-act=sendPickup]');ok(/^https:\/\/wa\.me\/91\d{10}\?text=/.test(waUrl)&&/ready%20for%20pickup/.test(waUrl),'pickup opens wa.me link with message');
+  ok(!w.document.querySelector('[data-act=pickup]'),'modal closed after pickup');
+  w.open=ow;
   // print doc
   let printed='';w.open=()=>({document:{open(){},write(h){printed=h},close(){}},focus(){},print(){}});
   click(w,'[data-act=job][data-id=PW-0004]');click(w,'[data-act=pChallan]');

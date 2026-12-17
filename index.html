@@ -345,6 +345,10 @@ var COMPANY = {
   taxLine: 'VAT No: 19894298033  |  CST No: 19894298227',
   customerPhone: '93331-17200'
 };
+var PICKUP_POINTS = [            // shown in the "Ready for pickup" message. Edit names / addresses if needed.
+  { name: 'Hill Cart Road', where: 'Placewell Retail, Moullick Complex, Hill Cart Road, Beside Hotel Vinayak, Siliguri', tel: '0353-2538672' },
+  { name: 'City Centre', where: 'Placewell Retail, NH-31, Ground Floor, Shop No. B-18, City Centre, Siliguri', tel: '93331-17200' }
+];
 var KNOWN_TECHS = ['Rohan'];       // starting suggestions. Add your technicians here, e.g. ['Rohan', 'Name2', 'Name3']. Any new name typed in a job is also remembered.
 var KNOWN_VENDORS = [];            // same for vendors
 
@@ -789,6 +793,7 @@ function openJob(id) {
     '<div class="ab">' + (telHref(j.Phone) ? '<a class="ag" data-act="noop" href="' + esc(telHref(j.Phone)) + '">' + ic('phone') + ' Call customer</a>' : '') +
     '<button class="ap" data-act="statusMenu" data-id="' + esc(id) + '">Update status</button>' +
     '<button class="as" data-act="wa" data-id="' + esc(id) + '">WhatsApp</button>' +
+    (write && j.Status !== 'Delivered' ? '<button class="ap" data-act="pickup" data-id="' + esc(id) + '">Ready for pickup</button>' : '') +
     (write ? '<button class="ag" data-act="deliver" data-id="' + esc(id) + '">Mark delivered</button><button class="as" data-act="editJob" data-id="' + esc(id) + '">Edit / billing</button><button class="av" data-act="newVendor" data-id="' + esc(id) + '">Send to vendor</button>' : '') +
     (can('del') ? '<button class="ad" data-act="del" data-type="jobs" data-id="' + esc(id) + '">Delete</button>' : '') + '</div>' +
     '<div class="ds" style="margin-top:16px"><div class="dt">Print documents</div>' +
@@ -931,6 +936,35 @@ function whatsapp(type, id) {
     text = 'Dear ' + rec.Customer + ', your ' + rec.Product + ' (job ' + rec.JobID + ') ' + s + '. Call ' + COMPANY.customerPhone + ' for any query. - Placewell Retail';
   }
   window.open('https://wa.me/91' + digits + '?text=' + encodeURIComponent(text), '_blank', 'noopener');
+}
+
+/* ---- "Ready for pickup" WhatsApp message (nothing is sent automatically: WhatsApp opens, staff press Send) ---- */
+function pickupText(j, pointName) {
+  var pt = PICKUP_POINTS.filter(function (x) { return x.name === pointName; })[0] || PICKUP_POINTS[0];
+  var amt = Number(j.FinalAmount) || Number(j.Estimate) || 0;
+  var pay = '';
+  if (j.Payment === 'Paid') pay = ' Payment is already received.';
+  else if (amt) pay = ' ' + (Number(j.FinalAmount) ? 'Amount to pay' : 'Estimated amount') + ': Rs. ' + amt + '.' + (j.Payment === 'Advance' ? ' (Advance already paid, balance to be settled at pickup.)' : '');
+  return 'Dear ' + j.Customer + ', your ' + j.Product + ' (Job ' + j.JobID + ') is ready for pickup at ' + pt.where + '.' + pay +
+    ' Please carry this message or your job number. For any query call ' + pt.tel + '. - Placewell Retail';
+}
+function openPickup(id) {
+  var j = byId(jobs, 'JobID', id); if (!j) return;
+  openModal('<div class="mh"><div class="mt">Ready for pickup</div></div><p style="color:var(--ink3);font-size:12px;margin-bottom:12px">' + esc(j.Customer) + ' &middot; ' + esc(j.Product) + ' &middot; ' + esc(j.JobID) + '</p>' +
+    sel('Customer collects from', 'pk-store', PICKUP_POINTS.map(function (x) { return x.name; }), PICKUP_POINTS[0].name) +
+    '<div class="fg"><label class="fl" for="pk-msg">Message (you can edit it)</label><textarea class="fi" id="pk-msg" rows="7">' + esc(pickupText(j, PICKUP_POINTS[0].name)) + '</textarea></div>' +
+    '<p style="color:var(--ink3);font-size:11px;margin-bottom:10px">This opens WhatsApp with the message ready. Nothing is sent until you press Send there.</p>' +
+    '<button class="go" data-act="sendPickup" data-id="' + esc(id) + '">Open WhatsApp</button><button class="no" data-act="close">Cancel</button>');
+  $('pk-store').addEventListener('change', function () { $('pk-msg').value = pickupText(j, $('pk-store').value); });
+}
+function sendPickup(id) {
+  var j = byId(jobs, 'JobID', id); if (!j) return;
+  var digits = String(j.Phone || '').replace(/\D/g, '');
+  if (digits.length === 12 && digits.indexOf('91') === 0) digits = digits.slice(2);
+  if (digits.length !== 10) return toast('This customer has no valid 10-digit mobile number');
+  var msg = $('pk-msg').value.trim(); if (!msg) return toast('Message is empty');
+  window.open('https://wa.me/91' + digits + '?text=' + encodeURIComponent(msg), '_blank', 'noopener');
+  closeModal();
 }
 function del(type, id) {
   if (!confirm('Delete ' + id + ' permanently? This cannot be undone.')) return;
@@ -1107,6 +1141,7 @@ var ACTS = {
   deliver: function (d) { deliverMenu(d.id); }, saveDeliver: function (d, el) { saveDeliver(el, d.id); },
   editJob: function (d) { openEditJob(d.id); }, saveEdit: function (d, el) { saveEdit(el, d.id); },
   vBack: function (d) { openVBack(d.id); }, editVendor: function (d) { openEditVendor(d.id); }, saveEditVendor: function (d, el) { saveEditVendor(el, d.id); }, saveVBack: function (d, el) { saveVBack(el, d.id); }, vDone: function (d) { vDone(d.id); },
+  pickup: function (d) { openPickup(d.id); }, sendPickup: function (d) { sendPickup(d.id); },
   wa: function (d) { whatsapp(d.type || 'jobs', d.id); }, del: function (d) { del(d.type, d.id); },
   pChallan: function (d) { pChallan(d.id); }, pChallanRec: function (d) { pChallanRec(d.id); }, pJobCard: function (d) { pJobCard(d.id); }, pDelivery: function (d) { pDelivery(d.id); },
   pVDispatch: function (d) { pVDispatch(d.id); }, pVReceipt: function (d) { pVReceipt(d.id); }, pReport: pReport,
