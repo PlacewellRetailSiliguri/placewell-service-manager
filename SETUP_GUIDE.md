@@ -38,3 +38,10 @@ For 1 to 2 weeks run 2 or 3 staff on the app **alongside** the paper register. C
 
 ## Honest limits
 Tested with a simulated Sheet and simulated browser (85 automated checks), **not** yet on a real Google Sheet, real phones or your printer. Expect small fixes during the pilot. Code guessing is only slowed (1.5 s per wrong try), not locked out.
+
+## Upgrading an existing Sheet to the Store field
+1. Paste the new `backend/Code.gs` into Apps Script and Save (your saved access codes are kept; no need to run `setAccessCodes` again).
+2. Run `setupSheets` once. It adds a **Store** column at the end of each tab and a dropdown. Existing data is not touched.
+3. Run `fillBlankStores` once. Old rows with no store are set to Hill Cart Road.
+4. Deploy > Manage deployments > pencil icon > New version > Deploy.
+5. Store names live in `STORES` (Code.gs) and `PICKUP_POINTS` (index.html). Keep the spelling identical in both.

@@ -23,53 +23,57 @@ var MAX_BODY = 20000;                 // characters; rejects oversized requests
 // ----------------------------------------------------------------------------
 // Sheet definitions
 // ----------------------------------------------------------------------------
+// The stores. Names must match PICKUP_POINTS in index.html exactly (spelling and capitals).
+var STORES = ['Hill Cart Road', 'City Centre'];
+
 var CFG = {
   jobs: {
     sheet: 'ServiceJobs', idCol: 'JobID', prefix: 'PW-', start: 1,
     headers: ['JobID', 'Date', 'DueDate', 'Customer', 'Phone', 'Address', 'Product',
       'Brand', 'Serial', 'Problem', 'Technician', 'Estimate', 'FinalAmount', 'Payment',
-      'Status', 'DeliveryDate', 'ChallanNo', 'Remarks', 'CreatedByRole', 'CreatedAt', 'UpdatedAt'],
+      'Status', 'DeliveryDate', 'ChallanNo', 'Remarks', 'CreatedByRole', 'CreatedAt', 'UpdatedAt', 'Store'],
     add: ['Date', 'DueDate', 'Customer', 'Phone', 'Address', 'Product', 'Brand', 'Serial',
-      'Problem', 'Technician', 'Estimate', 'Remarks'],
+      'Problem', 'Technician', 'Estimate', 'Remarks', 'Store'],
     update: ['DueDate', 'Customer', 'Phone', 'Address', 'Product', 'Brand', 'Serial', 'Problem',
-      'Technician', 'Estimate', 'FinalAmount', 'Payment', 'Status', 'DeliveryDate', 'Remarks'],
+      'Technician', 'Estimate', 'FinalAmount', 'Payment', 'Status', 'DeliveryDate', 'Remarks', 'Store'],
     required: ['Customer', 'Phone', 'Product'],
-    enums: { Status: ['Pending', 'In Progress', 'Delivered'], Payment: ['Due', 'Advance', 'Paid'] },
+    enums: { Status: ['Pending', 'In Progress', 'Delivered'], Payment: ['Due', 'Advance', 'Paid'], Store: STORES },
     fixed: { FinalAmount: '', Payment: 'Due', Status: 'Pending', DeliveryDate: '' },
-    defaults: function () { return { Date: today_() }; },
+    defaults: function () { return { Date: today_(), Store: STORES[0] }; },
     afterId: function (rec) { rec.ChallanNo = rec.JobID; }
   },
   challans: {
     sheet: 'Challans', idCol: 'ChallanID', prefix: 'PW-C-', start: 1,
     headers: ['ChallanID', 'Date', 'Customer', 'Phone', 'Address', 'Product', 'Brand', 'Serial',
       'CallType', 'Problem', 'ServiceType', 'JobNo', 'Estimate', 'Advance', 'CreatedByRole',
-      'CreatedAt', 'UpdatedAt'],
+      'CreatedAt', 'UpdatedAt', 'Store'],
     add: ['Date', 'Customer', 'Phone', 'Address', 'Product', 'Brand', 'Serial', 'CallType',
-      'Problem', 'ServiceType', 'JobNo', 'Estimate', 'Advance'],
+      'Problem', 'ServiceType', 'JobNo', 'Estimate', 'Advance', 'Store'],
     update: ['Customer', 'Phone', 'Address', 'Product', 'Brand', 'Serial', 'CallType', 'Problem',
-      'ServiceType', 'JobNo', 'Estimate', 'Advance'],
+      'ServiceType', 'JobNo', 'Estimate', 'Advance', 'Store'],
     required: ['Customer', 'Phone', 'Product'],
     enums: {
       CallType: ['Regular Sales', 'Free Replacement', 'After Rectification', 'Warranty Replace',
         'Given as Standby', 'Stock Transfer'],
-      ServiceType: ['Repair', 'Replace', 'Demo', 'Installation', 'AMC']
+      ServiceType: ['Repair', 'Replace', 'Demo', 'Installation', 'AMC'],
+      Store: STORES
     },
     fixed: {},
-    defaults: function () { return { Date: today_() }; }
+    defaults: function () { return { Date: today_(), Store: STORES[0] }; }
   },
   vendors: {
     sheet: 'VendorJobs', idCol: 'VendorJobID', prefix: 'PW-V-', start: 1,
     headers: ['VendorJobID', 'JobNo', 'SentDate', 'Customer', 'Product', 'Brand', 'Serial',
       'Problem', 'VendorName', 'VendorContact', 'ReceiptNo', 'ExpectedReturn', 'ActualReturn',
-      'WorkDone', 'VendorCharge', 'Status', 'CreatedByRole', 'CreatedAt', 'UpdatedAt'],
+      'WorkDone', 'VendorCharge', 'Status', 'CreatedByRole', 'CreatedAt', 'UpdatedAt', 'Store'],
     add: ['JobNo', 'SentDate', 'Customer', 'Product', 'Brand', 'Serial', 'Problem', 'VendorName',
-      'VendorContact', 'ReceiptNo', 'ExpectedReturn'],
+      'VendorContact', 'ReceiptNo', 'ExpectedReturn', 'Store'],
     update: ['ExpectedReturn', 'ReceiptNo', 'VendorContact', 'ActualReturn', 'WorkDone',
-      'VendorCharge', 'Status'],
+      'VendorCharge', 'Status', 'Store'],
     required: ['VendorName', 'Product'],
-    enums: { Status: ['At Vendor', 'Received Back', 'Delivered'] },
+    enums: { Status: ['At Vendor', 'Received Back', 'Delivered'], Store: STORES },
     fixed: { ActualReturn: '', WorkDone: '', VendorCharge: '', Status: 'At Vendor' },
-    defaults: function () { return { SentDate: today_() }; }
+    defaults: function () { return { SentDate: today_(), Store: STORES[0] }; }
   }
 };
 
@@ -119,6 +123,29 @@ function setAccessCodes() {
     props.setProperty('CODE_' + k, hash_(codes[k], salt));
   });
   Logger.log('Access codes saved. Now clear the quotes in setAccessCodes() and save.');
+}
+
+/**
+ * ONE-TIME after adding the Store column: run setupSheets() first (adds the Store column and
+ * dropdown, your data is kept), then run this. Every OLD row that has no Store gets the first
+ * store (Hill Cart Road). Change FILL_STORE below if your old records belong elsewhere.
+ * New records always get a store from the app.
+ */
+function fillBlankStores() {
+  var FILL_STORE = STORES[0];
+  var total = 0;
+  Object.keys(CFG).forEach(function (key) {
+    var cfg = CFG[key], sh = sheetFor_(cfg), last = sh.getLastRow();
+    if (last < 2) return;
+    var col = cfg.headers.indexOf('Store') + 1;
+    var ids = sh.getRange(2, 1, last - 1, 1).getValues();
+    var rng = sh.getRange(2, col, last - 1, 1), vals = rng.getValues(), n = 0;
+    vals.forEach(function (r, i) { if (ids[i][0] && !r[0]) { r[0] = FILL_STORE; n++; } });
+    if (n) { rng.setNumberFormat('@'); rng.setValues(vals); }
+    total += n;
+    Logger.log(cfg.sheet + ': ' + n + ' rows set to ' + FILL_STORE);
+  });
+  Logger.log('Done. ' + total + ' old rows updated.');
 }
 
 /** Step 2. Creates the four tabs with headers, text formatting and dropdowns. */

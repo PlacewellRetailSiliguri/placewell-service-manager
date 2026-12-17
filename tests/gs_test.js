@@ -20,7 +20,7 @@ const E=withCodes('ownercode1','staffcode1','techcode11');
 E.ctx.setAccessCodes();E.ctx.setupSheets();
 ok(Object.keys(E.props).every(k=>!/ownercode1|staffcode1|techcode11/.test(E.props[k])),'plain codes not stored');
 ok(!!E.sheets.ServiceJobs&&!!E.sheets.Challans&&!!E.sheets.VendorJobs&&!!E.sheets.ActivityLog,'4 tabs created');
-ok(E.sheets.ServiceJobs.d[0][0]==='JobID'&&E.sheets.ServiceJobs.d[0].length===21,'job headers');
+ok(E.sheets.ServiceJobs.d[0][0]==='JobID'&&E.sheets.ServiceJobs.d[0].length===22&&E.sheets.ServiceJobs.d[0][21]==='Store','job headers (Store is the last column)');
 const P=(o)=>JSON.parse(E.ctx.doPost({postData:{contents:typeof o==='string'?o:JSON.stringify(o)}}).s);
 const O='ownercode1',S='staffcode1',T='techcode11';
 
@@ -107,8 +107,23 @@ const ids=P({code:S,action:'getAll'}).jobs.map(j=>j.JobID);ok(new Set(ids).size=
 
 // log never contains codes
 const log=JSON.stringify(E.sheets.ActivityLog.d);ok(!/ownercode1|staffcode1|techcode11/.test(log)&&E.sheets.ActivityLog.d.length>5,'activity log ok, no codes');
+// ---- Store field ----
+r=P({code:S,action:'add',type:'jobs',data:{Customer:'A',Phone:'9800011111',Product:'X'}});ok(r.ok&&r.record.Store==='Hill Cart Road','job without store defaults to Hill Cart Road');
+r=P({code:S,action:'add',type:'jobs',data:{Customer:'B',Phone:'9800011112',Product:'X',Store:'City Centre'}});ok(r.ok&&r.record.Store==='City Centre','job keeps chosen store');
+r=P({code:S,action:'add',type:'jobs',data:{Customer:'C',Phone:'9800011113',Product:'X',Store:'Gangtok'}});ok(!r.ok&&/Invalid value for Store/.test(r.error||''),'unknown store rejected');
+r=P({code:S,action:'add',type:'challans',data:{Customer:'C',Phone:'9800011114',Product:'X',Store:'City Centre'}});ok(r.ok&&r.record.Store==='City Centre','challan store saved');
+r=P({code:S,action:'add',type:'vendors',data:{VendorName:'V',Product:'X',Store:'City Centre'}});ok(r.ok&&r.record.Store==='City Centre','vendor job store saved');
+let jid=P({code:S,action:'add',type:'jobs',data:{Customer:'D',Phone:'9800011115',Product:'X'}}).record.JobID;
+r=P({code:S,action:'update',type:'jobs',id:jid,data:{Store:'City Centre'}});ok(r.ok&&r.record.Store==='City Centre','staff can correct the store');
+r=P({code:T,action:'update',type:'jobs',id:jid,data:{Store:'Hill Cart Road'}});ok(!r.ok,'technician cannot change the store');
+// old rows without a store
+const sh=E.sheets.ServiceJobs;const lastRow=sh.d.length;sh.d[lastRow-1][21]='';
+E.ctx.fillBlankStores();
+ok(P({code:O,action:'getAll'}).jobs.every(j=>j.Store),'fillBlankStores gives every old row a store');
+ok(P({code:O,action:'getAll'}).jobs.filter(j=>j.Store==='City Centre').length>=1,'fillBlankStores keeps stores already set');
 // generic error for unexpected
 E.sheets.ServiceJobs.getRange=()=>{throw new Error('SECRET internal path')};
 const er=P({code:S,action:'getAll'});ok(!er.ok&&er.error==='Server error. Please try again.','generic error message');
+
 
 console.log(`GS TESTS: ${pass} passed, ${fail} failed`);process.exit(fail?1:0);

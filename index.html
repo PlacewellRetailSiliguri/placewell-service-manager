@@ -42,6 +42,7 @@ a{color:inherit;text-decoration:none}
 #app{flex:1;display:flex;flex-direction:column;min-height:0}
 .topbar{display:flex;align-items:center;gap:10px;padding:calc(8px + var(--sat)) 14px 8px;background:var(--hd);border-bottom:2px solid var(--amber);flex-shrink:0}
 .topbar-r{margin-left:auto;display:flex;align-items:center;gap:8px}
+.storesel{font-family:var(--fh);font-size:12px;font-weight:700;color:var(--ink);background:transparent;border:1px solid var(--bd2);border-radius:10px;min-height:36px;padding:0 8px;max-width:128px;cursor:pointer}.storesel option{color:#111}
 .chip{font-family:var(--fh);font-size:11px;font-weight:700;color:#000;background:var(--amber);padding:3px 9px;border-radius:20px;text-transform:uppercase;letter-spacing:.6px}
 .dot{width:10px;height:10px;border-radius:50%;background:var(--green)}
 .dot.syncing{background:var(--amber);animation:pulse .8s infinite}
@@ -276,6 +277,7 @@ body.r-tech .w{display:none!important}
     <img class="brand" src="assets/logo.jpg" alt="Placewell Retail">
     <div class="tbtitle"><b>Service Management</b><span>Placewell Retail &middot; Siliguri</span></div>
     <div class="topbar-r">
+      <select class="storesel" id="storeSel" aria-label="Store"></select>
       <span class="chip" id="roleChip"></span>
       <div class="dot" id="dot"></div>
       <button class="tb inst" data-act="install" id="instBtn" hidden><span data-ic="download"></span> Install</button>
@@ -346,8 +348,8 @@ var COMPANY = {
   customerPhone: '93331-17200'
 };
 var PICKUP_POINTS = [            // shown in the "Ready for pickup" message. Edit names / addresses if needed.
-  { name: 'Hill Cart Road', where: 'Placewell Retail, Moullick Complex, Hill Cart Road, Beside Hotel Vinayak, Siliguri', tel: '0353-2538672' },
-  { name: 'City Centre', where: 'Placewell Retail, NH-31, Ground Floor, Shop No. B-18, City Centre, Siliguri', tel: '93331-17200' }
+  { name: 'Hill Cart Road', where: 'Placewell Retail, Moullick Complex, Hill Cart Road, Beside Hotel Vinayak, Siliguri', tel: '0353-2538672 / 2533154' },
+  { name: 'City Centre', where: 'Placewell Retail, NH-31, Ground Floor, Shop No. B-18, City Centre, Siliguri', tel: '0353-2571291, 93331-17200' }
 ];
 var KNOWN_TECHS = ['Rohan'];       // starting suggestions. Add your technicians here, e.g. ['Rohan', 'Name2', 'Name3']. Any new name typed in a job is also remembered.
 var KNOWN_VENDORS = [];            // same for vendors
@@ -360,6 +362,21 @@ var LIVE = !!API;
 var CODE = '', ROLE = 'owner';
 var jobs = [], challans = [], vendors = [];
 var sFilter = 'All', vFilter = 'All';
+/* ---- stores ---- */
+var STORES = PICKUP_POINTS.map(function (x) { return x.name; });
+var storeFilter = 'All';
+function lsGet(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+function inStore(r) { return storeFilter === 'All' || r.Store === storeFilter; }
+function defStore() { var d = storeFilter !== 'All' ? storeFilter : lsGet('pw_last'); return STORES.indexOf(d) >= 0 ? d : STORES[0]; }
+function storeSel(id, cur) { return sel('Store', id, STORES, STORES.indexOf(cur) >= 0 ? cur : defStore()); }
+function remStore(st) { if (STORES.indexOf(st) >= 0) lsSet('pw_last', st); }
+function stTag(r) { return storeFilter === 'All' && r.Store ? '<span class="tech">' + esc(r.Store) + '</span>' : ''; }
+function storeLines(st) {
+  var p = PICKUP_POINTS.filter(function (x) { return x.name === st; })[0];
+  return p ? [p.where, 'Tel: ' + p.tel, COMPANY.lines[COMPANY.lines.length - 1]] : COMPANY.lines;
+}
+var _pst = '';
 var demoSeq = { jobs: 5, challans: 1, vendors: 1 };
 
 function store(kind) {
@@ -545,13 +562,13 @@ function syncAll(quiet) {
    ===================================================================== */
 function demoData() {
   jobs = [
-    { JobID: 'PW-0005', Date: dAgo(1), DueDate: dAgo(-2), Customer: 'Demo Customer E', Phone: '9800000005', Address: '', Product: 'HP Printer', Brand: 'HP LaserJet', Serial: 'VNB2290', Problem: 'Paper tray error', Technician: '', Estimate: '600', FinalAmount: '', Payment: 'Due', Status: 'Pending', DeliveryDate: '', ChallanNo: 'PW-0005', Remarks: '' },
-    { JobID: 'PW-0004', Date: dAgo(3), DueDate: dAgo(1), Customer: 'Demo Customer D', Phone: '9800000004', Address: '', Product: 'Canon Printer', Brand: 'Canon LBP2900B', Serial: '', Problem: 'Printing issue', Technician: 'Rohan', Estimate: '800', FinalAmount: '', Payment: 'Due', Status: 'In Progress', DeliveryDate: '', ChallanNo: 'PW-0004', Remarks: 'Overdue example' },
-    { JobID: 'PW-0003', Date: dAgo(4), DueDate: dAgo(-1), Customer: 'Demo Customer C', Phone: '9800000003', Address: '', Product: 'Lenovo Laptop', Brand: 'Lenovo IdeaPad', Serial: 'MP2X44', Problem: 'Slow, auto shutdown', Technician: 'Rohan', Estimate: '1500', FinalAmount: '', Payment: 'Due', Status: 'In Progress', DeliveryDate: '', ChallanNo: 'PW-0003', Remarks: '' },
-    { JobID: 'PW-0002', Date: dAgo(6), DueDate: dAgo(2), Customer: 'Demo Customer B', Phone: '9800000002', Address: '', Product: 'Acer Desktop', Brand: 'Acer', Serial: '', Problem: 'Format required', Technician: 'Rohan', Estimate: '1500', FinalAmount: '1400', Payment: 'Paid', Status: 'Delivered', DeliveryDate: dAgo(2), ChallanNo: 'PW-0002', Remarks: '' }
+    { Store: 'Hill Cart Road', JobID: 'PW-0005', Date: dAgo(1), DueDate: dAgo(-2), Customer: 'Demo Customer E', Phone: '9800000005', Address: '', Product: 'HP Printer', Brand: 'HP LaserJet', Serial: 'VNB2290', Problem: 'Paper tray error', Technician: '', Estimate: '600', FinalAmount: '', Payment: 'Due', Status: 'Pending', DeliveryDate: '', ChallanNo: 'PW-0005', Remarks: '' },
+    { Store: 'City Centre', JobID: 'PW-0004', Date: dAgo(3), DueDate: dAgo(1), Customer: 'Demo Customer D', Phone: '9800000004', Address: '', Product: 'Canon Printer', Brand: 'Canon LBP2900B', Serial: '', Problem: 'Printing issue', Technician: 'Rohan', Estimate: '800', FinalAmount: '', Payment: 'Due', Status: 'In Progress', DeliveryDate: '', ChallanNo: 'PW-0004', Remarks: 'Overdue example' },
+    { Store: 'Hill Cart Road', JobID: 'PW-0003', Date: dAgo(4), DueDate: dAgo(-1), Customer: 'Demo Customer C', Phone: '9800000003', Address: '', Product: 'Lenovo Laptop', Brand: 'Lenovo IdeaPad', Serial: 'MP2X44', Problem: 'Slow, auto shutdown', Technician: 'Rohan', Estimate: '1500', FinalAmount: '', Payment: 'Due', Status: 'In Progress', DeliveryDate: '', ChallanNo: 'PW-0003', Remarks: '' },
+    { Store: 'City Centre', JobID: 'PW-0002', Date: dAgo(6), DueDate: dAgo(2), Customer: 'Demo Customer B', Phone: '9800000002', Address: '', Product: 'Acer Desktop', Brand: 'Acer', Serial: '', Problem: 'Format required', Technician: 'Rohan', Estimate: '1500', FinalAmount: '1400', Payment: 'Paid', Status: 'Delivered', DeliveryDate: dAgo(2), ChallanNo: 'PW-0002', Remarks: '' }
   ];
-  challans = [{ ChallanID: 'PW-C-0001', Date: dAgo(6), Customer: 'Demo Customer B', Phone: '9800000002', Address: '', Product: 'Acer Desktop', Brand: 'Acer', Serial: '', CallType: 'Regular Sales', Problem: 'Format required', ServiceType: 'Repair', JobNo: 'PW-0002', Estimate: '1500', Advance: '500' }];
-  vendors = [{ VendorJobID: 'PW-V-0001', JobNo: 'PW-0003', SentDate: dAgo(2), Customer: 'Demo Customer C', Product: 'Lenovo Laptop', Brand: 'Lenovo IdeaPad', Serial: 'MP2X44', Problem: 'Slow, auto shutdown', VendorName: 'Demo Vendor', VendorContact: '9800000100', ReceiptNo: 'DV-12', ExpectedReturn: dAgo(-3), ActualReturn: '', WorkDone: '', VendorCharge: '', Status: 'At Vendor' }];
+  challans = [{ Store: 'City Centre', ChallanID: 'PW-C-0001', Date: dAgo(6), Customer: 'Demo Customer B', Phone: '9800000002', Address: '', Product: 'Acer Desktop', Brand: 'Acer', Serial: '', CallType: 'Regular Sales', Problem: 'Format required', ServiceType: 'Repair', JobNo: 'PW-0002', Estimate: '1500', Advance: '500' }];
+  vendors = [{ Store: 'Hill Cart Road', VendorJobID: 'PW-V-0001', JobNo: 'PW-0003', SentDate: dAgo(2), Customer: 'Demo Customer C', Product: 'Lenovo Laptop', Brand: 'Lenovo IdeaPad', Serial: 'MP2X44', Problem: 'Slow, auto shutdown', VendorName: 'Demo Vendor', VendorContact: '9800000100', ReceiptNo: 'DV-12', ExpectedReturn: dAgo(-3), ActualReturn: '', WorkDone: '', VendorCharge: '', Status: 'At Vendor' }];
 }
 function demoAdd(type, data) {
   var cfg = { jobs: ['PW-', 4], challans: ['PW-C-', 4], vendors: ['PW-V-', 4] }[type];
@@ -579,21 +596,22 @@ function demoUpd(type, id, data) {
 function renderAll() { renderDash(); renderJobs(); renderChallans(); renderVendors(); }
 
 function renderDash() {
+  var jobs_ = jobs.filter(inStore), vend_ = vendors.filter(inStore);
   var c = { Pending: 0, Progress: 0, Delivered: 0, Overdue: 0 };
-  jobs.forEach(function (j) { c[effStatus(j)]++; });
-  var atV = vendors.filter(function (v) { return v.Status === 'At Vendor'; }).length;
-  var S = [['total', jobs.length, 'Total Jobs'], ['pending', c.Pending, 'Pending'], ['progress', c.Progress, 'In Progress'], ['done', c.Delivered, 'Delivered'], ['vendor', atV, 'At Vendor'], ['over', c.Overdue, 'Overdue'], ['pay', jobs.filter(function (j) { return j.Status === 'Delivered' && j.Payment !== 'Paid'; }).length, 'Payment pending']];
+  jobs_.forEach(function (j) { c[effStatus(j)]++; });
+  var atV = vend_.filter(function (v) { return v.Status === 'At Vendor'; }).length;
+  var S = [['total', jobs_.length, 'Total Jobs'], ['pending', c.Pending, 'Pending'], ['progress', c.Progress, 'In Progress'], ['done', c.Delivered, 'Delivered'], ['vendor', atV, 'At Vendor'], ['over', c.Overdue, 'Overdue'], ['pay', jobs_.filter(function (j) { return j.Status === 'Delivered' && j.Payment !== 'Paid'; }).length, 'Payment pending']];
   $('stats').innerHTML = S.map(function (s) { return '<div class="stat k-' + s[0] + '"><b>' + s[1] + '</b><small>' + s[2] + '</small></div>'; }).join('');
-  var attention = jobs.filter(function (j) { return effStatus(j) === 'Overdue'; });
-  var rest = jobs.filter(function (j) { return effStatus(j) !== 'Overdue'; });
+  var attention = jobs_.filter(function (j) { return effStatus(j) === 'Overdue'; });
+  var rest = jobs_.filter(function (j) { return effStatus(j) !== 'Overdue'; });
   var list = attention.concat(rest).slice(0, 7);
   var colors = { Pending: '#f97316', Progress: '#3b82f6', Delivered: '#2ecc71', Overdue: '#e03535' };
   $('feed').innerHTML = list.length ? list.map(function (j) {
     var k = effStatus(j);
     return '<div class="act" data-act="job" data-id="' + esc(j.JobID) + '"><div class="d" style="background:' + colors[k] + '"></div><div class="i"><div class="n">' + esc(j.Customer) + '</div><div class="s">' + esc(j.JobID) + ' · ' + esc(j.Product) + (k === 'Overdue' ? ' · OVERDUE' : '') + '</div></div><div class="t">' + esc(j.Date) + '</div></div>';
-  }).join('') : '<div class="empty">No jobs yet</div>';
+  }).join('') : '<div class="empty">No jobs_ yet</div>';
 
-  var atVen = vendors.filter(function (v) { return v.Status === 'At Vendor'; }), tday = new Date(); tday.setHours(0, 0, 0, 0);
+  var atVen = vend_.filter(function (v) { return v.Status === 'At Vendor'; }), tday = new Date(); tday.setHours(0, 0, 0, 0);
   $('vfeed').innerHTML = atVen.length ? atVen.map(function (v) {
     var late = parseDMY(v.ExpectedReturn) && parseDMY(v.ExpectedReturn) < tday;
     return '<div class="act" data-act="vendor" data-id="' + esc(v.VendorJobID) + '"><div class="d" style="background:' + (late ? '#ff5a4f' : '#a78bfa') + '"></div><div class="i"><div class="n">' + esc(v.Product) + ' → ' + esc(v.VendorName) + '</div><div class="s">' + esc(v.VendorJobID) + ' · ' + esc(v.Customer || '') + '</div></div><div class="t" style="' + (late ? 'color:#ff5a4f;font-weight:700' : '') + '">' + (late ? 'Late · ' : 'Due ') + esc(v.ExpectedReturn || '—') + '</div></div>';
@@ -613,7 +631,7 @@ function tabsHTML(list, cur, act) {
 function renderJobs() {
   $('sTabs').innerHTML = tabsHTML(['All', 'Pending', 'In Progress', 'Delivered', 'Overdue'], sFilter, 'sf');
   var q = $('sSearch').value.trim().toLowerCase();
-  var f = jobs.filter(function (j) {
+  var f = jobs.filter(inStore).filter(function (j) {
     var st = statusLabel(effStatus(j));
     if (sFilter !== 'All' && st !== sFilter) return false;
     return !q || [j.JobID, j.Customer, j.Product, j.Phone, j.Brand].join(' ').toLowerCase().indexOf(q) >= 0;
@@ -624,14 +642,14 @@ function renderJobs() {
       '<div class="it"><span class="id">' + esc(j.JobID) + '</span>' + badge(k) + '</div>' +
       '<div class="nm">' + esc(j.Customer) + '</div><div class="pr">' + esc(j.Product) + (j.Brand ? ' · ' + esc(j.Brand) : '') + '</div>' +
       '<div class="meta"><span>Received <b>' + esc(j.Date) + '</b></span><span class="' + (k === 'Overdue' ? 'late' : '') + '">Due <b>' + esc(j.DueDate || '—') + '</b></span></div>' +
-      '<div class="meta" style="margin-top:8px"><span>Est. <b>' + esc(money(j.Estimate)) + '</b></span>' + (j.Technician ? '<span class="tech">' + esc(j.Technician) + '</span>' : '') + callBtn(j.Phone) + '</div></div>';
+      '<div class="meta" style="margin-top:8px"><span>Est. <b>' + esc(money(j.Estimate)) + '</b></span>' + (j.Technician ? '<span class="tech">' + esc(j.Technician) + '</span>' : '') + stTag(j) + callBtn(j.Phone) + '</div></div>';
   }).join('') : '<div class="empty">No jobs found</div>';
   $('jobTable').innerHTML = tableHTML('jobs', f);
 }
 
 function renderChallans() {
   var q = $('cSearch').value.trim().toLowerCase();
-  var f = challans.filter(function (c) { return !q || [c.ChallanID, c.Customer, c.Product, c.JobNo].join(' ').toLowerCase().indexOf(q) >= 0; });
+  var f = challans.filter(inStore).filter(function (c) { return !q || [c.ChallanID, c.Customer, c.Product, c.JobNo].join(' ').toLowerCase().indexOf(q) >= 0; });
   $('chalList').innerHTML = f.length ? f.map(function (c) {
     return '<div class="item c-Progress" data-act="challan" data-id="' + esc(c.ChallanID) + '" tabindex="0" role="button">' +
       '<div class="it"><span class="id">' + esc(c.ChallanID) + '</span><span class="badge b-Progress">' + esc(c.CallType || '') + '</span></div>' +
@@ -643,7 +661,7 @@ function renderChallans() {
 
 function renderVendors() {
   $('vTabs').innerHTML = tabsHTML(['All', 'At Vendor', 'Received Back', 'Delivered'], vFilter, 'vf');
-  var f = vendors.filter(function (v) { return vFilter === 'All' || v.Status === vFilter; });
+  var f = vendors.filter(inStore).filter(function (v) { return vFilter === 'All' || v.Status === vFilter; });
   var t = new Date(); t.setHours(0, 0, 0, 0);
   $('venList').innerHTML = f.length ? f.map(function (v) {
     var late = v.Status === 'At Vendor' && parseDMY(v.ExpectedReturn) && parseDMY(v.ExpectedReturn) < t;
@@ -662,9 +680,9 @@ function renderVendors() {
    REGISTER TABLES (desktop) + CSV EXPORT
    ===================================================================== */
 var TBL = {
-  jobs: { idk: 'JobID', cols: [['JobID', 'Job No', 'id'], ['Date', 'Received', 'date'], ['DueDate', 'Due', 'date'], ['_status', 'Status'], ['Customer', 'Customer'], ['Phone', 'Phone'], ['Product', 'Product / Model', 'txt', 'prod'], ['Serial', 'Serial / IMEI'], ['Problem', 'Problem', 'txt', 'wide'], ['Technician', 'Technician'], ['Estimate', 'Estimate', 'num'], ['FinalAmount', 'Final', 'num'], ['Payment', 'Payment'], ['DeliveryDate', 'Delivered', 'date']] },
-  challans: { idk: 'ChallanID', cols: [['ChallanID', 'Challan No', 'id'], ['Date', 'Date', 'date'], ['Customer', 'Customer'], ['Phone', 'Phone'], ['Product', 'Product / Model', 'txt', 'prod'], ['Serial', 'Serial / IMEI'], ['CallType', 'Call type'], ['ServiceType', 'Service'], ['JobNo', 'Job No', 'id'], ['Problem', 'Problem', 'txt', 'wide'], ['Estimate', 'Estimate', 'num'], ['Advance', 'Advance', 'num']] },
-  vendors: { idk: 'VendorJobID', cols: [['VendorJobID', 'Vendor Job', 'id'], ['JobNo', 'Job No', 'id'], ['SentDate', 'Sent', 'date'], ['_status', 'Status'], ['Customer', 'Customer'], ['Product', 'Product'], ['Serial', 'Serial / IMEI'], ['Problem', 'Problem', 'txt', 'wide'], ['VendorName', 'Vendor'], ['VendorContact', 'Vendor phone'], ['ReceiptNo', 'Receipt no.'], ['ExpectedReturn', 'Due back', 'date'], ['ActualReturn', 'Returned', 'date'], ['WorkDone', 'Work done', 'txt', 'wide'], ['VendorCharge', 'Charge', 'num']] }
+  jobs: { idk: 'JobID', cols: [['JobID', 'Job No', 'id'], ['Date', 'Received', 'date'], ['DueDate', 'Due', 'date'], ['_status', 'Status'], ['Store', 'Store'], ['Customer', 'Customer'], ['Phone', 'Phone'], ['Product', 'Product / Model', 'txt', 'prod'], ['Serial', 'Serial / IMEI'], ['Problem', 'Problem', 'txt', 'wide'], ['Technician', 'Technician'], ['Estimate', 'Estimate', 'num'], ['FinalAmount', 'Final', 'num'], ['Payment', 'Payment'], ['DeliveryDate', 'Delivered', 'date']] },
+  challans: { idk: 'ChallanID', cols: [['ChallanID', 'Challan No', 'id'], ['Date', 'Date', 'date'], ['Store', 'Store'], ['Customer', 'Customer'], ['Phone', 'Phone'], ['Product', 'Product / Model', 'txt', 'prod'], ['Serial', 'Serial / IMEI'], ['CallType', 'Call type'], ['ServiceType', 'Service'], ['JobNo', 'Job No', 'id'], ['Problem', 'Problem', 'txt', 'wide'], ['Estimate', 'Estimate', 'num'], ['Advance', 'Advance', 'num']] },
+  vendors: { idk: 'VendorJobID', cols: [['VendorJobID', 'Vendor Job', 'id'], ['JobNo', 'Job No', 'id'], ['SentDate', 'Sent', 'date'], ['_status', 'Status'], ['Store', 'Store'], ['Customer', 'Customer'], ['Product', 'Product'], ['Serial', 'Serial / IMEI'], ['Problem', 'Problem', 'txt', 'wide'], ['VendorName', 'Vendor'], ['VendorContact', 'Vendor phone'], ['ReceiptNo', 'Receipt no.'], ['ExpectedReturn', 'Due back', 'date'], ['ActualReturn', 'Returned', 'date'], ['WorkDone', 'Work done', 'txt', 'wide'], ['VendorCharge', 'Charge', 'num']] }
 };
 var sortState = { jobs: { k: 'JobID', d: -1 }, challans: { k: 'ChallanID', d: -1 }, vendors: { k: 'VendorJobID', d: -1 } };
 function numOf(v) { var n = parseFloat(String(v).replace(/,/g, '')); return isFinite(n) ? n : null; }
@@ -730,7 +748,7 @@ function csvCell(v) {
 }
 function exportCSV(type) {
   if (!can('del')) return toast('Only the owner can export');
-  var rows = sortRows(type, listFor(type));
+  var rows = sortRows(type, listFor(type).filter(inStore));
   if (!rows.length) return toast('Nothing to export');
   var keys = Object.keys(rows[0]);
   var lines = [keys.join(',')].concat(rows.map(function (r) { return keys.map(function (k) { return csvCell(r[k]); }).join(','); }));
@@ -761,7 +779,7 @@ function setIf(id, v) { var e = $(id); if (e && !e.value && v) e.value = v; }
 /* ---- service jobs ---- */
 function openNewJob() {
   openModal('<div class="mh"><div class="mt">+ New Service Job</div></div>' +
-    '<div class="f2">' + fg('Received', 'f-date', 'type="date"', toISO(td())) + fg('Promise / due date', 'f-due', 'type="date"') + '</div>' +
+    '<div class="f2">' + fg('Received', 'f-date', 'type="date"', toISO(td())) + fg('Promise / due date', 'f-due', 'type="date"') + '</div>' + storeSel('f-store') +
     fg('Customer name', 'f-cust', 'autocomplete="off"') + fg('Mobile number', 'f-phone', 'type="tel" inputmode="numeric" maxlength="16" autocomplete="off" placeholder="10-digit mobile"') + fg('Address (optional)', 'f-addr') +
     '<div class="f2">' + fg('Product', 'f-prod', 'placeholder="e.g. Laptop"') + fg('Brand / model', 'f-brand') + '</div>' +
     fg('Serial no. / IMEI', 'f-serial', 'autocapitalize="characters" autocomplete="off" maxlength="30" placeholder="From the back or box"') + '<div class="fg"><label class="fl" for="f-prob">Problem</label><textarea class="fi" id="f-prob" rows="2"></textarea></div>' +
@@ -775,7 +793,8 @@ function saveJob(btn) {
   var sn = normSerial(v$('f-serial')); if (sn.err) return fieldErr('f-serial', sn.err);
   var dup = openSerialDup(sn.v);
   if (dup && !confirm('This serial number is already in ' + dup.JobID + ' (' + dup.Customer + ', ' + dup.Status + '). Save another job anyway?')) return;
-  var data = { Date: v$('f-date'), DueDate: v$('f-due'), Customer: v$('f-cust'), Phone: ph.v, Address: v$('f-addr'), Product: v$('f-prod'), Brand: v$('f-brand'), Serial: sn.v, Problem: v$('f-prob'), Technician: v$('f-tech').trim(), Estimate: v$('f-est') };
+  var data = { Date: v$('f-date'), DueDate: v$('f-due'), Customer: v$('f-cust'), Phone: ph.v, Address: v$('f-addr'), Product: v$('f-prod'), Brand: v$('f-brand'), Serial: sn.v, Problem: v$('f-prob'), Technician: v$('f-tech').trim(), Estimate: v$('f-est'), Store: v$('f-store') };
+  remStore(data.Store);
   busy(btn, addRec('jobs', data)).then(function (rec) {
     replaceLocal('jobs', rec); closeModal(); renderAll(); toast('Saved ' + rec.JobID);
     openJob(rec.JobID);
@@ -787,7 +806,7 @@ function openJob(id) {
   var k = effStatus(j);
   var write = can('write');
   openModal('<div class="mh"><div class="mt">' + esc(j.JobID) + '</div>' + badge(k) + '</div>' +
-    sec('Customer', kv('Name', j.Customer) + kv('Phone', j.Phone, 'mono') + (j.Address ? kv('Address', j.Address, '', true) : '')) +
+    sec('Customer', kv('Store', j.Store || '-') + kv('Name', j.Customer) + kv('Phone', j.Phone, 'mono') + (j.Address ? kv('Address', j.Address, '', true) : '')) +
     sec('Product', kv('Product', j.Product) + kv('Brand / model', j.Brand) + kv('Serial no.', j.Serial, 'mono') + kv('Technician', j.Technician || 'Unassigned') + kv('Problem', j.Problem, '', true) + (j.Remarks ? kv('Remarks', j.Remarks, '', true) : '')) +
     sec('Dates & money', kv('Received', j.Date, 'mono') + kv('Due', j.DueDate, 'mono') + kv('Estimate', money(j.Estimate), 'mono') + kv('Final amount', money(j.FinalAmount), 'mono') + kv('Payment', j.Payment) + kv('Delivered', j.DeliveryDate, 'mono')) +
     '<div class="ab">' + (telHref(j.Phone) ? '<a class="ag" data-act="noop" href="' + esc(telHref(j.Phone)) + '">' + ic('phone') + ' Call customer</a>' : '') +
@@ -831,7 +850,7 @@ function saveDeliver(btn, id) {
 function openEditJob(id) {
   var j = byId(jobs, 'JobID', id); if (!j) return;
   openModal('<div class="mh"><div class="mt">Edit ' + esc(id) + '</div></div>' +
-    fg('Technician', 'e-tech', 'list="techs"', j.Technician) + dl('techs', techNames()) +
+    storeSel('e-store', j.Store) + fg('Technician', 'e-tech', 'list="techs"', j.Technician) + dl('techs', techNames()) +
     '<div class="f2">' + fg('Due date', 'e-due', 'type="date"', toISO(j.DueDate)) + fg('Mobile number', 'e-phone', 'type="tel" inputmode="numeric" maxlength="16"', j.Phone) + '</div>' +
     fg('Serial no. / IMEI', 'e-serial', 'autocapitalize="characters" maxlength="30"', j.Serial) + '<div class="f2">' + fg('Estimate (Rs.)', 'e-est', 'type="number" min="0"', j.Estimate) + fg('Final amount (Rs.)', 'e-final', 'type="number" min="0"', j.FinalAmount) + '</div>' +
     sel('Payment', 'e-pay', ['Due', 'Advance', 'Paid'], j.Payment) +
@@ -841,14 +860,14 @@ function openEditJob(id) {
 function saveEdit(btn, id) {
   var ph = normPhone(v$('e-phone'), true); if (ph.err) return fieldErr('e-phone', ph.err);
   var sn = normSerial(v$('e-serial')); if (sn.err) return fieldErr('e-serial', sn.err);
-  var data = { Serial: sn.v, Technician: v$('e-tech'), DueDate: v$('e-due'), Phone: ph.v, Estimate: v$('e-est'), FinalAmount: v$('e-final'), Payment: v$('e-pay'), Remarks: v$('e-rem') };
+  var data = { Serial: sn.v, Technician: v$('e-tech'), DueDate: v$('e-due'), Phone: ph.v, Estimate: v$('e-est'), FinalAmount: v$('e-final'), Payment: v$('e-pay'), Remarks: v$('e-rem'), Store: v$('e-store') };
   busy(btn, updRec('jobs', id, data)).then(function (rec) { replaceLocal('jobs', rec); closeModal(); renderAll(); toast(id + ' updated'); }).catch(explain);
 }
 
 /* ---- challans ---- */
 function openNewChallan() {
   openModal('<div class="mh"><div class="mt">+ New Challan</div></div>' +
-    '<div class="fg"><label class="fl" for="c-job">Link to service job</label><select class="fi" id="c-job">' + jobOptions('') + '</select></div>' +
+    storeSel('c-store') + '<div class="fg"><label class="fl" for="c-job">Link to service job</label><select class="fi" id="c-job">' + jobOptions('') + '</select></div>' +
     sel('Call type', 'c-type', ['Regular Sales', 'Free Replacement', 'After Rectification', 'Warranty Replace', 'Given as Standby', 'Stock Transfer'], 'Regular Sales') +
     fg('Customer name', 'c-cust') + '<div class="f2">' + fg('Mobile number', 'c-phone', 'type="tel" inputmode="numeric" maxlength="16" placeholder="10-digit mobile"') + fg('Address', 'c-addr') + '</div>' +
     '<div class="f2">' + fg('Product', 'c-prod') + fg('Brand / model', 'c-brand') + '</div>' + fg('Serial no. / IMEI', 'c-serial', 'autocapitalize="characters" maxlength="30"') + fg('Problem', 'c-prob') +
@@ -861,7 +880,8 @@ function saveChallan(btn) {
   if (!v$('c-prod')) return fieldErr('c-prod', 'Product is required');
   var ph = normPhone(v$('c-phone'), true); if (ph.err) return fieldErr('c-phone', ph.err);
   var sn = normSerial(v$('c-serial')); if (sn.err) return fieldErr('c-serial', sn.err);
-  var data = { JobNo: v$('c-job'), CallType: v$('c-type'), Customer: v$('c-cust'), Phone: ph.v, Address: v$('c-addr'), Product: v$('c-prod'), Brand: v$('c-brand'), Serial: sn.v, Problem: v$('c-prob'), ServiceType: v$('c-svc'), Estimate: v$('c-est'), Advance: v$('c-adv') };
+  var data = { JobNo: v$('c-job'), CallType: v$('c-type'), Customer: v$('c-cust'), Phone: ph.v, Address: v$('c-addr'), Product: v$('c-prod'), Brand: v$('c-brand'), Serial: sn.v, Problem: v$('c-prob'), ServiceType: v$('c-svc'), Estimate: v$('c-est'), Advance: v$('c-adv'), Store: v$('c-store') };
+  remStore(data.Store);
   busy(btn, addRec('challans', data)).then(function (rec) { replaceLocal('challans', rec); closeModal(); renderAll(); toast('Saved ' + rec.ChallanID); }).catch(explain);
 }
 function openChallan(id) {
@@ -876,7 +896,7 @@ function openChallan(id) {
 function openNewVendor(jobId) {
   var j = jobId ? byId(jobs, 'JobID', jobId) : null; j = j || {};
   openModal('<div class="mh"><div class="mt">+ Send to Vendor</div></div>' +
-    '<div class="fg"><label class="fl" for="v-job">Service job</label><select class="fi" id="v-job">' + jobOptions(jobId) + '</select></div>' +
+    storeSel('v-store', j.Store) + '<div class="fg"><label class="fl" for="v-job">Service job</label><select class="fi" id="v-job">' + jobOptions(jobId) + '</select></div>' +
     fg('Customer', 'v-cust', '', j.Customer) + '<div class="f2">' + fg('Product', 'v-prod', '', j.Product) + fg('Brand / model', 'v-brand', '', j.Brand) + '</div>' +
     fg('Serial no. / IMEI', 'v-serial', 'autocapitalize="characters" maxlength="30"', j.Serial) + fg('Problem', 'v-prob', '', j.Problem) +
     '<div class="f2">' + fg('Vendor', 'v-vendor', 'list="vnames"') + fg('Vendor phone', 'v-vphone', 'type="tel" inputmode="numeric" maxlength="16" placeholder="10-digit mobile"') + '</div>' + dl('vnames', vendorNames()) +
@@ -889,7 +909,8 @@ function saveVendor(btn) {
   if (!v$('v-prod')) return fieldErr('v-prod', 'Product is required');
   var vp = normPhone(v$('v-vphone'), false); if (vp.err) return fieldErr('v-vphone', vp.err);
   var sn = normSerial(v$('v-serial')); if (sn.err) return fieldErr('v-serial', sn.err);
-  var data = { JobNo: v$('v-job'), Customer: v$('v-cust'), Product: v$('v-prod'), Brand: v$('v-brand'), Serial: sn.v, Problem: v$('v-prob'), VendorName: v$('v-vendor'), VendorContact: vp.v, SentDate: v$('v-sent'), ExpectedReturn: v$('v-exp'), ReceiptNo: v$('v-rec') };
+  var data = { JobNo: v$('v-job'), Customer: v$('v-cust'), Product: v$('v-prod'), Brand: v$('v-brand'), Serial: sn.v, Problem: v$('v-prob'), VendorName: v$('v-vendor'), VendorContact: vp.v, SentDate: v$('v-sent'), ExpectedReturn: v$('v-exp'), ReceiptNo: v$('v-rec'), Store: v$('v-store') };
+  remStore(data.Store);
   busy(btn, addRec('vendors', data)).then(function (rec) { replaceLocal('vendors', rec); closeModal(); renderAll(); toast('Saved ' + rec.VendorJobID); }).catch(explain);
 }
 function openVendor(id) {
@@ -939,6 +960,7 @@ function whatsapp(type, id) {
 }
 
 /* ---- "Ready for pickup" WhatsApp message (nothing is sent automatically: WhatsApp opens, staff press Send) ---- */
+function pickupStore(j) { return STORES.indexOf(j.Store) >= 0 ? j.Store : STORES[0]; }
 function pickupText(j, pointName) {
   var pt = PICKUP_POINTS.filter(function (x) { return x.name === pointName; })[0] || PICKUP_POINTS[0];
   var amt = Number(j.FinalAmount) || Number(j.Estimate) || 0;
@@ -951,8 +973,8 @@ function pickupText(j, pointName) {
 function openPickup(id) {
   var j = byId(jobs, 'JobID', id); if (!j) return;
   openModal('<div class="mh"><div class="mt">Ready for pickup</div></div><p style="color:var(--ink3);font-size:12px;margin-bottom:12px">' + esc(j.Customer) + ' &middot; ' + esc(j.Product) + ' &middot; ' + esc(j.JobID) + '</p>' +
-    sel('Customer collects from', 'pk-store', PICKUP_POINTS.map(function (x) { return x.name; }), PICKUP_POINTS[0].name) +
-    '<div class="fg"><label class="fl" for="pk-msg">Message (you can edit it)</label><textarea class="fi" id="pk-msg" rows="7">' + esc(pickupText(j, PICKUP_POINTS[0].name)) + '</textarea></div>' +
+    sel('Customer collects from', 'pk-store', STORES, pickupStore(j)) +
+    '<div class="fg"><label class="fl" for="pk-msg">Message (you can edit it)</label><textarea class="fi" id="pk-msg" rows="7">' + esc(pickupText(j, pickupStore(j))) + '</textarea></div>' +
     '<p style="color:var(--ink3);font-size:11px;margin-bottom:10px">This opens WhatsApp with the message ready. Nothing is sent until you press Send there.</p>' +
     '<button class="go" data-act="sendPickup" data-id="' + esc(id) + '">Open WhatsApp</button><button class="no" data-act="close">Cancel</button>');
   $('pk-store').addEventListener('change', function () { $('pk-msg').value = pickupText(j, $('pk-store').value); });
@@ -985,8 +1007,9 @@ var PCSS = '@page{size:A4;margin:1in}*{box-sizing:border-box}body{font-family:Ar
   '.sg{display:flex;margin-top:26px;border-top:1px solid #ddd;padding-top:10px}.sg div{flex:1;text-align:center;font-family:monospace;font-size:8px;letter-spacing:1px;text-transform:uppercase;color:#777}.sg i{display:block;border-bottom:1px solid #888;height:34px;margin:0 12px 4px}' +
   '.nt{border:1px solid #f5a800;background:#fffbea;padding:7px;font-size:9.5px;color:#555;margin-top:10px}';
 function pdoc(title, no, body) {
+  var st = _pst; _pst = '';
   var hd = '<div class="hd"><div class="co"><b>PLACE<span style="color:#9a6b00">WELL</span></b><div class="lg">' + esc(COMPANY.legal) + '</div><div>' +
-    COMPANY.lines.map(esc).join('<br>') + '<br>' + esc(COMPANY.taxLine) + '</div></div><div class="dn"><div class="t">' + esc(title) + '</div><div class="n">' + esc(no) + '</div><div class="d">' + esc(td()) + '</div></div></div>';
+    storeLines(st).map(esc).join('<br>') + '<br>' + esc(COMPANY.taxLine) + '</div></div><div class="dn"><div class="t">' + esc(title) + '</div><div class="n">' + esc(no) + '</div><div class="d">' + esc(td()) + '</div></div></div>';
   return '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>' + esc(title + ' ' + no) + '</title><style>' + PCSS + '</style></head><body>' + hd + body + '</body></html>';
 }
 function F(label, val, w) { return '<div class="f" style="width:' + (w || 50) + '%"><small>' + esc(label) + '</small><div>' + esc(val || '') + '</div></div>'; }
@@ -1000,6 +1023,7 @@ function printHTML(html) {
 }
 
 function challanDoc(c) {
+  _pst = c.Store;
   var j = c.JobNo ? byId(jobs, 'JobID', c.JobNo) : null;
   printHTML(pdoc('Service Challan', c.no,
     SC('Customer', F('Customer name', c.Customer) + F('Phone', c.Phone) + F('Address', c.Address, 100) + F('Date', c.Date, 33) + F('Promise / due date', j ? j.DueDate : c.Due, 33) + F('Job no.', c.JobNo || c.no, 34)) +
@@ -1010,11 +1034,11 @@ function challanDoc(c) {
 function pChallan(id) {
   var j = byId(jobs, 'JobID', id); if (!j) return;
   var ch = null; challans.forEach(function (c) { if (c.JobNo === id && !ch) ch = c; }); ch = ch || {};
-  challanDoc({ no: j.JobID, Customer: j.Customer, Phone: j.Phone, Address: j.Address || ch.Address, Date: j.Date, JobNo: j.JobID, Due: j.DueDate, Product: j.Product, Brand: j.Brand, Serial: j.Serial, Problem: j.Problem, ServiceType: ch.ServiceType, CallType: ch.CallType, Estimate: j.Estimate, Advance: ch.Advance });
+  challanDoc({ Store: j.Store, no: j.JobID, Customer: j.Customer, Phone: j.Phone, Address: j.Address || ch.Address, Date: j.Date, JobNo: j.JobID, Due: j.DueDate, Product: j.Product, Brand: j.Brand, Serial: j.Serial, Problem: j.Problem, ServiceType: ch.ServiceType, CallType: ch.CallType, Estimate: j.Estimate, Advance: ch.Advance });
 }
-function pChallanRec(id) { var c = byId(challans, 'ChallanID', id); if (c) challanDoc({ no: c.JobNo || c.ChallanID, Customer: c.Customer, Phone: c.Phone, Address: c.Address, Date: c.Date, JobNo: c.JobNo, Product: c.Product, Brand: c.Brand, Serial: c.Serial, Problem: c.Problem, ServiceType: c.ServiceType, CallType: c.CallType, Estimate: c.Estimate, Advance: c.Advance }); }
+function pChallanRec(id) { var c = byId(challans, 'ChallanID', id); if (c) challanDoc({ Store: c.Store, no: c.JobNo || c.ChallanID, Customer: c.Customer, Phone: c.Phone, Address: c.Address, Date: c.Date, JobNo: c.JobNo, Product: c.Product, Brand: c.Brand, Serial: c.Serial, Problem: c.Problem, ServiceType: c.ServiceType, CallType: c.CallType, Estimate: c.Estimate, Advance: c.Advance }); }
 function pJobCard(id) {
-  var j = byId(jobs, 'JobID', id); if (!j) return;
+  var j = byId(jobs, 'JobID', id); if (!j) return; _pst = j.Store;
   printHTML(pdoc('Job Card', j.JobID,
     SC('Job', F('Customer', j.Customer) + F('Phone', j.Phone) + F('Product', j.Product, 40) + F('Brand / model', j.Brand, 35) + F('Serial no.', j.Serial, 25) + F('Problem', j.Problem, 100)) +
     SC('Assignment', F('Technician', j.Technician) + F('Received', j.Date, 25) + F('Due', j.DueDate, 25) + F('Estimate', j.Estimate ? money(j.Estimate) : '', 33) + F('Status', statusLabel(effStatus(j)), 33) + F('Remarks', j.Remarks, 34)) +
@@ -1022,7 +1046,7 @@ function pJobCard(id) {
     SC('Outcome', F('Final amount', '', 34) + F('Rectified (Yes/No)', '', 33) + F('Call closed (Yes/No)', '', 33)) + SIG(['Technician', 'QC check', 'Approved by'])));
 }
 function pDelivery(id) {
-  var j = byId(jobs, 'JobID', id); if (!j) return;
+  var j = byId(jobs, 'JobID', id); if (!j) return; _pst = j.Store;
   printHTML(pdoc('Delivery Receipt', j.JobID + '-DR',
     SC('Customer & product', F('Customer', j.Customer) + F('Phone', j.Phone) + F('Product', j.Product, 40) + F('Brand / model', j.Brand, 35) + F('Serial no.', j.Serial, 25)) +
     SC('Service', F('Problem reported', j.Problem, 100) + F('Work done', '', 100) + F('Received', j.Date, 33) + F('Delivered', j.DeliveryDate || td(), 33) + F('Job no.', j.JobID, 34)) +
@@ -1030,7 +1054,7 @@ function pDelivery(id) {
     '<div class="nt">I confirm receipt of the above product in satisfactory condition after service by ' + esc(COMPANY.legal) + '.</div>' + SIG(['Handed over by', 'Customer signature & date', 'Witness (if any)'])));
 }
 function pVDispatch(id) {
-  var v = byId(vendors, 'VendorJobID', id); if (!v) return;
+  var v = byId(vendors, 'VendorJobID', id); if (!v) return; _pst = v.Store;
   printHTML(pdoc('Vendor Dispatch Slip', v.VendorJobID,
     '<div class="nt" style="margin:0 0 10px;background:#f6f0fb;border-color:#9c27b0"><b>FROM</b> ' + esc(COMPANY.legal) + ' &nbsp;&rarr;&nbsp; <b>TO</b> ' + esc(v.VendorName) + '</div>' +
     SC('Dispatch', F('Vendor job', v.VendorJobID, 33) + F('Service job', v.JobNo, 33) + F('Dispatch date', v.SentDate, 34) + F('Vendor', v.VendorName) + F('Vendor phone', v.VendorContact) + F('Expected back', v.ExpectedReturn) + F('Vendor receipt no.', v.ReceiptNo)) +
@@ -1039,7 +1063,7 @@ function pVDispatch(id) {
     '<div class="nt">Please return by <b>' + esc(v.ExpectedReturn || '—') + '</b> with your service report attached.</div>' + SIG(['Dispatched by (Placewell)', 'Received by (vendor)', 'Authorised by'])));
 }
 function pVReceipt(id) {
-  var v = byId(vendors, 'VendorJobID', id); if (!v) return;
+  var v = byId(vendors, 'VendorJobID', id); if (!v) return; _pst = v.Store;
   printHTML(pdoc('Vendor Return Receipt', v.VendorJobID + '-RN',
     SC('Job', F('Vendor job', v.VendorJobID, 33) + F('Vendor', v.VendorName, 33) + F('Vendor receipt no.', v.ReceiptNo, 34) + F('Product', v.Product, 40) + F('Brand / model', v.Brand, 35) + F('Serial no.', v.Serial, 25) + F('Sent', v.SentDate, 33) + F('Returned', v.ActualReturn || td(), 33) + F('Customer', v.Customer, 34)) +
     SC('Work by vendor', F('Work done', v.WorkDone, 100) + F('Vendor charge', v.VendorCharge ? money(v.VendorCharge) : '', 50) + F('Status', v.Status, 50)) +
@@ -1047,7 +1071,8 @@ function pVReceipt(id) {
     SIG(['Received by (Placewell)', 'QC check by', 'Vendor representative'])));
 }
 function pReport() {
-  var rows = jobs.map(function (j) { return '<tr><td><b>' + esc(j.JobID) + '</b></td><td>' + esc(j.Date) + '</td><td>' + esc(j.Customer) + '</td><td>' + esc(j.Product) + '</td><td>' + esc(j.Technician) + '</td><td>' + esc(j.Estimate) + '</td><td><b>' + esc(statusLabel(effStatus(j))) + '</b></td><td>' + esc(j.DueDate) + '</td></tr>'; }).join('');
+  _pst = storeFilter !== 'All' ? storeFilter : '';
+  var rows = jobs.filter(inStore).map(function (j) { return '<tr><td><b>' + esc(j.JobID) + '</b></td><td>' + esc(j.Date) + '</td><td>' + esc(j.Customer) + '</td><td>' + esc(j.Product) + '</td><td>' + esc(j.Technician) + '</td><td>' + esc(j.Estimate) + '</td><td><b>' + esc(statusLabel(effStatus(j))) + '</b></td><td>' + esc(j.DueDate) + '</td></tr>'; }).join('');
   printHTML(pdoc('Register Report', td(), '<table><tr><th>Job</th><th>Date</th><th>Customer</th><th>Product</th><th>Tech</th><th>Est</th><th>Status</th><th>Due</th></tr>' + rows + '</table>'));
 }
 
@@ -1058,6 +1083,9 @@ function showApp() {
   $('login').hidden = true; $('app').hidden = false;
   document.body.className = 'r-' + ROLE;
   $('roleChip').textContent = LIVE ? ROLE : 'demo';
+  var sv = lsGet('pw_filter'); storeFilter = STORES.indexOf(sv) >= 0 ? sv : 'All';
+  var ss = $('storeSel'); ss.innerHTML = ['All'].concat(STORES).map(function (x) { return '<option value="' + esc(x) + '">' + esc(x === 'All' ? 'All stores' : x) + '</option>'; }).join(''); ss.value = storeFilter;
+  ss.onchange = function () { storeFilter = ss.value; lsSet('pw_filter', storeFilter); renderAll(); };
   $('logoutBtn').hidden = !LIVE; refreshInstallUI();
 }
 function showLogin(msg) { var ci = $('codeInput'); if (ci && ci.type !== 'password') ACTS.togglePw(); refreshInstallUI(); $('app').hidden = true; $('login').hidden = false; $('loginErr').textContent = msg || ''; $('codeInput').value = ''; setTimeout(function () { $('codeInput').focus(); }, 50); }

@@ -25,15 +25,31 @@ async function demo(){
   // ready for pickup
   let waUrl='';const ow=w.open;w.open=(u)=>{waUrl=u;return null};
   click(w,'[data-act=job][data-id=PW-0004]');click(w,'[data-act=pickup]');
-  ok(/ready for pickup at Placewell Retail, Moullick Complex/.test(w.document.getElementById('pk-msg').value),'pickup message uses Hill Cart Road address');
-  setv(w,'pk-store','City Centre');ok(/Shop No. B-18/.test(w.document.getElementById('pk-msg').value)&&/93331-17200/.test(w.document.getElementById('pk-msg').value),'pickup message switches to City Centre');
+  ok(w.document.getElementById('pk-store').value==='City Centre'&&/Shop No. B-18/.test(w.document.getElementById('pk-msg').value),'pickup defaults to the job store (City Centre)');
+  setv(w,'pk-store','Hill Cart Road');ok(/Moullick Complex/.test(w.document.getElementById('pk-msg').value)&&/0353-2538672/.test(w.document.getElementById('pk-msg').value),'pickup message switches to Hill Cart Road');
   click(w,'[data-act=sendPickup]');ok(/^https:\/\/wa\.me\/91\d{10}\?text=/.test(waUrl)&&/ready%20for%20pickup/.test(waUrl),'pickup opens wa.me link with message');
   ok(!w.document.querySelector('[data-act=pickup]'),'modal closed after pickup');
   w.open=ow;
+  // store filter + defaults
+  const sel=w.document.getElementById('storeSel');
+  ok(sel&&sel.options.length===3,'store selector has All + 2 stores');
+  const all=w.document.querySelectorAll('#jobList .item').length;
+  sel.value='City Centre';sel.dispatchEvent(new w.Event('change',{bubbles:true}));
+  const cc=w.document.querySelectorAll('#jobList .item').length;
+  sel.value='Hill Cart Road';sel.dispatchEvent(new w.Event('change',{bubbles:true}));
+  const hc=w.document.querySelectorAll('#jobList .item').length;
+  ok(cc>0&&hc>0&&cc+hc===all,'filter splits jobs by store ('+cc+'+'+hc+'='+all+')');
+  click(w,'[data-act=newJob]');ok(w.document.getElementById('f-store').value==='Hill Cart Road','new job defaults to the selected store');
+  click(w,'[data-act=close]');
+  sel.value='All';sel.dispatchEvent(new w.Event('change',{bubbles:true}));
+  click(w,'[data-act=newJob]');setv(w,'f-cust','Store Test');setv(w,'f-prod','Phone');setv(w,'f-phone','9800033333');setv(w,'f-store','City Centre');click(w,'[data-act=saveJob]');await sleep(30);
+  ok(/City Centre/.test(w.document.getElementById('mc').textContent),'new job saved with chosen store');
+  click(w,'[data-act=close]');
   // print doc
   let printed='';w.open=()=>({document:{open(){},write(h){printed=h},close(){}},focus(){},print(){}});
   click(w,'[data-act=job][data-id=PW-0004]');click(w,'[data-act=pChallan]');
-  ok(/0353-2538672/.test(printed)&&/Shop No. B-18/.test(printed)&&/placewellretail@gmail.com/.test(printed),'challan print has correct company details');
+  ok(/0353-2571291/.test(printed)&&/Shop No. B-18/.test(printed)&&/placewellretail@gmail.com/.test(printed),'City Centre job prints City Centre address and phone');
+  ok(!/Moullick Complex/.test(printed),'City Centre print does not show the other store address');
   ok(/size:A4;margin:1in/.test(printed),'print: A4 with 1in margin');
   ok(!/0333|placewell@gmail/.test(printed),'old wrong details absent');
   click(w,'[data-act=close]');
@@ -56,7 +72,7 @@ async function demo(){
   click(w,'[data-act=close]');
   // desktop register tables
   const tr=w.document.querySelectorAll('#jobTable tbody tr');ok(tr.length===w.document.querySelectorAll('#jobList .item').length&&tr.length>=5,'job table has a row per job');
-  ok(w.document.querySelectorAll('#jobTable thead th').length===14,'job table shows 14 columns');
+  ok(w.document.querySelectorAll('#jobTable thead th').length===15,'job table shows 15 columns (with Store)');
   ok(/Estimate total/.test(w.document.querySelector('#jobTable .tbl-sum').textContent),'table summary shows totals');
   click(w,'#jobTable th[data-k=Customer]');const asc=w.document.querySelector('#jobTable tbody tr').dataset.id;click(w,'#jobTable th[data-k=Customer]');const desc=w.document.querySelector('#jobTable tbody tr').dataset.id;
   ok(asc!==desc&&w.document.querySelector('#jobTable th[data-k=Customer]').getAttribute('aria-sort')==='descending','column sort toggles');
