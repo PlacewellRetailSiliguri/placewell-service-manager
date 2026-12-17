@@ -146,12 +146,12 @@ function setupSheets() {
 // ----------------------------------------------------------------------------
 // AUTOMATIC BACKUP
 //   Run setupDailyBackup() once. Every night (about 2 am India time) a full copy of
-//   this Sheet is saved into a Drive folder called "Placewell Backups". The newest
+//   this Sheet is saved into a Drive folder called "Placewell Service Daily Backup". The newest
 //   30 copies are kept; older ones go to the Drive bin. Run backupNow() any time
 //   for an extra copy (for example before a big change).
 //   Backups hold customer details: keep that folder private to the owner.
 // ----------------------------------------------------------------------------
-var BACKUP_FOLDER = 'Placewell Backups';
+var BACKUP_FOLDER = 'Placewell Service Daily Backup';
 var BACKUP_KEEP = 30;
 
 function setupDailyBackup() {
