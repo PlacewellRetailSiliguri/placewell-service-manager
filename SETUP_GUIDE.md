@@ -62,3 +62,11 @@ Do this **before** the new `index.html` goes live, otherwise the new fields are 
 5. Merge the change on GitHub so the new app is published.
 
 Product, brand and part lists are at the top of `index.html` (`PRODUCTS`, `BRANDS`, `PART_LISTS`). The GST rate is `GST_RATE` in both files.
+
+
+## Upgrading to v8 (address, email, model dropdown)
+1. Run `backupNow` once.
+2. Paste the new `Code.gs`, Save, run `setupSheets` (adds 6 columns at the end: Landmark, City, District, State, Pincode, Email).
+3. Deploy > Manage deployments > pencil > New version > Deploy (same URL).
+4. Open `/exec`: it must show `v8 address-email 2026-12-24`.
+5. Reload the app fully.

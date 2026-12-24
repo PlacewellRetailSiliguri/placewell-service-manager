@@ -171,6 +171,7 @@ select.fi option{background:var(--s2)}
 .chk{display:flex;gap:10px;align-items:center;font-size:14px;color:var(--ink2);margin:-6px 0 14px;cursor:pointer}
 .chk input{width:20px;height:20px;accent-color:var(--amber);flex-shrink:0}
 .hint{font-size:13px;color:var(--ink2);margin:-6px 0 14px;min-height:18px}
+.ab2{border:1px solid var(--bd);border-radius:14px;padding:12px 12px 2px;margin:4px 0 14px}.abh{font-family:var(--fh);font-weight:700;font-size:13px;color:var(--amber);margin-bottom:10px}
 .pcrow{display:grid;grid-template-columns:1fr 160px 40px;gap:8px;margin-bottom:12px}
 .pcrow .pc-note{grid-column:1/-1}
 .pcrow button{border:1px solid var(--bd2);background:transparent;color:var(--red);border-radius:12px;cursor:pointer;font-size:20px}
@@ -395,13 +396,13 @@ var KNOWN_VENDORS = [];            // same for vendors
 
 /* ---- product lists. Add names here; anything else can be typed through "Other". ---- */
 var GST_RATE = 0.18;               // added to online payments only. Must match GST_RATE in Code.gs.
-var PRODUCTS = ['Laptop', 'Desktop', 'All in One', 'Mobile', 'PS5', 'PS5 Controller'];
+var DESKTOP = 'Desktop / All in One';
+var PRODUCTS = ['Laptop', DESKTOP, 'Mobile', 'PS5', 'PS5 Controller'];
 var LAPTOP_BRANDS = ['HP', 'Dell', 'Lenovo', 'Asus', 'Acer', 'Apple', 'MSI', 'Samsung', 'Microsoft', 'LG', 'Xiaomi', 'Infinix', 'Honor', 'Dynabook / Toshiba', 'Sony VAIO', 'Gigabyte', 'Razer', 'Alienware', 'Fujitsu', 'Avita', 'Chuwi'];
 var MOBILE_BRANDS = ['Apple', 'Samsung', 'Xiaomi', 'Redmi', 'POCO', 'Vivo', 'iQOO', 'Oppo', 'Realme', 'OnePlus', 'Motorola', 'Google', 'Nothing', 'Nokia', 'Infinix', 'Tecno', 'Itel', 'Lava', 'Micromax', 'Honor', 'Huawei', 'Asus', 'Sony', 'LG'];
 var BRANDS = {
   'Laptop': LAPTOP_BRANDS,
-  'Desktop': ['Assembled', 'HP', 'Dell', 'Lenovo', 'Acer', 'Asus', 'Apple', 'MSI'],
-  'All in One': ['HP', 'Dell', 'Lenovo', 'Acer', 'Asus', 'Apple', 'MSI'],
+  'Desktop / All in One': ['Assembled', 'HP', 'Dell', 'Lenovo', 'Acer', 'Asus', 'Apple', 'MSI'],
   'Mobile': MOBILE_BRANDS,
   'PS5': ['Sony'],
   'PS5 Controller': ['Sony']
@@ -409,8 +410,7 @@ var BRANDS = {
 var SEED_MODELS = { 'PS5': ['PS5 Disc', 'PS5 Digital', 'PS5 Slim', 'PS5 Pro'], 'PS5 Controller': ['DualSense', 'DualSense Edge'] };
 var PART_LISTS = {
   'Laptop': ['Screen', 'Keyboard', 'Touchpad', 'Battery', 'Charger / adapter', 'SSD / HDD', 'RAM', 'Motherboard', 'Ports', 'Wi-Fi', 'Speakers', 'Camera', 'Hinges / body', 'Cooling fan'],
-  'Desktop': ['Cabinet', 'Power supply', 'Motherboard', 'Processor', 'RAM', 'SSD / HDD', 'Graphics card', 'Cooling fan', 'Ports'],
-  'All in One': ['Screen', 'Power adapter', 'Motherboard', 'RAM', 'SSD / HDD', 'Speakers', 'Camera', 'Wi-Fi', 'Ports'],
+  'Desktop / All in One': ['Cabinet', 'Screen (All in One)', 'Power supply / adapter', 'Motherboard', 'Processor', 'RAM', 'SSD / HDD', 'Graphics card', 'Cooling fan', 'Speakers', 'Camera', 'Wi-Fi', 'Ports'],
   'Mobile': ['Display', 'Touch', 'Battery', 'Charging port', 'Front camera', 'Rear camera', 'Speaker', 'Microphone', 'Buttons', 'SIM / network', 'Wi-Fi / Bluetooth', 'Back panel'],
   'PS5': ['HDMI port', 'USB ports', 'Disc drive', 'Power supply', 'Cooling fan', 'Storage', 'Body'],
   'PS5 Controller': ['Left stick', 'Right stick', 'Buttons', 'Triggers', 'Charging port', 'Battery', 'Vibration', 'Touchpad']
@@ -577,12 +577,12 @@ function api(action, extra) {
     });
 }
 var OLD_BACKEND = 'NOT fully saved: the Google backend is an older version. Update Code.gs, run setupSheets, then deploy a New version.';
-function checkBackend(rec) { if (LIVE && rec.Model === undefined) setTimeout(function () { toast(OLD_BACKEND); }, 50); }
+function checkBackend(rec) { if (LIVE && rec.Pincode === undefined) setTimeout(function () { toast(OLD_BACKEND); }, 50); }
 function explain(e) {
   if (e && e.auth) { logout('Your access code is no longer valid. Please log in again.'); return; }
   var m = (e && e.message) || '';
   if (/^Unknown action/i.test(m)) m = 'Your Google backend is an older version. In Apps Script: Deploy > Manage deployments > pencil icon > New version > Deploy.';
-  if (/^You cannot change (Model|IDType|Warranty|PartCheck|JobSheet|PaymentMode)/.test(m)) m = OLD_BACKEND;
+  if (/^You cannot change (Model|IDType|Warranty|PartCheck|JobSheet|PaymentMode|Landmark|City|District|State|Pincode|Email)/.test(m)) m = OLD_BACKEND;
   if (!m || e.name === 'TypeError' || /fetch|network|reachable/i.test(m)) m = 'No connection. NOT saved. Please try again.';
   toast(m);
 }
@@ -852,6 +852,7 @@ function setIf(id, v) { var e = $(id); if (e && !e.value && v) e.value = v; }
 function brandModel(r) { return [r.Brand, r.Model].filter(function (x) { return x; }).join(' '); }
 function gstOn(amount, mode) { var n = Number(amount) || 0; return mode === 'Online' ? Math.round(n * GST_RATE * 100) / 100 : 0; }
 function totalOf(j) { return (Number(j.FinalAmount) || 0) + (Number(j.GST) || 0); }
+function legacyProd(v) { var k = String(v || '').toLowerCase(); return (k === 'desktop' || k === 'all in one' || k === 'all-in-one' || k === 'aio') ? DESKTOP : v; }
 function matchIn(list, v) { var k = String(v || '').toLowerCase(); for (var i = 0; i < list.length; i++) if (list[i].toLowerCase() === k) return list[i]; return ''; }
 function options(list, cur, blank) {
   return (blank ? '<option value="">' + esc(blank) + '</option>' : '') + list.map(function (o) { return '<option value="' + esc(o) + '"' + (o === cur ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('');
@@ -864,19 +865,28 @@ function picker(p, r) {
     '<div class="fg"><label class="fl" for="' + p + '-brandsel">Brand</label><select class="fi" id="' + p + '-brandsel" data-pick="' + p + '"></select></div></div>' +
     '<div class="fg" id="' + p + '-prodbox" hidden><label class="fl" for="' + p + '-prod">Other product name</label><input class="fi" id="' + p + '-prod" autocomplete="off"></div>' +
     '<div class="fg" id="' + p + '-brandbox" hidden><label class="fl" for="' + p + '-brand">Other brand name</label><input class="fi" id="' + p + '-brand" data-pick="' + p + '" autocomplete="off"></div>' +
-    fg('Model', p + '-model', 'list="' + p + '-models" autocomplete="off" placeholder="Pick or type a new model"', r.Model) + '<datalist id="' + p + '-models"></datalist>' +
+    '<div class="fg"><label class="fl" for="' + p + '-modelsel">Model</label><select class="fi" id="' + p + '-modelsel" data-pick="' + p + '"></select></div>' +
+    '<div class="fg" id="' + p + '-modelbox" hidden><label class="fl" for="' + p + '-model">New model name</label><input class="fi" id="' + p + '-model" maxlength="60" autocomplete="off" placeholder="Type the model name"></div>' +
     '<div class="fg" id="' + p + '-idbox" hidden><label class="fl" for="' + p + '-idtype">Identify mobile by</label><select class="fi" id="' + p + '-idtype" data-pick="' + p + '">' + options(['IMEI', 'Serial'], r.IDType || (/^\d{15}$/.test(r.Serial || '') || !r.Serial ? 'IMEI' : 'Serial')) + '</select></div>' +
     fg('Serial number', p + '-serial', 'autocapitalize="characters" autocomplete="off"', r.Serial) +
     '<label class="chk"><input type="checkbox" id="' + p + '-na" data-pick="' + p + '"' + (r.Serial === 'N/A' ? ' checked' : '') + '> Serial / IMEI not available (N/A)</label>';
 }
-function setPick(p, prod, brand) {
+function setPick(p, prod, brand, model) {
   var ps = $(p + '-prodsel'); if (!ps) return;
+  prod = legacyProd(prod);
   var known = matchIn(PRODUCTS, prod);
   ps.value = known || (prod ? 'Other' : ''); $(p + '-prod').value = known ? '' : (prod || '');
   var bs = $(p + '-brandsel'), list = brandList(ps.value), b = matchIn(list, brand);
   bs.innerHTML = options(list, b || (brand ? 'Other' : ''), '-- select --'); $(p + '-brand').value = b ? '' : (brand || '');
   syncPick(p);
+  if (model) setModel(p, model);
 }
+function setModel(p, model) {
+  var ms = $(p + '-modelsel'), m = matchIn(Array.prototype.map.call(ms.options, function (o) { return o.value; }).filter(function (x) { return x && x !== '__new'; }), model);
+  if (m) ms.value = m; else { ms.value = '__new'; $(p + '-model').value = model; }
+  $(p + '-modelbox').hidden = ms.value !== '__new';
+}
+function pickedModel(p) { var m = v$(p + '-modelsel'); return m === '__new' ? v$(p + '-model') : m; }
 function syncPick(p, changed) {
   var prod = $(p + '-prodsel').value, bs = $(p + '-brandsel');
   if (changed === p + '-prodsel') {
@@ -884,11 +894,15 @@ function syncPick(p, changed) {
     bs.innerHTML = options(list, keep || (list.length === 2 ? list[0] : ''), '-- select --');
     $(p + '-model').value = '';
   }
+  if (changed === p + '-brandsel' || changed === p + '-brand') $(p + '-model').value = '';
   $(p + '-prodbox').hidden = prod !== 'Other'; $(p + '-brandbox').hidden = bs.value !== 'Other';
   $(p + '-idbox').hidden = prod !== 'Mobile';
   var pn = picked(p + '-prod'), bn = picked(p + '-brand').toLowerCase();
   var used = jobs.concat(challans).filter(function (r) { return r.Product === pn && String(r.Brand || '').toLowerCase() === bn; }).map(function (r) { return r.Model; });
-  $(p + '-models').innerHTML = uniq((SEED_MODELS[pn] || []).concat(used)).map(function (x) { return '<option value="' + esc(x) + '">'; }).join('');
+  var ms = $(p + '-modelsel'), keepM = changed === p + '-prodsel' || changed === p + '-brandsel' ? '' : ms.value, mlist = uniq((SEED_MODELS[pn] || []).concat(used).filter(function (x) { return x; })).sort();
+  ms.innerHTML = '<option value="">-- select model --</option>' + mlist.map(function (x) { return '<option value="' + esc(x) + '">' + esc(x) + '</option>'; }).join('') + '<option value="__new">+ Add new model...</option>';
+  ms.value = keepM && (keepM === '__new' || mlist.indexOf(keepM) >= 0) ? keepM : (mlist.length || !pn ? '' : '__new');
+  $(p + '-modelbox').hidden = ms.value !== '__new';
   var s = $(p + '-serial'), na = $(p + '-na').checked, imei = prod === 'Mobile' && $(p + '-idtype').value === 'IMEI';
   if (na) s.value = 'N/A'; else if (s.value === 'N/A') s.value = '';
   s.disabled = na;
@@ -901,7 +915,7 @@ function idType(p) { return v$(p + '-prodsel') === 'Mobile' ? v$(p + '-idtype') 
 function readPick(p, oldSerial) {
   var prod = picked(p + '-prod');
   if (!prod) { fieldErr($(p + '-prodsel').value === 'Other' ? p + '-prod' : p + '-prodsel', 'Product is required'); return null; }
-  var out = { Product: prod, Brand: picked(p + '-brand'), Model: v$(p + '-model'), IDType: idType(p) };
+  var out = { Product: prod, Brand: picked(p + '-brand'), Model: pickedModel(p), IDType: idType(p) };
   var raw = v$(p + '-serial');
   if (oldSerial !== undefined && raw === oldSerial) return out;
   var sn = normSerial(raw, out.IDType);
@@ -920,6 +934,37 @@ function gstHint() {
   h.textContent = !amt ? '' : (mode === 'Online' ? money(amt) + ' + GST ' + money(g) + ' = Total ' + money(amt + g) : 'Total ' + money(amt));
 }
 
+/* ---- address and email: separate fields, all optional ---- */
+var STATES = ['West Bengal', 'Sikkim', 'Assam', 'Bihar', 'Jharkhand', 'Odisha', 'Arunachal Pradesh', 'Meghalaya', 'Nagaland', 'Manipur', 'Mizoram', 'Tripura', 'Uttar Pradesh', 'Delhi', 'Maharashtra', 'Karnataka', 'Tamil Nadu', 'Kerala', 'Telangana', 'Andhra Pradesh', 'Gujarat', 'Rajasthan', 'Madhya Pradesh', 'Chhattisgarh', 'Punjab', 'Haryana', 'Uttarakhand', 'Himachal Pradesh', 'Jammu and Kashmir', 'Goa', 'Chandigarh'];
+var DISTRICTS = ['Darjeeling', 'Kalimpong', 'Jalpaiguri', 'Alipurduar', 'Cooch Behar', 'Uttar Dinajpur', 'Dakshin Dinajpur', 'Malda', 'Gangtok', 'Mangan', 'Namchi', 'Gyalshing', 'Pakyong', 'Soreng'];
+var ADDR_KEYS = ['Address', 'Landmark', 'City', 'District', 'State', 'Pincode'];
+function fullAddr(r) {
+  r = r || {};
+  var tail = [r.State, r.Pincode].filter(function (x) { return x; }).join(' - ');
+  return [r.Address, r.Landmark, r.City, r.District, tail].filter(function (x) { return x; }).join(', ');
+}
+function addrBlock(p, r) {
+  r = r || {};
+  var hasAny = ADDR_KEYS.concat(['Email']).some(function (k) { return r[k]; });
+  return '<div class="ab2"><div class="abh">Address and email (optional)</div>' +
+    fg('Address line (house / shop no., street, area)', p + '-addr', 'autocomplete="off" maxlength="200"', r.Address) +
+    fg('Landmark', p + '-land', 'autocomplete="off" maxlength="100"', r.Landmark) +
+    '<div class="f2">' + fg('City / town', p + '-city', 'autocomplete="off" maxlength="60"', r.City) + fg('District', p + '-dist', 'list="' + p + '-dists" autocomplete="off" maxlength="60"', r.District) + '</div>' +
+    '<datalist id="' + p + '-dists">' + options(DISTRICTS, '') + '</datalist>' +
+    '<div class="f2">' + fg('State', p + '-state', 'list="' + p + '-states" autocomplete="off" maxlength="60"', r.State || (hasAny ? '' : STATES[0])) + fg('PIN code', p + '-pin', 'inputmode="numeric" maxlength="6" autocomplete="off" placeholder="6 digits"', r.Pincode) + '</div>' +
+    '<datalist id="' + p + '-states">' + options(STATES, '') + '</datalist>' +
+    fg('Customer email', p + '-mail', 'type="email" inputmode="email" autocomplete="off" maxlength="100" placeholder="only if the customer gives one"', r.Email) + '</div>';
+}
+// Returns the address and email fields of a form, or null after showing what is wrong.
+function readAddr(p) {
+  var pin = v$(p + '-pin').replace(/\s/g, ''), mail = v$(p + '-mail').trim().toLowerCase();
+  if (pin && !/^[1-9]\d{5}$/.test(pin)) { fieldErr(p + '-pin', 'PIN code must be 6 digits'); return null; }
+  if (mail && !/^[^\s@,;<>"']+@[^\s@,;<>"']+\.[a-z]{2,}$/.test(mail)) { fieldErr(p + '-mail', 'Email address looks wrong'); return null; }
+  var a = { Address: v$(p + '-addr'), Landmark: v$(p + '-land'), City: v$(p + '-city'), District: v$(p + '-dist'), State: v$(p + '-state'), Pincode: pin, Email: mail };
+  if (!(a.Address || a.Landmark || a.City || a.District || a.Pincode)) a.State = '';   // no address given: do not save the default state
+  return a;
+}
+
 /* ---- part check: stored as one line per part, "Part | State | Note" ---- */
 function parseParts(t) { return String(t || '').split('\n').filter(function (x) { return x; }).map(function (x) { var a = x.split(' | '); return { n: a[0], s: a[1] || '', t: a.slice(2).join(' | ') }; }); }
 function partRow(r) {
@@ -929,7 +974,7 @@ function partRow(r) {
     '<input class="fi pc-note" aria-label="Note" placeholder="Note (optional)" maxlength="60" value="' + esc(r.t || '') + '"></div>';
 }
 function partKey(name) {   // also matches older free-text names such as "Lenovo Laptop"
-  var n = String(name || '').toLowerCase();
+  var n = String(legacyProd(name) || '').toLowerCase();
   return Object.keys(PART_LISTS).sort(function (a, b) { return b.length - a.length; }).filter(function (k) { return n.indexOf(k.toLowerCase()) >= 0; })[0];
 }
 function openParts(id) {
@@ -957,7 +1002,7 @@ function saveParts(btn, id) {
 function openNewJob() {
   openModal('<div class="mh"><div class="mt">+ New Service Job</div></div>' +
     '<div class="f2">' + fg('Received', 'f-date', 'type="date"', toISO(td())) + fg('Promise / due date', 'f-due', 'type="date"') + '</div>' + storeSel('f-store') +
-    fg('Customer name', 'f-cust', 'autocomplete="off"') + fg('Mobile number', 'f-phone', 'type="tel" inputmode="numeric" maxlength="16" autocomplete="off" placeholder="10-digit mobile"') + fg('Address (optional)', 'f-addr') +
+    fg('Customer name', 'f-cust', 'autocomplete="off"') + fg('Mobile number', 'f-phone', 'type="tel" inputmode="numeric" maxlength="16" autocomplete="off" placeholder="10-digit mobile"') + addrBlock('f') +
     picker('f') + warrantySel('f-war') + '<div class="fg"><label class="fl" for="f-prob">Problem</label><textarea class="fi" id="f-prob" rows="2"></textarea></div>' +
     '<div class="f2">' + fg('Technician', 'f-tech', 'list="techs"') + fg('Estimate (Rs.)', 'f-est', 'type="number" inputmode="decimal" min="0"') + '</div>' + dl('techs', techNames()) +
     '<button class="go" data-act="saveJob">Save job</button><button class="no" data-act="close">Cancel</button>');
@@ -969,7 +1014,9 @@ function saveJob(btn) {
   var ph = normPhone(v$('f-phone'), true); if (ph.err) return fieldErr('f-phone', ph.err);
   var dup = openSerialDup(pk.Serial);
   if (dup && !confirm('This serial number is already in ' + dup.JobID + ' (' + dup.Customer + ', ' + dup.Status + '). Save another job anyway?')) return;
-  var data = { Date: v$('f-date'), DueDate: v$('f-due'), Customer: v$('f-cust'), Phone: ph.v, Address: v$('f-addr'), Product: pk.Product, Brand: pk.Brand, Model: pk.Model, IDType: pk.IDType, Serial: pk.Serial, Warranty: v$('f-war'), Problem: v$('f-prob'), Technician: v$('f-tech').trim(), Estimate: v$('f-est'), Store: v$('f-store') };
+  var data = { Date: v$('f-date'), DueDate: v$('f-due'), Customer: v$('f-cust'), Phone: ph.v, Product: pk.Product, Brand: pk.Brand, Model: pk.Model, IDType: pk.IDType, Serial: pk.Serial, Warranty: v$('f-war'), Problem: v$('f-prob'), Technician: v$('f-tech').trim(), Estimate: v$('f-est'), Store: v$('f-store') };
+  var ad = readAddr('f'); if (!ad) return;
+  Object.keys(ad).forEach(function (k) { data[k] = ad[k]; });
   remStore(data.Store);
   busy(btn, addRec('jobs', data)).then(function (rec) {
     replaceLocal('jobs', rec); closeModal(); renderAll(); toast('Saved ' + rec.JobID);
@@ -982,7 +1029,7 @@ function openJob(id) {
   var k = effStatus(j);
   var write = can('write');
   openModal('<div class="mh"><div class="mt">' + esc(j.JobID) + '</div>' + badge(k) + '</div>' +
-    sec('Customer', kv('Store', j.Store || '-') + kv('Name', j.Customer) + kv('Phone', j.Phone, 'mono') + (j.Address ? kv('Address', j.Address, '', true) : '')) +
+    sec('Customer', kv('Store', j.Store || '-') + kv('Name', j.Customer) + kv('Phone', j.Phone, 'mono') + (fullAddr(j) ? kv('Address', fullAddr(j), '', true) : '') + (j.Email ? kv('Email', j.Email) : '')) +
     sec('Product', kv('Product', j.Product) + kv('Brand', j.Brand) + kv('Model', j.Model) + kv(j.IDType === 'IMEI' ? 'IMEI' : 'Serial no.', j.Serial, 'mono') + kv('Warranty', j.Warranty) + kv('Technician', j.Technician || 'Unassigned') + kv('Problem', j.Problem, '', true) + (j.Remarks ? kv('Remarks', j.Remarks, '', true) : '')) +
     sec('Dates & money', kv('Received', j.Date, 'mono') + kv('Due', j.DueDate, 'mono') + kv('Estimate', money(j.Estimate), 'mono') + kv('Final amount', money(j.FinalAmount), 'mono') + kv('Payment', j.Payment) + kv('Payment mode', j.PaymentMode) + kv('GST (18%)', j.GST ? money(j.GST) : '', 'mono') + kv('Total', j.FinalAmount ? money(totalOf(j)) : '', 'mono') + kv('Delivered', j.DeliveryDate, 'mono')) +
     (j.PartCheck ? sec('Part check', parseParts(j.PartCheck).map(function (r) { return kv(r.n, r.s + (r.t ? ' - ' + r.t : '')); }).join('')) : '') +
@@ -1035,17 +1082,19 @@ function openEditJob(id) {
   openModal('<div class="mh"><div class="mt">Edit ' + esc(id) + '</div></div>' +
     storeSel('e-store', j.Store) + fg('Technician', 'e-tech', 'list="techs"', j.Technician) + dl('techs', techNames()) +
     '<div class="f2">' + fg('Due date', 'e-due', 'type="date"', toISO(j.DueDate)) + fg('Mobile number', 'e-phone', 'type="tel" inputmode="numeric" maxlength="16"', j.Phone) + '</div>' +
-    picker('e', j) + warrantySel('e-war', j.Warranty) + '<div class="f2">' + fg('Estimate (Rs.)', 'e-est', 'type="number" min="0"', j.Estimate) + fg('Final amount (Rs.)', 'e-final', 'type="number" min="0"', j.FinalAmount) + '</div>' +
+    addrBlock('e', j) + picker('e', j) + warrantySel('e-war', j.Warranty) + '<div class="f2">' + fg('Estimate (Rs.)', 'e-est', 'type="number" min="0"', j.Estimate) + fg('Final amount (Rs.)', 'e-final', 'type="number" min="0"', j.FinalAmount) + '</div>' +
     sel('Payment', 'e-pay', ['Due', 'Advance', 'Paid'], j.Payment) + modeSel('e-mode', j.PaymentMode) + '<div class="hint" id="gsthint"></div>' +
     '<div class="fg"><label class="fl" for="e-rem">Remarks</label><textarea class="fi" id="e-rem" rows="2">' + esc(j.Remarks) + '</textarea></div>' +
     '<button class="go" data-act="saveEdit" data-id="' + esc(id) + '">Save changes</button><button class="no" data-act="close">Cancel</button>');
-  setPick('e', j.Product, j.Brand); gstHint();
+  setPick('e', j.Product, j.Brand, j.Model); gstHint();
 }
 function saveEdit(btn, id) {
   var ph = normPhone(v$('e-phone'), true); if (ph.err) return fieldErr('e-phone', ph.err);
   var j = byId(jobs, 'JobID', id); if (!j) return;
   var pk = readPick('e', j.Serial || ''); if (!pk) return;
   var data = { Technician: v$('e-tech'), DueDate: v$('e-due'), Phone: ph.v, Estimate: v$('e-est'), FinalAmount: v$('e-final'), Payment: v$('e-pay'), PaymentMode: v$('e-mode'), Warranty: v$('e-war'), Remarks: v$('e-rem'), Store: v$('e-store') };
+  var ad = readAddr('e'); if (!ad) return;
+  Object.keys(ad).forEach(function (k) { data[k] = ad[k]; });
   Object.keys(pk).forEach(function (k) { data[k] = pk[k]; });
   busy(btn, updRec('jobs', id, data)).then(function (rec) { replaceLocal('jobs', rec); closeModal(); renderAll(); toast(id + ' updated'); }).catch(explain);
 }
@@ -1055,7 +1104,7 @@ function openNewChallan() {
   openModal('<div class="mh"><div class="mt">+ New Challan</div></div>' +
     storeSel('c-store') + '<div class="fg"><label class="fl" for="c-job">Link to service job</label><select class="fi" id="c-job">' + jobOptions('') + '</select></div>' +
     sel('Call type', 'c-type', ['Regular Sales', 'Free Replacement', 'After Rectification', 'Warranty Replace', 'Given as Standby', 'Stock Transfer'], 'Regular Sales') +
-    fg('Customer name', 'c-cust') + '<div class="f2">' + fg('Mobile number', 'c-phone', 'type="tel" inputmode="numeric" maxlength="16" placeholder="10-digit mobile"') + fg('Address', 'c-addr') + '</div>' +
+    fg('Customer name', 'c-cust') + '<div class="f2">' + fg('Mobile number', 'c-phone', 'type="tel" inputmode="numeric" maxlength="16" placeholder="10-digit mobile"') + '</div>' + addrBlock('c') +
     picker('c') + fg('Problem', 'c-prob') +
     sel('Service type', 'c-svc', ['Repair', 'Replace', 'Demo', 'Installation', 'AMC'], 'Repair') +
     '<div class="f2">' + fg('Estimate (Rs.)', 'c-est', 'type="number" min="0"') + fg('Advance (Rs.)', 'c-adv', 'type="number" min="0"') + '</div>' +
@@ -1066,7 +1115,9 @@ function saveChallan(btn) {
   if (!v$('c-cust')) return fieldErr('c-cust', 'Customer name is required');
   var pk = readPick('c'); if (!pk) return;
   var ph = normPhone(v$('c-phone'), true); if (ph.err) return fieldErr('c-phone', ph.err);
-  var data = { JobNo: v$('c-job'), CallType: v$('c-type'), Customer: v$('c-cust'), Phone: ph.v, Address: v$('c-addr'), Product: pk.Product, Brand: pk.Brand, Model: pk.Model, IDType: pk.IDType, Serial: pk.Serial, Problem: v$('c-prob'), ServiceType: v$('c-svc'), Estimate: v$('c-est'), Advance: v$('c-adv'), Store: v$('c-store') };
+  var data = { JobNo: v$('c-job'), CallType: v$('c-type'), Customer: v$('c-cust'), Phone: ph.v, Product: pk.Product, Brand: pk.Brand, Model: pk.Model, IDType: pk.IDType, Serial: pk.Serial, Problem: v$('c-prob'), ServiceType: v$('c-svc'), Estimate: v$('c-est'), Advance: v$('c-adv'), Store: v$('c-store') };
+  var ad = readAddr('c'); if (!ad) return;
+  Object.keys(ad).forEach(function (k) { data[k] = ad[k]; });
   remStore(data.Store);
   busy(btn, addRec('challans', data)).then(function (rec) { replaceLocal('challans', rec); closeModal(); renderAll(); toast('Saved ' + rec.ChallanID); checkBackend(rec); }).catch(explain);
 }
@@ -1262,7 +1313,7 @@ function challanDoc(c) {
   _pst = c.Store;
   var j = c.JobNo ? byId(jobs, 'JobID', c.JobNo) : null;
   printHTML(pdoc('Service Challan', c.no,
-    SC('Customer', F('Customer name', c.Customer) + F('Phone', c.Phone) + F('Address', c.Address, 100) + F('Date', c.Date, 33) + F('Promise / due date', j ? j.DueDate : c.Due, 33) + F('Job no.', c.JobNo || c.no, 34)) +
+    SC('Customer', F('Customer name', c.Customer) + F('Phone', c.Phone) + F('Address', c.Address, 100) + (c.Email ? F('Email', c.Email, 100) : '') + F('Date', c.Date, 33) + F('Promise / due date', j ? j.DueDate : c.Due, 33) + F('Job no.', c.JobNo || c.no, 34)) +
     SC('Product', F('Product', c.Product, 40) + F('Brand / model', brandModel(c), 35) + F('Serial / IMEI', c.Serial, 25) + (c.Warranty ? F('Warranty', c.Warranty, 100) : '') + F('Problem reported', c.Problem, 70) + F('Service type', c.ServiceType || 'Repair', 30) +
       F('Call type', c.CallType || 'Regular Sales', 40) + F('Estimate', c.Estimate ? money(c.Estimate) : '', 30) + F('Advance paid', c.Advance ? money(c.Advance) : '', 30)) +
     TERMS() + SIG(['Received by (CSE)', 'Customer signature with seal', 'For Placewell'])));
@@ -1270,9 +1321,9 @@ function challanDoc(c) {
 function pChallan(id) {
   var j = byId(jobs, 'JobID', id); if (!j) return;
   var ch = null; challans.forEach(function (c) { if (c.JobNo === id && !ch) ch = c; }); ch = ch || {};
-  challanDoc({ Store: j.Store, no: j.JobID, Customer: j.Customer, Phone: j.Phone, Address: j.Address || ch.Address, Date: j.Date, JobNo: j.JobID, Due: j.DueDate, Product: j.Product, Brand: j.Brand, Model: j.Model, Warranty: j.Warranty, Serial: j.Serial, Problem: j.Problem, ServiceType: ch.ServiceType, CallType: ch.CallType, Estimate: j.Estimate, Advance: ch.Advance });
+  challanDoc({ Store: j.Store, no: j.JobID, Customer: j.Customer, Phone: j.Phone, Address: fullAddr(j) || fullAddr(ch), Email: j.Email || ch.Email, Date: j.Date, JobNo: j.JobID, Due: j.DueDate, Product: j.Product, Brand: j.Brand, Model: j.Model, Warranty: j.Warranty, Serial: j.Serial, Problem: j.Problem, ServiceType: ch.ServiceType, CallType: ch.CallType, Estimate: j.Estimate, Advance: ch.Advance });
 }
-function pChallanRec(id) { var c = byId(challans, 'ChallanID', id); if (c) challanDoc({ Store: c.Store, no: c.JobNo || c.ChallanID, Customer: c.Customer, Phone: c.Phone, Address: c.Address, Date: c.Date, JobNo: c.JobNo, Product: c.Product, Brand: c.Brand, Model: c.Model, Serial: c.Serial, Problem: c.Problem, ServiceType: c.ServiceType, CallType: c.CallType, Estimate: c.Estimate, Advance: c.Advance }); }
+function pChallanRec(id) { var c = byId(challans, 'ChallanID', id); if (c) challanDoc({ Store: c.Store, no: c.JobNo || c.ChallanID, Customer: c.Customer, Phone: c.Phone, Address: fullAddr(c), Email: c.Email, Date: c.Date, JobNo: c.JobNo, Product: c.Product, Brand: c.Brand, Model: c.Model, Serial: c.Serial, Problem: c.Problem, ServiceType: c.ServiceType, CallType: c.CallType, Estimate: c.Estimate, Advance: c.Advance }); }
 function pJobCard(id) {
   var j = byId(jobs, 'JobID', id); if (!j) return; _pst = j.Store;
   printHTML(pdoc('Job Card', j.JobID,
@@ -1433,7 +1484,7 @@ document.addEventListener('change', function (e) {
   var t = e.target.id;
   if (e.target.getAttribute('data-pick')) syncPick(e.target.getAttribute('data-pick'), t);
   if (e.target.getAttribute('data-gst')) gstHint();
-  if (t === 'c-job') { var j = byId(jobs, 'JobID', e.target.value); if (j) { setIf('c-cust', j.Customer); setIf('c-phone', j.Phone); setIf('c-addr', j.Address); if (!v$('c-prodsel')) { $('c-model').value = j.Model || ''; if (j.IDType) $('c-idtype').value = j.IDType; setIf('c-serial', j.Serial); $('c-na').checked = v$('c-serial') === 'N/A'; setPick('c', j.Product, j.Brand); } setIf('c-prob', j.Problem); setIf('c-est', j.Estimate); } }
+  if (t === 'c-job') { var j = byId(jobs, 'JobID', e.target.value); if (j) { setIf('c-cust', j.Customer); setIf('c-phone', j.Phone); setIf('c-addr', j.Address); setIf('c-land', j.Landmark); setIf('c-city', j.City); setIf('c-dist', j.District); if (j.State) $('c-state').value = j.State; setIf('c-pin', j.Pincode); setIf('c-mail', j.Email); if (!v$('c-prodsel')) { if (j.IDType) $('c-idtype').value = j.IDType; setIf('c-serial', j.Serial); $('c-na').checked = v$('c-serial') === 'N/A'; setPick('c', j.Product, j.Brand, j.Model); } setIf('c-prob', j.Problem); setIf('c-est', j.Estimate); } }
   if (t === 'v-job') { var k = byId(jobs, 'JobID', e.target.value); if (k) { setIf('v-cust', k.Customer); setIf('v-prod', k.Product); setIf('v-brand', brandModel(k)); setIf('v-serial', k.Serial); setIf('v-prob', k.Problem); } }
 });
 document.addEventListener('visibilitychange', function () { if (!document.hidden && LIVE && CODE) syncAll(true); });

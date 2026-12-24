@@ -20,7 +20,7 @@ const E=withCodes('ownercode1','staffcode1','techcode11');
 E.ctx.setAccessCodes();E.ctx.setupSheets();
 ok(Object.keys(E.props).every(k=>!/ownercode1|staffcode1|techcode11/.test(E.props[k])),'plain codes not stored');
 ok(!!E.sheets.ServiceJobs&&!!E.sheets.Challans&&!!E.sheets.VendorJobs&&!!E.sheets.ActivityLog,'4 tabs created');
-ok(E.sheets.ServiceJobs.d[0][0]==='JobID'&&E.sheets.ServiceJobs.d[0].length===29&&E.sheets.ServiceJobs.d[0][21]==='Store'&&E.sheets.ServiceJobs.d[0][28]==='GST','job headers (new columns come after Store)');
+ok(E.sheets.ServiceJobs.d[0][0]==='JobID'&&E.sheets.ServiceJobs.d[0].length===35&&E.sheets.ServiceJobs.d[0][21]==='Store'&&E.sheets.ServiceJobs.d[0][28]==='GST'&&E.sheets.ServiceJobs.d[0][34]==='Email','job headers (new columns come after Store)');
 const P=(o)=>JSON.parse(E.ctx.doPost({postData:{contents:typeof o==='string'?o:JSON.stringify(o)}}).s);
 const O='ownercode1',S='staffcode1',T='techcode11';
 
@@ -125,6 +125,17 @@ ok(P({code:O,action:'getAll'}).jobs.filter(j=>j.Store==='City Centre').length>=1
 const mk=(x)=>P({code:S,action:'add',type:'jobs',data:Object.assign({Customer:'G',Phone:'9800011116',Product:'Mobile'},x)});
 ok(/exactly 15/.test(mk({IDType:'IMEI',Serial:'ABC123'}).error)&&mk({IDType:'IMEI',Serial:'490154203237518'}).ok,'IMEI type needs 15 digits');
 ok(mk({IDType:'Serial',Serial:'490154203237519'}).ok,'mobile serial is not IMEI-checked');
+
+{ const mk2=(d)=>P({code:S,action:'add',type:'jobs',data:Object.assign({Customer:'Addr Test',Phone:'9800055555',Product:'Laptop'},d)});
+  let r2=mk2({Address:'12 Hill Cart Rd',Landmark:'Near Bank',City:'Siliguri',District:'Darjeeling',State:'West Bengal',Pincode:'734001',Email:'Test@Mail.com'});
+  ok(r2.ok&&r2.record.City==='Siliguri'&&r2.record.District==='Darjeeling'&&r2.record.Pincode==='734001'&&r2.record.Email==='test@mail.com','address and email saved separately (email lower-cased)');
+  ok(!mk2({Pincode:'73400'}).ok&&!mk2({Pincode:'ABCDEF'}).ok&&!mk2({Pincode:'034001'}).ok,'bad PIN rejected');
+  ok(!mk2({Email:'not-an-email'}).ok&&!mk2({Email:'a@b'}).ok&&!mk2({Email:'a@b.com, c@d.com'}).ok,'bad email rejected');
+  ok(mk2({}).ok,'address and email are optional');
+  r2=P({code:S,action:'add',type:'challans',data:{Customer:'C',Phone:'9800055555',Product:'Laptop',City:'Gangtok',State:'Sikkim',Pincode:'737101',Email:'c@x.in'}});
+  ok(r2.ok&&r2.record.State==='Sikkim'&&r2.record.Email==='c@x.in','challan keeps address and email');
+  ok(!P({code:T,action:'update',type:'jobs',id:'PW-0001',data:{City:'X'}}).ok,'tech cannot change address');
+}
 ok(!mk({Warranty:'Maybe'}).ok,'warranty enum');
 const gid=mk({}).record.JobID;const up=(d,c)=>P({code:c||S,action:'update',type:'jobs',id:gid,data:d});
 ok(up({FinalAmount:'1000',PaymentMode:'Online'}).record.GST==='180','online: 18% GST');

@@ -18,7 +18,7 @@
  */
 
 var TZ = 'Asia/Kolkata';
-var BACKEND_VERSION = 'v7 product-fields 2026-12-24';   // open your /exec link in a browser: it should show this
+var BACKEND_VERSION = 'v8 address-email 2026-12-24';   // open your /exec link in a browser: it should show this
 var MAX_BODY = 20000;                 // characters; rejects oversized requests
 
 // ----------------------------------------------------------------------------
@@ -35,12 +35,15 @@ var CFG = {
     headers: ['JobID', 'Date', 'DueDate', 'Customer', 'Phone', 'Address', 'Product',
       'Brand', 'Serial', 'Problem', 'Technician', 'Estimate', 'FinalAmount', 'Payment',
       'Status', 'DeliveryDate', 'ChallanNo', 'Remarks', 'CreatedByRole', 'CreatedAt', 'UpdatedAt', 'Store',
-      'Model', 'IDType', 'Warranty', 'PartCheck', 'JobSheet', 'PaymentMode', 'GST'],
+      'Model', 'IDType', 'Warranty', 'PartCheck', 'JobSheet', 'PaymentMode', 'GST',
+      'Landmark', 'City', 'District', 'State', 'Pincode', 'Email'],
     add: ['Date', 'DueDate', 'Customer', 'Phone', 'Address', 'Product', 'Brand', 'Serial',
-      'Problem', 'Technician', 'Estimate', 'Remarks', 'Store', 'Model', 'IDType', 'Warranty'],
+      'Problem', 'Technician', 'Estimate', 'Remarks', 'Store', 'Model', 'IDType', 'Warranty',
+      'Landmark', 'City', 'District', 'State', 'Pincode', 'Email'],
     update: ['DueDate', 'Customer', 'Phone', 'Address', 'Product', 'Brand', 'Serial', 'Problem',
       'Technician', 'Estimate', 'FinalAmount', 'Payment', 'Status', 'DeliveryDate', 'Remarks', 'Store',
-      'Model', 'IDType', 'Warranty', 'PartCheck', 'JobSheet', 'PaymentMode'],
+      'Model', 'IDType', 'Warranty', 'PartCheck', 'JobSheet', 'PaymentMode',
+      'Landmark', 'City', 'District', 'State', 'Pincode', 'Email'],
     required: ['Customer', 'Phone', 'Product'],
     enums: { Status: ['Pending', 'In Progress', 'Delivered'], Payment: ['Due', 'Advance', 'Paid'], Store: STORES,
       IDType: ['IMEI', 'Serial'], Warranty: ['In Warranty', 'Out of Warranty'], JobSheet: ['Yes'], PaymentMode: ['Offline', 'Online'] },
@@ -52,11 +55,14 @@ var CFG = {
     sheet: 'Challans', idCol: 'ChallanID', prefix: 'PW-C-', start: 1,
     headers: ['ChallanID', 'Date', 'Customer', 'Phone', 'Address', 'Product', 'Brand', 'Serial',
       'CallType', 'Problem', 'ServiceType', 'JobNo', 'Estimate', 'Advance', 'CreatedByRole',
-      'CreatedAt', 'UpdatedAt', 'Store', 'Model', 'IDType'],
+      'CreatedAt', 'UpdatedAt', 'Store', 'Model', 'IDType',
+      'Landmark', 'City', 'District', 'State', 'Pincode', 'Email'],
     add: ['Date', 'Customer', 'Phone', 'Address', 'Product', 'Brand', 'Serial', 'CallType',
-      'Problem', 'ServiceType', 'JobNo', 'Estimate', 'Advance', 'Store', 'Model', 'IDType'],
+      'Problem', 'ServiceType', 'JobNo', 'Estimate', 'Advance', 'Store', 'Model', 'IDType',
+      'Landmark', 'City', 'District', 'State', 'Pincode', 'Email'],
     update: ['Customer', 'Phone', 'Address', 'Product', 'Brand', 'Serial', 'CallType', 'Problem',
-      'ServiceType', 'JobNo', 'Estimate', 'Advance', 'Store', 'Model', 'IDType'],
+      'ServiceType', 'JobNo', 'Estimate', 'Advance', 'Store', 'Model', 'IDType',
+      'Landmark', 'City', 'District', 'State', 'Pincode', 'Email'],
     required: ['Customer', 'Phone', 'Product'],
     enums: {
       CallType: ['Regular Sales', 'Free Replacement', 'After Rectification', 'Warranty Replace',
@@ -90,7 +96,7 @@ var LOG_HEADERS = ['Timestamp', 'Role', 'Action', 'Type', 'RecordID', 'Details']
 var FIELD_TYPE = {
   Date: 'date', DueDate: 'date', DeliveryDate: 'date', SentDate: 'date',
   ExpectedReturn: 'date', ActualReturn: 'date',
-  Phone: 'phone', VendorContact: 'phone', Serial: 'serial',
+  Phone: 'phone', VendorContact: 'phone', Serial: 'serial', Pincode: 'pin', Email: 'email',
   Estimate: 'num', FinalAmount: 'num', Advance: 'num', VendorCharge: 'num'
 };
 var LONG_FIELDS = { Problem: 1, Remarks: 1, Address: 1, WorkDone: 1 };   // 300 chars; others 120
@@ -619,6 +625,18 @@ function cleanField_(cfg, key, val, idType) {
   var s = clean_(val, key === 'PartCheck' ? 2000 : (LONG_FIELDS[key] ? 300 : 120));
   if (type === 'phone') return normPhone_(key, s);
   if (type === 'serial') return normSerial_(key, s, idType);
+  if (type === 'pin') {
+    if (!s) return '';
+    var pin = s.replace(/\s/g, '');
+    if (!/^[1-9]\d{5}$/.test(pin)) throw user_('PIN code must be 6 digits');
+    return pin;
+  }
+  if (type === 'email') {
+    if (!s) return '';
+    var em = s.toLowerCase();
+    if (em.length > 100 || !/^[^\s@,;<>"']+@[^\s@,;<>"']+\.[a-z]{2,}$/.test(em)) throw user_('Email address looks wrong');
+    return em;
+  }
   if (type === 'num') {
     if (s === '') return '';
     var n = Number(s.replace(/,/g, ''));

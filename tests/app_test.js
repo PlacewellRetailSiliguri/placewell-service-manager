@@ -144,10 +144,10 @@ async function live(){
   // new form: product lists, mobile IMEI/serial, N/A, part check, job sheet rule
   const $=id=>w.document.getElementById(id);const opts=id=>Array.from($(id).options).map(o=>o.value).filter(Boolean);
   click(w,'[data-act=close]');click(w,'[data-act=newJob]');
-  ok(opts('f-prodsel').join()==='Laptop,Desktop,All in One,Mobile,PS5,PS5 Controller,Other','product dropdown');
-  setv(w,'f-prodsel','Desktop');ok(opts('f-brandsel')[0]==='Assembled'&&opts('f-brandsel').includes('Other')&&$('f-idbox').hidden&&$('f-serial').getAttribute('maxlength')==='25','desktop: Assembled, serial up to 25');
+  ok(opts('f-prodsel').join()==='Laptop,Desktop / All in One,Mobile,PS5,PS5 Controller,Other','product dropdown');
+  setv(w,'f-prodsel','Desktop / All in One');ok(opts('f-brandsel')[0]==='Assembled'&&opts('f-brandsel').includes('Other')&&$('f-idbox').hidden&&$('f-serial').getAttribute('maxlength')==='25','desktop: Assembled, serial up to 25');
   setv(w,'f-prodsel','Mobile');ok(!$('f-idbox').hidden&&$('f-serial').getAttribute('maxlength')==='15','mobile: IMEI/serial choice, IMEI max 15');
-  setv(w,'f-cust','Asha');setv(w,'f-phone','9800044444');setv(w,'f-brandsel','Samsung');setv(w,'f-model','Galaxy New');setv(w,'f-war','In Warranty');
+  setv(w,'f-cust','Asha');setv(w,'f-phone','9800044444');setv(w,'f-brandsel','Samsung');setv(w,'f-modelsel','__new');setv(w,'f-model','Galaxy New');setv(w,'f-war','In Warranty');
   setv(w,'f-serial','12345');click(w,'[data-act=saveJob]');await sleep(60);ok(/exactly 15/.test($('toast').textContent),'short IMEI blocked');
   setv(w,'f-idtype','Serial');ok($('f-serial').getAttribute('maxlength')==='25','mobile serial up to 25');
   $('f-na').checked=true;$('f-na').dispatchEvent(new w.Event('change',{bubbles:true}));ok($('f-serial').value==='N/A'&&$('f-serial').disabled,'N/A tick');
@@ -155,7 +155,17 @@ async function live(){
   let row=E.sheets.ServiceJobs.d[2];ok(row[7]==='Samsung'&&row[8]==='N/A'&&row[22]==='Galaxy New'&&row[24]==='In Warranty','new fields written: '+JSON.stringify(row));
   click(w,'[data-act=parts]');const pr=w.document.querySelector('#pcList .pcrow');pr.querySelector('.pc-state').value='Faulty';pr.querySelector('.pc-note').value='cracked';
   click(w,'[data-act=saveParts]');await sleep(80);ok(E.sheets.ServiceJobs.d[2][25]==='Display | Faulty | cracked'&&/Part check/.test($('mc').textContent),'part check saved: '+E.sheets.ServiceJobs.d[2][25]);
-  click(w,'[data-act=editJob]');ok($('e-prodsel').value==='Mobile'&&$('e-brandsel').value==='Samsung'&&$('e-model').value==='Galaxy New'&&$('e-serial').value==='N/A','edit form keeps values');
+  click(w,'[data-act=editJob]');ok($('e-prodsel').value==='Mobile'&&$('e-brandsel').value==='Samsung'&&$('e-modelsel').value==='Galaxy New'&&$('e-serial').value==='N/A','edit form keeps values');
+  // address and email: separate fields, saved, shown, validated
+  click(w,'[data-act=close]');click(w,'[data-act=newJob]');
+  ok($('f-state').value==='West Bengal'&&!!$('f-city')&&!!$('f-dist')&&!!$('f-pin')&&!!$('f-land')&&!!$('f-mail'),'address block has separate fields, state defaults to West Bengal');
+  setv(w,'f-cust','Addr Person');setv(w,'f-phone','9800066666');setv(w,'f-prodsel','Laptop');setv(w,'f-pin','7340');click(w,'[data-act=saveJob]');await sleep(40);
+  ok(/6 digits/.test($('toast').textContent+($('f-pin').parentNode.textContent)),'bad PIN blocked in the app');
+  setv(w,'f-pin','734001');setv(w,'f-mail','bad');click(w,'[data-act=saveJob]');await sleep(40);ok(/Email/.test($('toast').textContent+($('f-mail').parentNode.textContent)),'bad email blocked in the app');
+  setv(w,'f-addr','12 Hill Cart Rd');setv(w,'f-city','Siliguri');setv(w,'f-dist','Darjeeling');setv(w,'f-mail','a@b.com');setv(w,'f-modelsel','__new');setv(w,'f-model','Test Book 14');
+  click(w,'[data-act=saveJob]');await sleep(80);
+  const ar=E.sheets.ServiceJobs.d[E.sheets.ServiceJobs.d.length-1];ok(ar[5]==='12 Hill Cart Rd'&&ar.includes('Siliguri')&&ar.includes('Darjeeling')&&ar.includes('734001')&&ar.includes('a@b.com')&&ar.includes('Test Book 14'),'address, email and typed model written to the sheet');
+  click(w,'[data-act=newJob]');setv(w,'f-prodsel','Laptop');ok(opts('f-modelsel').includes('Test Book 14')&&opts('f-modelsel').includes('__new'),'a model typed once appears in the dropdown next time');
   click(w,'[data-act=close]');click(w,'.item[data-id=PW-0002]');click(w,'[data-act=deliver]');setv(w,'d-final','1000');setv(w,'d-pay-mode','Online');
   ok(/1,180/.test($('gsthint').textContent),'GST total shown: '+$('gsthint').textContent);
   click(w,'[data-act=saveDeliver]');await sleep(60);ok(/No Job Sheet/.test($('toast').textContent)&&E.sheets.ServiceJobs.d[2][14]==='Pending','cannot deliver without job sheet');
@@ -180,7 +190,7 @@ async function live(){
   click(w,'[data-act=testReport]');await sleep(80);
   ok(sent.length===1&&sent[0].to==='boss@example.com'&&/Last report sent: [\d\/]/.test(w.document.getElementById('mc').textContent),'test report sent and last-sent time shown');
   click(w,'[data-act=close]');
-  const gd=JSON.parse(E.ctx.doGet().s);ok(/^v7/.test(gd.version||''),'doGet reports the backend version');
+  const gd=JSON.parse(E.ctx.doGet().s);ok(/^v8/.test(gd.version||''),'doGet reports the backend version');
   // logout then tech login
   click(w,'#logoutBtn');ok(!w.document.getElementById('login').hidden&&w.localStorage.getItem('pw_code')===null,'logout clears code');
   setv(w,'codeInput','techcode11');click(w,'#loginBtn');await sleep(80);
