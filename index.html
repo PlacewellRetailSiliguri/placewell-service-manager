@@ -1404,6 +1404,7 @@ var PCSS = '@page{size:A4;margin:1in}*{box-sizing:border-box}body{font-family:Ar
   '.fs{display:flex;flex-wrap:wrap}.f{padding:3px 8px;border-bottom:1px solid #ddd}.f small{display:block;font-family:monospace;font-size:9.5px;letter-spacing:1px;text-transform:uppercase;color:#888}.f div{font-weight:600;font-size:14px;min-height:19px;margin-top:3px}' +
   'table{border-collapse:collapse;width:100%}th,td{border:1px solid #bbb;padding:6px 8px;font-size:12px;text-align:left}th{background:#eee;font-family:monospace;font-size:10px;text-transform:uppercase;letter-spacing:1px}' +
   '.tm{background:#f7f7f7;border:1px solid #ddd;padding:7px 10px;margin-top:8px;font-size:11px;color:#444;line-height:1.65}.tm b{font-family:monospace;letter-spacing:1px;text-transform:uppercase;font-size:10.5px;color:#111}' +
+  '.tm .em{font-weight:700;color:#111}' +
   '.sg{display:flex;margin-top:14px;border-top:1px solid #ddd;padding-top:10px}.sg div{flex:1;text-align:center;font-family:monospace;font-size:10px;letter-spacing:1px;text-transform:uppercase;color:#777}.sg i{display:block;border-bottom:1px solid #888;height:34px;margin:0 12px 4px}' +
   '.tb{background:#131311;color:#FF9800;text-align:center;font-weight:800;letter-spacing:4px;font-size:16px;padding:7px;margin-bottom:12px;text-transform:uppercase;-webkit-print-color-adjust:exact;print-color-adjust:exact}.tb span{float:right;color:#fff;letter-spacing:1px;font-size:11px;font-weight:600}' +
   '.rm{min-height:72px;padding:6px 10px;font-size:13px;line-height:24px;background:repeating-linear-gradient(to bottom,transparent 0,transparent 23px,#cfcfcf 23px,#cfcfcf 24px)}' +
@@ -1420,7 +1421,7 @@ function pdoc(title, no, body) {
 function DIAG(v, w) { return '<div class="f" style="width:' + (w || 50) + '%"><small>Diagnosis charge (ONLY CASH PAYMENT)</small><div>&nbsp;</div></div>'; }
 function F(label, val, w) { return '<div class="f" style="width:' + (w || 50) + '%"><small>' + esc(label) + '</small><div>' + esc(val || '') + '</div></div>'; }
 function SC(title, inner) { return '<div class="sc"><div class="h">' + esc(title) + '</div><div class="fs">' + inner + '</div></div>'; }
-function TERMS() { return '<div class="tm"><b>Terms &amp; conditions</b><br>1. No warranty on physically damaged or tampered goods.<br>2. Please collect goods within 25 days of receipt; uncollected goods may be scrapped.<br>3. Please do not hand over accessories with the goods; if given, Placewell will not be held responsible.<br><b>4. No Job Sheet, No Return. Keep this job sheet safe and bring it to collect your item.</b></div>'; }
+function TERMS() { return '<div class="tm"><b>Terms &amp; conditions</b><br>1. No warranty on physically damaged or tampered goods.<br>2. Please collect goods within 25 days of receipt; uncollected goods may be scrapped.<br>3. Please do not hand over accessories with the goods; if given, Placewell will not be held responsible.<br>4. <span class="em">No Job Sheet, No Return.</span> Please keep this job sheet safe and bring it to collect your item.</div>'; }
 function SIG(a) { return '<div class="sg">' + a.map(function (x) { return '<div><i></i>' + esc(x) + '</div>'; }).join('') + '</div>'; }
 function printHTML(html) {
   var w = window.open('', '_blank');
