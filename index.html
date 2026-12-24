@@ -406,7 +406,7 @@ var KNOWN_TECHS = ['Rohan'];       // starting suggestions. Add your technicians
 var KNOWN_VENDORS = [];            // same for vendors
 
 /* ---- product lists. Add names here; anything else can be typed through "Other". ---- */
-var APP_VERSION = 'v10 2026-12-24';
+var APP_VERSION = 'v10.1 2026-12-24';
 var STUCK_DAYS = 7, REMIND_EVERY = 7, SCRAP_DAYS = 25;
 var GST_RATE = 0.18;               // added to online payments only. Must match GST_RATE in Code.gs.
 var DESKTOP = 'Desktop / All in One';
@@ -1073,11 +1073,12 @@ function photosReady() {
   if (miss.length) { toast('Take all 4 photos first. Missing: ' + miss.join(', ')); var t = $('pt-' + PHOTO_SIDES.filter(function (p) { return !PHOTOS[p[0]]; })[0][0]); if (t && t.scrollIntoView) t.scrollIntoView({ block: 'center' }); return false; }
   return true;
 }
-function openPhotos(id) {
-  var j = byId(jobs, 'JobID', id); if (!j) return;
+function openPhotos(id, type) {
+  type = type || 'jobs';
+  var j = type === 'challans' ? byId(challans, 'ChallanID', id) : byId(jobs, 'JobID', id); if (!j) return;
   openModal('<div class="mh"><div class="mt">Photos ' + esc(id) + '</div></div><div id="ph-body"><p style="color:var(--ink3)">Loading photos&hellip;</p></div><button class="no" data-act="close">Close</button>');
   if (!LIVE) { $('ph-body').innerHTML = '<p style="color:var(--ink3)">Demo mode: photos are only stored in the live version.</p>'; return; }
-  api('getPhotos', { type: 'jobs', id: id }).then(function (r) {
+  api('getPhotos', { type: type, id: id }).then(function (r) {
     var h = PHOTO_SIDES.map(function (p) { return r.photos && r.photos[p[0]] ? '<div class="pcap">' + p[1] + '</div><img class="pbig" alt="' + p[1] + '" src="' + r.photos[p[0]] + '">' : ''; }).join('');
     $('ph-body').innerHTML = h || '<p style="color:var(--ink3)">No photos found for this job.</p>';
   }).catch(function (e) { $('ph-body').innerHTML = '<p style="color:var(--red)">' + esc((e && e.message) || 'Could not load photos') + '</p>'; });
@@ -1264,7 +1265,7 @@ function openNewChallan() {
     storeSel('c-store') + '<div class="fg"><label class="fl" for="c-job">Link to service job</label><select class="fi" id="c-job">' + jobOptions('') + '</select></div>' +
     sel('Call type', 'c-type', ['Regular Sales', 'Free Replacement', 'After Rectification', 'Warranty Replace', 'Given as Standby', 'Stock Transfer'], 'Regular Sales') +
     fg('Customer name', 'c-cust') + '<div class="f2">' + fg('Mobile number', 'c-phone', 'type="tel" inputmode="numeric" maxlength="16" placeholder="10-digit mobile"') + '</div><div class="hist" id="c-hist" hidden></div>' + addrBlock('c') +
-    picker('c') + fg('Problem', 'c-prob') +
+    picker('c') + fg('Problem', 'c-prob') + photoTiles() +
     sel('Service type', 'c-svc', ['Repair', 'Replace', 'Demo', 'Installation', 'AMC'], 'Repair') +
     '<div class="f2">' + fg('Diagnosis amount (Rs.)', 'c-est', 'type="number" min="0"') + '</div><div class="hint">ONLY CASH PAYMENT</div>' +
     '<button class="go" data-act="saveChallan">Save challan</button><button class="no" data-act="close">Cancel</button>');
@@ -1277,14 +1278,17 @@ function saveChallan(btn) {
   var data = { JobNo: v$('c-job'), CallType: v$('c-type'), Customer: v$('c-cust'), Phone: ph.v, Product: pk.Product, Brand: pk.Brand, Model: pk.Model, IDType: pk.IDType, Serial: pk.Serial, Problem: v$('c-prob'), ServiceType: v$('c-svc'), Estimate: v$('c-est'), Store: v$('c-store') };
   var ad = readAddr('c'); if (!ad) return;
   Object.keys(ad).forEach(function (k) { data[k] = ad[k]; });
+  if (!photosReady()) return;
   if (!identityOk(data)) return;
   remStore(data.Store);
-  busy(btn, addRec('challans', data)).then(function (rec) { replaceLocal('challans', rec); closeModal(); renderAll(); toast('Saved ' + rec.ChallanID); checkBackend(rec); }).catch(explain);
+  if (LIVE) data.Photos = { front: PHOTOS.front, back: PHOTOS.back, left: PHOTOS.left, right: PHOTOS.right };
+  busy(btn, addRec('challans', data), LIVE ? 'Saving photos\u2026 please wait' : 0).then(function (rec) { PHOTOS = {}; replaceLocal('challans', rec); closeModal(); renderAll(); toast('Saved ' + rec.ChallanID); checkBackend(rec); if (LIVE && rec.PhotoFolder === undefined) toast('WARNING: photos NOT saved. ' + OLD_BACKEND); }).catch(explain);
 }
 function openChallan(id) {
   var c = byId(challans, 'ChallanID', id); if (!c) return;
   openModal('<div class="mh"><div class="mt">' + esc(c.ChallanID) + '</div></div>' +
     sec('Challan', kv('Customer', c.Customer) + kv('Phone', c.Phone, 'mono') + kv('Product', c.Product) + kv('Linked job', c.JobNo, 'mono') + kv('Call type', c.CallType) + kv('Service type', c.ServiceType) + kv('Diagnosis amount (cash only)', money(c.Estimate), 'mono')) +
+    (c.PhotoFolder ? '<div class="ds"><div class="dt">Intake photos</div><div class="ab"><button class="as" data-act="photos" data-type="challans" data-id="' + esc(id) + '">View 4 photos</button>' + (ROLE === 'owner' ? '<a class="ag" data-act="noop" target="_blank" rel="noopener" href="' + esc(c.PhotoFolder) + '">Open in Drive</a>' : '') + '</div></div>' : sec('Intake photos', kv('Photos', 'None (challan created before photos were added)'))) +
     '<div class="ds"><div class="dt">Actions</div>' + pItem('pChallanRec', id, 'Print challan', 'A4, ready to print') +
     '<div class="ab"><button class="as" data-act="wa" data-type="challans" data-id="' + esc(id) + '">WhatsApp</button>' + (can('del') ? '<button class="ad" data-act="del" data-type="challans" data-id="' + esc(id) + '">Delete</button>' : '') + '</div></div><button class="no" data-act="close">Close</button>');
 }
@@ -1778,7 +1782,7 @@ var ACTS = {
     i.type = show ? 'text' : 'password'; b.setAttribute('aria-pressed', show ? 'true' : 'false'); b.setAttribute('aria-label', show ? 'Hide access code' : 'Show access code');
     b.innerHTML = ic(show ? 'eyeoff' : 'eye'); i.focus();
   }, install: installFlow, hideInst: function () { store('local').set('pw_inst_hide', '1'); refreshInstallUI(); },
-  photos: function (d) { openPhotos(d.id); }, job: function (d) { openJob(d.id); }, challan: function (d) { openChallan(d.id); }, vendor: function (d) { openVendor(d.id); },
+  photos: function (d) { openPhotos(d.id, d.type); }, job: function (d) { openJob(d.id); }, challan: function (d) { openChallan(d.id); }, vendor: function (d) { openVendor(d.id); },
   newJob: openNewJob, newChallan: openNewChallan, newVendor: function (d) { openNewVendor(d.id); },
   saveJob: function (d, el) { saveJob(el); }, saveChallan: function (d, el) { saveChallan(el); }, saveVendor: function (d, el) { saveVendor(el); },
   statusMenu: function (d) { openStatusMenu(d.id); }, saveStatus: function (d, el) { saveStatus(el, d.id); },

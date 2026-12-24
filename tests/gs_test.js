@@ -23,7 +23,7 @@ ok(!!E.sheets.ServiceJobs&&!!E.sheets.Challans&&!!E.sheets.VendorJobs&&!!E.sheet
 ok(E.sheets.ServiceJobs.d[0][0]==='JobID'&&E.sheets.ServiceJobs.d[0].length===38&&E.sheets.ServiceJobs.d[0][21]==='Store'&&E.sheets.ServiceJobs.d[0][28]==='GST'&&E.sheets.ServiceJobs.d[0][34]==='Email'&&E.sheets.ServiceJobs.d[0][36]==='LastReminder','job headers (new columns come after Store)');
 const PH=()=>{const j='data:image/jpeg;base64,'+Buffer.from([255,216,255,224,0,16,74,70,73,70]).toString('base64');return{front:j,back:j,left:j,right:j}};
 let _n=0;
-const P=(o)=>{ if(typeof o!=='string'&&o.action==='add'&&(o.type==='jobs'||o.type==='challans')&&o.data&&!o.strict){o=JSON.parse(JSON.stringify(o)); if(o.type==='jobs'&&!o.data.Photos)o.data.Photos=PH(); if(!o.data.Email&&!o.data.Phone)o.data.Phone=o.data.Phone; o.data.ForceShared="Yes"; o.code=O;}
+const P=(o)=>{ if(typeof o!=='string'&&o.action==='add'&&(o.type==='jobs'||o.type==='challans')&&o.data&&!o.strict){o=JSON.parse(JSON.stringify(o)); if(!o.data.Photos)o.data.Photos=PH(); if(!o.data.Email&&!o.data.Phone)o.data.Phone=o.data.Phone; o.data.ForceShared="Yes"; o.code=O;}
   delete(o&&o.strict); return JSON.parse(E.ctx.doPost({postData:{contents:typeof o==='string'?o:JSON.stringify(o)}}).s);};
 const PS=(o)=>JSON.parse(E.ctx.doPost({postData:{contents:JSON.stringify(o)}}).s);   // strict: no auto photos / override
 const O='ownercode1',S='staffcode1',T='techcode11';
@@ -187,7 +187,9 @@ r=P({code:S,action:'add',type:'vendors',data:{VendorName:'V3',Product:'Mobile',S
   u=PS({code:S,action:'update',type:'jobs',id:shid,data:{Phone:'9811100001',Problem:'edit keeps an already shared number'}});ok(u.ok,'editing other fields never re-checks an unchanged shared number');
   const big=PS({code:S,action:'add',type:'jobs',data:{Customer:'x',Phone:'9811100009',Product:'p',Problem:'y'.repeat(30000)}});ok(!big.ok,'oversized normal request still rejected');
   // job photos survive a challan link: challans need no photos
-  ok(PS({code:S,action:'add',type:'challans',data:{Customer:'Challan Only',Phone:'9811100010',Product:'Laptop'}}).ok,'challan form needs no photos');
+  u=PS({code:S,action:'add',type:'challans',data:{Customer:'Challan Only',Phone:'9811100010',Product:'Laptop'}});ok(!u.ok&&/Photos are compulsory/.test(u.error),'challan without photos refused');
+  u=PS({code:S,action:'add',type:'challans',data:{Customer:'Challan Only',Phone:'9811100010',Product:'Laptop',Photos:ph}});ok(u.ok&&/folders\//.test(u.record.PhotoFolder),'challan with 4 photos saved');
+  g=PS({code:S,action:'getPhotos',type:'challans',id:u.record.ChallanID});ok(g.ok&&Object.keys(g.photos).length===4,'challan photos can be read back');
 }
 // generic error for unexpected
 E.sheets.ServiceJobs.getRange=()=>{throw new Error('SECRET internal path')};

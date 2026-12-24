@@ -80,17 +80,17 @@ Product, brand and part lists are at the top of `index.html` (`PRODUCTS`, `BRAND
 5. Reload the app. The bottom of the Home page shows `App v9 2026-12-24`.
 
 
-## Upgrade to v10 (intake photos + one customer per phone/email)
+## Upgrade to v10.1 (intake photos + one customer per phone/email)
 
 1. Run `backupNow` first.
 2. Paste the new `Code.gs` over the old one. Put your three codes back (private file) or leave `setAccessCodes` blank, since codes are already stored.
-3. Run `setupSheets` (adds the `PhotoFolder` column to ServiceJobs).
+3. Run `setupSheets` (adds the `PhotoFolder` column to ServiceJobs and Challans).
 4. Run any function that touches Drive once if Google asks for permission (for example `backupNow`), then approve.
 5. Deploy > Manage deployments > pencil > New version > Deploy (keep the same URL).
-6. Open the `/exec` link: it must show `"version":"v10 photos-unique 2026-12-24"`.
-7. Fully reload the app. The bottom of Home must say `App v10`.
+6. Open the `/exec` link: it must show `"version":"v10.1 photos-challan 2026-12-24"`.
+7. Fully reload the app. The bottom of Home must say `App v10.1`.
 
 What it does
-- New Job needs 4 photos (front, back, left, right). They are saved in Drive, in a folder called **Placewell Service Photos** next to your Sheet, one sub-folder per job.
+- New Job and New Challan need 4 photos (front, back, left, right). They are saved in Drive, in a folder called **Placewell Service Photos** next to your Sheet, one sub-folder per job.
 - Everyone can view the photos from the job screen. The owner also gets an "Open in Drive" link.
 - A phone number or email belongs to ONE customer name. Repeat jobs for the same customer are fine. The same number with another name is refused. Only the owner can allow a shared number (for example family members).

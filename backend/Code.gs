@@ -18,7 +18,7 @@
  */
 
 var TZ = 'Asia/Kolkata';
-var BACKEND_VERSION = 'v10 photos-unique 2026-12-24';   // open your /exec link in a browser: it should show this
+var BACKEND_VERSION = 'v10.1 photos-challan 2026-12-24';   // open your /exec link in a browser: it should show this
 var MAX_BODY = 20000;                 // characters; rejects oversized requests (normal requests)
 var MAX_BODY_PHOTO = 4000000;         // a new job with its 4 intake photos
 var PHOTO_FOLDER = 'Placewell Service Photos';   // created next to the Sheet
@@ -61,7 +61,8 @@ var CFG = {
     headers: ['ChallanID', 'Date', 'Customer', 'Phone', 'Address', 'Product', 'Brand', 'Serial',
       'CallType', 'Problem', 'ServiceType', 'JobNo', 'Estimate', 'Advance', 'CreatedByRole',
       'CreatedAt', 'UpdatedAt', 'Store', 'Model', 'IDType',
-      'Landmark', 'City', 'District', 'State', 'Pincode', 'Email'],
+      'Landmark', 'City', 'District', 'State', 'Pincode', 'Email', 'PhotoFolder'],
+    photos: true,
     add: ['Date', 'Customer', 'Phone', 'Address', 'Product', 'Brand', 'Serial', 'CallType',
       'Problem', 'ServiceType', 'JobNo', 'Estimate', 'Advance', 'Store', 'Model', 'IDType',
       'Landmark', 'City', 'District', 'State', 'Pincode', 'Email'],
@@ -439,7 +440,7 @@ function doPost(e) {
     if (raw.length > MAX_BODY_PHOTO) throw user_('Request too large');
     var req;
     try { req = JSON.parse(raw); } catch (x) { throw user_('Bad request'); }
-    if (raw.length > MAX_BODY && !(req && req.action === 'add' && req.type === 'jobs')) throw user_('Request too large');
+    if (raw.length > MAX_BODY && !(req && req.action === 'add' && (req.type === 'jobs' || req.type === 'challans'))) throw user_('Request too large');
     out = handle_(req || {});
   } catch (err) {
     out = fail_(err);
@@ -642,8 +643,8 @@ function checkIdentity_(name, phone, email, skipId, force) {
 }
 
 // ----------------------------------------------------------------------------
-// Intake photos: front, back, left, right (all four compulsory for a new job).
-// Stored in Drive: "Placewell Service Photos" / <job id> / <job id>_front.jpg ...
+// Intake photos: front, back, left, right (all four compulsory for a new job and a new challan).
+// Stored in Drive: "Placewell Service Photos" / <job or challan id> / <job id>_front.jpg ...
 // in the same Drive folder as this Sheet.
 // ----------------------------------------------------------------------------
 function checkPhotos_(p) {
