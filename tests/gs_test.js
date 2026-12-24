@@ -133,6 +133,9 @@ ok(up({PaymentMode:'Offline'}).record.GST==='','offline: no GST');
 ok(!up({GST:'0'}).ok,'client cannot set GST');
 ok(up({PartCheck:'Battery | Faulty | swollen'},T).record.PartCheck==='Battery | Faulty | swollen','technician can save part check');
 ok(!up({PaymentMode:'Online'},T).ok,'technician cannot change payment mode');
+// vendor job with a 15-digit serial that is not an IMEI (laptop): allowed when the app says it is a Serial
+r=P({code:S,action:'add',type:'vendors',data:{VendorName:'V2',Product:'Laptop',Serial:'123456789012345',IDType:'Serial'}});ok(r.ok&&r.record.Serial==='123456789012345','vendor job accepts a 15-digit non-IMEI serial when IDType is Serial');
+r=P({code:S,action:'add',type:'vendors',data:{VendorName:'V3',Product:'Mobile',Serial:'123456789012345',IDType:'IMEI'}});ok(!r.ok,'vendor job still checks the IMEI check digit when IDType is IMEI');
 // generic error for unexpected
 E.sheets.ServiceJobs.getRange=()=>{throw new Error('SECRET internal path')};
 const er=P({code:S,action:'getAll'});ok(!er.ok&&er.error==='Server error. Please try again.','generic error message');

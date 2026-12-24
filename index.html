@@ -1095,8 +1095,9 @@ function saveVendor(btn) {
   if (!v$('v-prod')) return fieldErr('v-prod', 'Product is required');
   var vp = normPhone(v$('v-vphone'), false); if (vp.err) return fieldErr('v-vphone', vp.err);
   var linked = byId(jobs, 'JobID', v$('v-job'));
-  var sn = linked && linked.Serial && linked.Serial === v$('v-serial') ? { v: linked.Serial } : normSerial(v$('v-serial'), 'Serial'); if (sn.err) return fieldErr('v-serial', sn.err);
-  var data = { JobNo: v$('v-job'), Customer: v$('v-cust'), Product: v$('v-prod'), Brand: v$('v-brand'), Serial: sn.v, Problem: v$('v-prob'), VendorName: v$('v-vendor'), VendorContact: vp.v, SentDate: v$('v-sent'), ExpectedReturn: v$('v-exp'), ReceiptNo: v$('v-rec'), Store: v$('v-store') };
+  var idt = linked && linked.IDType ? linked.IDType : 'Serial';
+  var sn = linked && linked.Serial && linked.Serial === v$('v-serial') ? { v: linked.Serial } : normSerial(v$('v-serial'), idt); if (sn.err) return fieldErr('v-serial', sn.err);
+  var data = { JobNo: v$('v-job'), Customer: v$('v-cust'), Product: v$('v-prod'), Brand: v$('v-brand'), Serial: sn.v, IDType: idt, Problem: v$('v-prob'), VendorName: v$('v-vendor'), VendorContact: vp.v, SentDate: v$('v-sent'), ExpectedReturn: v$('v-exp'), ReceiptNo: v$('v-rec'), Store: v$('v-store') };
   remStore(data.Store);
   busy(btn, addRec('vendors', data)).then(function (rec) { replaceLocal('vendors', rec); closeModal(); renderAll(); toast('Saved ' + rec.VendorJobID); }).catch(explain);
 }
