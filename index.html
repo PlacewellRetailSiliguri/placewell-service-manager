@@ -1439,25 +1439,26 @@ function challanQrText(c) {
 /* ---- shared print layout: every document uses the same boxed, professional A4 design ---- */
 var GCSS = '.g{border:1.5px solid #131311;font-size:13px;color:#111;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
   '.g .gt{background:#131311;color:#FF9800;text-align:center;font-weight:800;font-size:17px;letter-spacing:6px;padding:9px}' +
-  '.g .gc{display:flex;align-items:center;gap:16px;padding:14px 18px;border-bottom:3px solid #FF9800}.g .gc img{width:90px;height:90px;flex:none}' +
+  '.g .gc{display:flex;align-items:center;gap:16px;padding:10px 18px;border-bottom:3px solid #FF9800}.g .gc img{width:80px;height:80px;flex:none}' +
   '.g .gc .cn{flex:1;text-align:left;line-height:1.55}.g .gc .cn b{font-size:27px;letter-spacing:1px;display:block;color:#131311}.g .gc .cn b span{color:#e08600}.g .gc .cn .lg{font-size:10.5px;letter-spacing:2px;text-transform:uppercase;color:#666;margin:1px 0 4px}.g .gc .cn div{font-size:11.5px;color:#333}' +
-  '.g .gr{display:flex;border-bottom:1px solid #999}.g .gr>div{flex:1;padding:11px 18px;min-width:0}.g .gr>div+div{border-left:1px solid #999}' +
-  '.g h4{margin:0 0 7px;padding-bottom:4px;border-bottom:1px solid #ddd;font-size:10.5px;letter-spacing:2px;text-transform:uppercase;color:#666}' +
-  '.g .kv{display:flex;line-height:1.8}.g .kv b{width:40%;flex:none;font-weight:600;color:#555}.g .kv span{flex:1;word-break:break-word;font-weight:700;color:#111;min-height:1.8em}.g .kv span:before{content:": ";font-weight:400;color:#888}' +
+  '.g .gr{display:flex;border-bottom:1px solid #999}.g .gr>div{flex:1;padding:8px 18px;min-width:0}.g .gr>div+div{border-left:1px solid #999}' +
+  '.g h4{margin:0 0 5px;padding-bottom:4px;border-bottom:1px solid #ddd;font-size:10.5px;letter-spacing:2px;text-transform:uppercase;color:#666}' +
+  '.g .kv{display:flex;line-height:1.65}.g .kv b{width:40%;flex:none;font-weight:600;color:#555}.g .kv span{flex:1;word-break:break-word;font-weight:700;color:#111;min-height:1.8em}.g .kv span:before{content:": ";font-weight:400;color:#888}' +
   '.g .tx{font-size:14px;line-height:1.6;min-height:26px}' +
-  '.g table{border-collapse:collapse;width:100%}.g th,.g td{border:1px solid #999;padding:8px 11px;text-align:left;font-size:13px}.g th:first-child,.g td:first-child{border-left:0}.g th:last-child,.g td:last-child{border-right:0}' +
+  '.g table{border-collapse:collapse;width:100%}.g th,.g td{border:1px solid #999;padding:6px 11px;text-align:left;font-size:13px}.g th:first-child,.g td:first-child{border-left:0}.g th:last-child,.g td:last-child{border-right:0}' +
   '.g th{background:#f0f0f0;text-align:center;font-size:10.5px;letter-spacing:1.5px;text-transform:uppercase;color:#333}.g thead{display:table-header-group}.g tr{page-break-inside:avoid}' +
   '.g .gi td{height:38px;vertical-align:top;border-bottom:0;font-weight:600}.g .bl td{height:30px}.g .gi tr.tot td,.g .gd td{height:40px;background:#f6f6f6;font-weight:800;font-size:13px;vertical-align:middle;border-top:2px solid #131311;border-bottom:1px solid #999}.g .gi tr.tot td+td,.g .gd td+td{background:#fff}' +
-  '.g .rmk{padding:11px 18px;border-bottom:1px solid #999}.g .rm{min-height:48px;padding:2px 0;font-size:14px;line-height:24px;background:repeating-linear-gradient(to bottom,transparent 0,transparent 23px,#cfcfcf 23px,#cfcfcf 24px)}' +
+  '.g .rmk{padding:8px 18px;border-bottom:1px solid #999}.g .rm{min-height:48px;padding:2px 0;font-size:14px;line-height:24px;background:repeating-linear-gradient(to bottom,transparent 0,transparent 23px,#cfcfcf 23px,#cfcfcf 24px)}' +
   '.g .acc{margin-top:9px;font-size:12px;color:#333;line-height:1.9}.g .acc i{display:inline-block;width:11px;height:11px;border:1.3px solid #333;margin:0 5px -1px 12px}.g .acc i:first-of-type{margin-left:6px}' +
   '.g .qr{margin-top:8px;display:flex;justify-content:flex-end;align-items:center;gap:10px;font-size:10px;color:#555;text-align:right;line-height:1.4}.g .qr svg{width:78px;height:78px;flex:none}.g .bc{margin-top:10px;text-align:left}.g .bc svg{display:inline-block;max-width:100%;height:34px}.g .bc div{font-size:10px;letter-spacing:3px;color:#444;margin-top:2px}' +
-  '.g .gb{display:flex}.g .gb>div{flex:1;padding:11px 18px;min-height:124px;position:relative;min-width:0}.g .gb>div+div{border-left:1px solid #999}.g .gb.s>div{min-height:84px}.g .gb p{margin:3px 0;font-size:11.5px;line-height:1.6;color:#333}.g .gb p.em b{color:#111}' +
+  '.g .gb{display:flex}.g .gb>div{flex:1;padding:8px 18px;min-height:108px;position:relative;min-width:0}.g .gb>div+div{border-left:1px solid #999}.g .gb.s>div{min-height:84px}.g .gb p{margin:3px 0;font-size:11.5px;line-height:1.6;color:#333}.g .gb p.em b{color:#111}' +
   '.g .gb .sig{position:absolute;left:18px;right:18px;bottom:10px;text-align:center;font-size:10.5px;letter-spacing:.5px;color:#444;border-top:1px solid #333;padding-top:4px}' +
   '.g .fl{padding:9px 18px;border-bottom:1px solid #999;background:#f6f6f6;font-size:13px}.g .sm th,.g .sm td{padding:5px 8px;font-size:11.5px}.g .sm td{height:auto}' +
-  '.ft{margin-top:8px;text-align:center;font-size:10px;color:#777}';
+  '.g .ftr{padding:5px;text-align:center;font-size:9.5px;color:#777;border-top:1px solid #999}';
 function H(x) { return { h: x }; }
 function gv(x) { return x && x.h !== undefined ? x.h : esc(x == null ? '' : x); }
 function gk(title, pairs, extra) { return '<div><h4>' + esc(title) + '</h4>' + pairs.map(function (p) { return '<div class="kv"><b>' + esc(p[0]) + '</b><span>' + gv(p[1]) + '</span></div>'; }).join('') + (extra || '') + '</div>'; }
+function gr0(a, b) { return '<div class="gr"><div style="flex:.85">' + a + '</div><div style="flex:1.15">' + b + '</div></div>'; }
 function gr() { return '<div class="gr">' + Array.prototype.slice.call(arguments).join('') + '</div>'; }
 function gbox(title, inner) { return '<div class="rmk"><h4>' + esc(title) + '</h4>' + inner + '</div>'; }
 function glines(text, n) { return '<div class="rm" style="min-height:' + (n || 2) * 24 + 'px">' + esc(text || '') + '</div>'; }
@@ -1478,14 +1479,14 @@ function gDoc(o) {
   return '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>' + esc(o.title + ' ' + o.no) + '</title><style>@page{size:A4;margin:0.5in}*{box-sizing:border-box}body{font-family:Arial,Helvetica,sans-serif;margin:0}' + GCSS + '</style></head><body>' +
     '<div class="g"><div class="gt">' + esc(String(o.title).toUpperCase()) + '</div>' +
     '<div class="gc"><div class="cn"><b>PLACE<span>WELL</span> RETAIL</b><div class="lg">' + esc(COMPANY.legal) + '</div><div>' + L.join('<br>') + '</div><div>' + esc(COMPANY.taxLine) + '</div></div><img src="' + PRINT_LOGO + '" alt=""></div>' +
-    o.body + '</div><div class="ft">' + (o.foot || 'Thank you for choosing Placewell Retail') + ' &middot; This is a computer-generated document</div></body></html>';
+    o.body + '<div class="ftr">' + (o.foot || 'Thank you for choosing Placewell Retail') + ' &middot; This is a computer-generated document</div></div></body></html>';
 }
 function challanDoc(c) {
   var j = c.JobNo ? byId(jobs, 'JobID', c.JobNo) : null;
   var item = [c.Product, brandModel(c)].filter(Boolean).join(' - ');
   var qr = qrSvg(challanQrText(c)), bc = code39(c.no);
   printHTML(gDoc({ title: 'Service Challan', no: c.no, store: c.Store, body:
-    gr(gk('Challan details', [['Challan No.', c.no], ['Date', c.Date], ['Due date', j ? j.DueDate : c.Due], ['Job No.', c.JobNo || c.no], ['Store', c.Store], ['Call type', c.CallType || 'Regular Sales'], ['Service type', c.ServiceType || 'Repair']], bc ? '<div class="bc">' + bc + '<div>' + esc(c.no) + '</div></div>' : ''),
+    gr0(gk('Challan details', [['Challan No.', c.no], ['Date', c.Date], ['Due date', j ? j.DueDate : c.Due], ['Job No.', c.JobNo || c.no], ['Store', c.Store], ['Call type', c.CallType || 'Regular Sales'], ['Service type', c.ServiceType || 'Repair']], bc ? '<div class="bc">' + bc + '<div>' + esc(c.no) + '</div></div>' : ''),
        gk('Customer details', [['Name', c.Customer], ['Mobile', c.Phone], ['Email', c.Email], ['Address', c.Address]], qr ? '<div class="qr"><div>Scan for store<br>contact details</div>' + qr + '</div>' : '')) +
     gr(gtx(c.Problem)) +
     gtab(['Sr.', 'Item description', 'Serial / IMEI', 'Qty', 'Warranty'], [['1', item, c.Serial || '', '1', c.Warranty || '']], ['7%', '', '25%', '8%', '20%'], 'gi') +
