@@ -1429,15 +1429,36 @@ function printHTML(html) {
   var fr = $('pf'); fr.onload = function () { try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) {} }; fr.srcdoc = html;
 }
 
+/* ---- challan: boxed GST-style delivery-challan layout ---- */
+var GCSS = '.g{border:1.5px solid #444;font-size:12.5px;color:#111;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+  '.g .gt{background:#FFE9C7;text-align:center;font-weight:800;font-size:19px;letter-spacing:3px;padding:6px;border-bottom:1.5px solid #444}' +
+  '.g .gc{display:flex;align-items:center;gap:12px;padding:8px 10px;border-bottom:1.5px solid #444}.g .gc img{width:74px;height:74px;flex:none}' +
+  '.g .gc .cn{flex:1;text-align:center;line-height:1.5}.g .gc .cn b{font-size:23px;letter-spacing:1px;display:block}.g .gc .cn b span{color:#e08600}.g .gc .cn .lg{font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:#555}.g .gc .cn div{font-size:11px;color:#333}' +
+  '.g .gr{display:flex;border-bottom:1px solid #444}.g .gr>div{flex:1;padding:6px 10px}.g .gr>div+div{border-left:1px solid #444}' +
+  '.g h4{margin:0 0 3px;font-size:13.5px}.g .kv{display:flex;line-height:1.6}.g .kv b{width:34%;flex:none}.g .kv span{flex:1;word-break:break-word}.g .kv span:before{content:": "}' +
+  '.g table{border-collapse:collapse;width:100%}.g th,.g td{border:1px solid #444;padding:6px 8px;text-align:left;font-size:12.5px}.g th{background:#FFE9C7;text-align:center;font-size:12.5px}' +
+  '.g .gi td{height:100px;vertical-align:top;border-bottom:0}.g .gi tr.tot td{height:36px;background:#FFC987;font-weight:800;font-size:14px;vertical-align:middle;border-top:1px solid #444}' +
+  '.g .rmk{padding:6px 10px;border-bottom:1px solid #444}.g .rmk b{font-size:12.5px}.g .rm{min-height:70px;padding:2px 0;font-size:13px;line-height:24px;background:repeating-linear-gradient(to bottom,transparent 0,transparent 23px,#cfcfcf 23px,#cfcfcf 24px)}' +
+  '.g .gb{display:flex}.g .gb>div{flex:1;padding:7px 10px;min-height:150px;position:relative}.g .gb>div+div{border-left:1px solid #444}.g .gb h4{font-size:14px}.g .gb p{margin:3px 0;font-size:11px;line-height:1.55;color:#333}.g .gb p.em b{color:#111}' +
+  '.g .gb .sig{position:absolute;left:10px;right:10px;bottom:7px;text-align:center;font-size:10.5px;color:#444;border-top:1px solid #444;padding-top:3px}';
 function challanDoc(c) {
   _pst = c.Store;
   var j = c.JobNo ? byId(jobs, 'JobID', c.JobNo) : null;
-  printHTML(pdoc('Service Challan', c.no,
-    SC('Customer', F('Customer name', c.Customer) + F('Phone', c.Phone) + F('Address', c.Address, 100) + (c.Email ? F('Email', c.Email, 100) : '') + F('Date', c.Date, 33) + F('Promise / due date', j ? j.DueDate : c.Due, 33) + F('Job no.', c.JobNo || c.no, 34)) +
-    SC('Product', F('Product', c.Product, 40) + F('Brand / model', brandModel(c), 35) + F('Serial / IMEI', c.Serial, 25) + (c.Warranty ? F('Warranty', c.Warranty, 100) : '') + F('Problem reported', c.Problem, 70) + F('Service type', c.ServiceType || 'Repair', 30) +
-      F('Call type', c.CallType || 'Regular Sales', 40) + DIAG(c.Estimate, 60)) +
-    '<div class="sc"><div class="h">Remarks / accessories received / condition of goods</div><div class="rm">' + esc(c.Remarks || (j && j.Remarks) || '') + '</div></div>' +
-    TERMS() + SIG(['Received by (CSE)', 'Customer signature with seal', 'For Placewell'])));
+  var L = storeLines(c.Store).map(esc), K = function (k, v) { return '<div class="kv"><b>' + esc(k) + '</b><span>' + esc(v || '') + '</span></div>'; };
+  var item = [c.Product, brandModel(c)].filter(Boolean).join(' - ');
+  var g = '<div class="g"><div class="gt">SERVICE CHALLAN</div>' +
+    '<div class="gc"><img src="' + PRINT_LOGO + '" alt=""><div class="cn"><b>PLACE<span>WELL</span> RETAIL</b><div class="lg">' + esc(COMPANY.legal) + '</div><div>' + L.join('<br>') + '</div><div>' + esc(COMPANY.taxLine) + '</div></div></div>' +
+    '<div class="gr"><div><h4>Challan Details</h4>' + K('Challan No.', c.no) + K('Date', c.Date) + K('Due date', j ? j.DueDate : c.Due) + K('Job No.', c.JobNo || c.no) + K('Store', c.Store) + K('Call type', c.CallType || 'Regular Sales') + K('Service type', c.ServiceType || 'Repair') + '</div>' +
+    '<div><h4>Customer Details</h4>' + K('Name', c.Customer) + K('Mobile', c.Phone) + K('Email', c.Email) + K('Address', c.Address) + '</div></div>' +
+    '<div class="gr"><div><h4>Problem Reported</h4><div style="min-height:44px;font-size:13px">' + esc(c.Problem || '') + '</div></div></div>' +
+    '<table class="gi"><tr><th style="width:7%">Sr.</th><th>Item Description</th><th style="width:25%">Serial / IMEI</th><th style="width:8%">Qty</th><th style="width:20%">Warranty</th></tr>' +
+    '<tr><td style="text-align:center">1</td><td>' + esc(item) + '</td><td>' + esc(c.Serial || '') + '</td><td style="text-align:center">1</td><td>' + esc(c.Warranty || '') + '</td></tr>' +
+    '<tr class="tot"><td colspan="3" style="text-align:right">Diagnosis charge (ONLY CASH PAYMENT) : Rs.</td><td colspan="2"></td></tr></table>' +
+    '<div class="rmk"><b>Remarks / accessories received / condition of goods</b><div class="rm">' + esc(c.Remarks || (j && j.Remarks) || '') + '</div></div>' +
+    '<div class="gb"><div style="flex:1.5"><h4>Terms and Conditions</h4><p>1. No warranty on physically damaged or tampered goods.</p><p>2. Please collect goods within 25 days of receipt; uncollected goods may be scrapped.</p><p>3. Please do not hand over accessories with the goods; if given, Placewell will not be held responsible.</p><p class="em">4. <b>No Job Sheet, No Return.</b> Please keep this job sheet safe and bring it to collect your item.</p></div>' +
+    '<div><h4>Customer</h4><p>I have handed over the above item(s) for service on the terms stated.</p><div class="sig">Customer signature with seal</div></div>' +
+    '<div><h4>For Placewell</h4><p>Received by (CSE)</p><div class="sig">Authorised signatory</div></div></div></div>';
+  printHTML('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>' + esc('Service Challan ' + c.no) + '</title><style>@page{size:A4;margin:1in}*{box-sizing:border-box}body{font-family:Arial,Helvetica,sans-serif;margin:0}' + GCSS + '.ft{margin-top:8px;text-align:center;font-size:10px;color:#777}</style></head><body>' + g + '<div class="ft">Thank you for choosing Placewell Retail &middot; This is a computer-generated document</div></body></html>');
 }
 function pChallan(id) {
   var j = byId(jobs, 'JobID', id); if (!j) return;
