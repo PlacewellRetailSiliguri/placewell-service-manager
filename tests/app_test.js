@@ -55,7 +55,7 @@ async function demo(){
   click(w,'[data-act=job][data-id=PW-0004]');click(w,'[data-act=pChallan]');
   ok(/0353-2571291/.test(printed)&&/Shop No. B-18/.test(printed)&&/placewellretail@gmail.com/.test(printed),'City Centre job prints City Centre address and phone');
   ok(!/Moullick Complex/.test(printed),'City Centre print does not show the other store address');
-  ok(/size:A4;margin:1in/.test(printed),'print: A4 with 1in margin');
+  ok(/size:A4;margin:0.5in/.test(printed)&&/SERVICE CHALLAN/.test(printed),'print: challan is A4 with 0.5in margin');
   ok(!/0333|placewell@gmail/.test(printed),'old wrong details absent');
   click(w,'[data-act=close]');
   // XSS in print
