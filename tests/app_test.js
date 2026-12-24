@@ -73,7 +73,7 @@ async function demo(){
   // desktop register tables
   const tr=w.document.querySelectorAll('#jobTable tbody tr');ok(tr.length===w.document.querySelectorAll('#jobList .item').length&&tr.length>=5,'job table has a row per job');
   ok(w.document.querySelectorAll('#jobTable thead th').length===18,'job table shows 18 columns');
-  ok(/Estimate total/.test(w.document.querySelector('#jobTable .tbl-sum').textContent),'table summary shows totals');
+  ok(/Diagnosis total/.test(w.document.querySelector('#jobTable .tbl-sum').textContent),'table summary shows totals');
   click(w,'#jobTable th[data-k=Customer]');const asc=w.document.querySelector('#jobTable tbody tr').dataset.id;click(w,'#jobTable th[data-k=Customer]');const desc=w.document.querySelector('#jobTable tbody tr').dataset.id;
   ok(asc!==desc&&w.document.querySelector('#jobTable th[data-k=Customer]').getAttribute('aria-sort')==='descending','column sort toggles');
   ok(!w.document.querySelector('#jobTable tbody script,#jobTable tbody img'),'table cells escaped');
