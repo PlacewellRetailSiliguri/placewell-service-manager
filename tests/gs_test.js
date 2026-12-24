@@ -20,7 +20,7 @@ const E=withCodes('ownercode1','staffcode1','techcode11');
 E.ctx.setAccessCodes();E.ctx.setupSheets();
 ok(Object.keys(E.props).every(k=>!/ownercode1|staffcode1|techcode11/.test(E.props[k])),'plain codes not stored');
 ok(!!E.sheets.ServiceJobs&&!!E.sheets.Challans&&!!E.sheets.VendorJobs&&!!E.sheets.ActivityLog,'4 tabs created');
-ok(E.sheets.ServiceJobs.d[0][0]==='JobID'&&E.sheets.ServiceJobs.d[0].length===22&&E.sheets.ServiceJobs.d[0][21]==='Store','job headers (Store is the last column)');
+ok(E.sheets.ServiceJobs.d[0][0]==='JobID'&&E.sheets.ServiceJobs.d[0].length===29&&E.sheets.ServiceJobs.d[0][21]==='Store'&&E.sheets.ServiceJobs.d[0][28]==='GST','job headers (new columns come after Store)');
 const P=(o)=>JSON.parse(E.ctx.doPost({postData:{contents:typeof o==='string'?o:JSON.stringify(o)}}).s);
 const O='ownercode1',S='staffcode1',T='techcode11';
 
@@ -57,7 +57,7 @@ ok(bp('098765 43210').ok&&bp('0353-2538672').ok&&/required/.test(bp('').error),'
 ok(bp('9876543210').record.Phone==='9876543210'&&bp('+91-98765-43210').record.Phone==='9876543210','phone normalised');
 const sr=(sn)=>P({code:S,action:'add',type:'jobs',data:{Customer:'a',Product:'b',Phone:'9876543210',Serial:sn}});
 ok(sr('ab 12-34/x').record.Serial==='AB1234-34/X'||sr('ab 12-34/x').record.Serial==='AB12-34/X','serial upper-cased, spaces removed');
-ok(/4 to 30/.test(sr('ab').error)&&/4 to 30/.test(sr('abc$%^').error)&&/4 to 30/.test(sr('x'.repeat(31)).error),'bad serials rejected');
+ok(/4 to 25/.test(sr('ab').error)&&/4 to 25/.test(sr('abc$%^').error)&&/4 to 25/.test(sr('x'.repeat(26)).error)&&sr('x'.repeat(25)).ok&&sr('na').record.Serial==='N/A','bad serials rejected');
 ok(sr('490154203237518').ok&&/IMEI/.test(sr('490154203237519').error),'IMEI check digit verified (valid ok, wrong rejected)');
 ok(sr('').ok,'serial optional');
 
@@ -121,6 +121,18 @@ const sh=E.sheets.ServiceJobs;const lastRow=sh.d.length;sh.d[lastRow-1][21]='';
 E.ctx.fillBlankStores();
 ok(P({code:O,action:'getAll'}).jobs.every(j=>j.Store),'fillBlankStores gives every old row a store');
 ok(P({code:O,action:'getAll'}).jobs.filter(j=>j.Store==='City Centre').length>=1,'fillBlankStores keeps stores already set');
+// ---- IMEI type, GST, part check ----
+const mk=(x)=>P({code:S,action:'add',type:'jobs',data:Object.assign({Customer:'G',Phone:'9800011116',Product:'Mobile'},x)});
+ok(/exactly 15/.test(mk({IDType:'IMEI',Serial:'ABC123'}).error)&&mk({IDType:'IMEI',Serial:'490154203237518'}).ok,'IMEI type needs 15 digits');
+ok(mk({IDType:'Serial',Serial:'490154203237519'}).ok,'mobile serial is not IMEI-checked');
+ok(!mk({Warranty:'Maybe'}).ok,'warranty enum');
+const gid=mk({}).record.JobID;const up=(d,c)=>P({code:c||S,action:'update',type:'jobs',id:gid,data:d});
+ok(up({FinalAmount:'1000',PaymentMode:'Online'}).record.GST==='180','online: 18% GST');
+ok(up({FinalAmount:'500'}).record.GST==='90','GST follows a changed amount');
+ok(up({PaymentMode:'Offline'}).record.GST==='','offline: no GST');
+ok(!up({GST:'0'}).ok,'client cannot set GST');
+ok(up({PartCheck:'Battery | Faulty | swollen'},T).record.PartCheck==='Battery | Faulty | swollen','technician can save part check');
+ok(!up({PaymentMode:'Online'},T).ok,'technician cannot change payment mode');
 // generic error for unexpected
 E.sheets.ServiceJobs.getRange=()=>{throw new Error('SECRET internal path')};
 const er=P({code:S,action:'getAll'});ok(!er.ok&&er.error==='Server error. Please try again.','generic error message');

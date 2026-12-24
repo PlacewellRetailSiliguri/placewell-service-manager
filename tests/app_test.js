@@ -14,13 +14,13 @@ async function demo(){
   ok(w.document.querySelectorAll('#jobList .item').length===4,'demo jobs rendered: '+w.document.querySelectorAll('#jobList .item').length);
   ok(w.document.querySelectorAll('#jobList .c-Overdue').length===1,'one overdue demo job (relative dates)');
   // new job
-  click(w,'[data-act=newJob]');setv(w,'f-cust','<b>Test</b>');setv(w,'f-prod','Laptop');setv(w,'f-phone','9800011111');
+  click(w,'[data-act=newJob]');setv(w,'f-cust','<b>Test</b>');setv(w,'f-prodsel','Laptop');setv(w,'f-phone','9800011111');
   click(w,'[data-act=saveJob]');await sleep(30);
   ok(w.document.querySelectorAll('#jobList .item').length===5,'job added');
   ok(!w.document.querySelector('#jobList .nm b')&&/<b>Test<\/b>/.test(w.document.querySelector('#jobList .nm').textContent),'customer name HTML escaped in list');
   ok(/PW-0006/.test(w.document.getElementById('mc').textContent),'detail opens with new id');
   // deliver flow
-  click(w,'[data-act=deliver]');setv(w,'d-final','1200');setv(w,'d-pay','Paid');click(w,'[data-act=saveDeliver]');await sleep(30);
+  click(w,'[data-act=deliver]');setv(w,'d-final','1200');setv(w,'d-pay','Paid');setv(w,'d-pay-mode','Offline');w.document.getElementById('d-sheet').checked=true;click(w,'[data-act=saveDeliver]');await sleep(30);
   ok(w.document.querySelectorAll('#jobList .c-Delivered').length===2,'job delivered');
   // ready for pickup
   let waUrl='';const ow=w.open;w.open=(u)=>{waUrl=u;return null};
@@ -42,7 +42,7 @@ async function demo(){
   click(w,'[data-act=newJob]');ok(w.document.getElementById('f-store').value==='Hill Cart Road','new job defaults to the selected store');
   click(w,'[data-act=close]');
   sel.value='All';sel.dispatchEvent(new w.Event('change',{bubbles:true}));
-  click(w,'[data-act=newJob]');setv(w,'f-cust','Store Test');setv(w,'f-prod','Phone');setv(w,'f-phone','9800033333');setv(w,'f-store','City Centre');click(w,'[data-act=saveJob]');await sleep(30);
+  click(w,'[data-act=newJob]');setv(w,'f-cust','Store Test');setv(w,'f-prodsel','Mobile');setv(w,'f-phone','9800033333');setv(w,'f-store','City Centre');click(w,'[data-act=saveJob]');await sleep(30);
   ok(/City Centre/.test(w.document.getElementById('mc').textContent),'new job saved with chosen store');
   click(w,'[data-act=close]');
   // print doc
@@ -54,7 +54,7 @@ async function demo(){
   ok(!/0333|placewell@gmail/.test(printed),'old wrong details absent');
   click(w,'[data-act=close]');
   // XSS in print
-  click(w,'[data-act=newJob]');setv(w,'f-cust','<script>X</script>');setv(w,'f-prod','p');setv(w,'f-phone','9800022222');click(w,'[data-act=saveJob]');await sleep(30);
+  click(w,'[data-act=newJob]');setv(w,'f-cust','<script>X</script>');setv(w,'f-prodsel','PS5');setv(w,'f-phone','9800022222');click(w,'[data-act=saveJob]');await sleep(30);
   click(w,'[data-act=pChallan]');ok(!/<script>X/.test(printed)&&/&lt;script&gt;X/.test(printed),'print output escaped');
   // nav
   click(w,'[data-act=nav][data-page=ven]');ok(w.document.getElementById('p-ven').classList.contains('on'),'nav to vendor');
@@ -63,16 +63,16 @@ async function demo(){
   click(w,'[data-act=nav][data-page=job]');
   // input rules
   const before=d0();function d0(){return w.document.querySelectorAll('#jobList .item').length}
-  click(w,'[data-act=newJob]');setv(w,'f-cust','Rule Test');setv(w,'f-prod','Phone');setv(w,'f-phone','12345');click(w,'[data-act=saveJob]');await sleep(30);
+  click(w,'[data-act=newJob]');setv(w,'f-cust','Rule Test');setv(w,'f-prodsel','Mobile');setv(w,'f-phone','12345');click(w,'[data-act=saveJob]');await sleep(30);
   ok(/10-digit/.test(w.document.getElementById('toast').textContent)&&d0()===before,'bad phone blocked in app');
   setv(w,'f-phone','+91 98765-43210');setv(w,'f-serial','490154203237519');click(w,'[data-act=saveJob]');await sleep(30);
   ok(/IMEI/.test(w.document.getElementById('toast').textContent)&&d0()===before,'bad IMEI blocked in app');
-  setv(w,'f-serial','ab 123456');click(w,'[data-act=saveJob]');await sleep(30);
+  setv(w,'f-idtype','Serial');setv(w,'f-serial','ab 123456');click(w,'[data-act=saveJob]');await sleep(30);
   ok(d0()===before+1&&/AB123456/.test(w.document.getElementById('mc').textContent),'valid phone+serial saved, serial upper-cased');
   click(w,'[data-act=close]');
   // desktop register tables
   const tr=w.document.querySelectorAll('#jobTable tbody tr');ok(tr.length===w.document.querySelectorAll('#jobList .item').length&&tr.length>=5,'job table has a row per job');
-  ok(w.document.querySelectorAll('#jobTable thead th').length===15,'job table shows 15 columns (with Store)');
+  ok(w.document.querySelectorAll('#jobTable thead th').length===18,'job table shows 18 columns');
   ok(/Estimate total/.test(w.document.querySelector('#jobTable .tbl-sum').textContent),'table summary shows totals');
   click(w,'#jobTable th[data-k=Customer]');const asc=w.document.querySelector('#jobTable tbody tr').dataset.id;click(w,'#jobTable th[data-k=Customer]');const desc=w.document.querySelector('#jobTable tbody tr').dataset.id;
   ok(asc!==desc&&w.document.querySelector('#jobTable th[data-k=Customer]').getAttribute('aria-sort')==='descending','column sort toggles');
@@ -125,7 +125,7 @@ async function live(){
   ok(w.localStorage.getItem('pw_code')==='staffcode1','code remembered (remember checked)');
   ok(w.document.querySelectorAll('#jobList .item').length===0,'real sheet starts empty (no fake data)');
   // add job through real backend
-  click(w,'[data-act=newJob]');setv(w,'f-cust','Ravi Kumar');setv(w,'f-prod','Laptop');setv(w,'f-phone','98320-91450');setv(w,'f-due',(()=>{const d=new Date();d.setDate(d.getDate()-1);return d.toISOString().slice(0,10)})());
+  click(w,'[data-act=newJob]');setv(w,'f-cust','Ravi Kumar');setv(w,'f-prodsel','Laptop');setv(w,'f-phone','98320-91450');setv(w,'f-due',(()=>{const d=new Date();d.setDate(d.getDate()-1);return d.toISOString().slice(0,10)})());
   click(w,'[data-act=saveJob]');await sleep(80);
   ok(E.sheets.ServiceJobs.d[1]&&E.sheets.ServiceJobs.d[1][0]==='PW-0001'&&E.sheets.ServiceJobs.d[1][3]==='Ravi Kumar','job really written to (mock) sheet with server id');
   ok(w.document.querySelectorAll('#jobList .c-Overdue').length===1,'overdue computed client-side');
@@ -138,8 +138,30 @@ async function live(){
   // deliver
   click(w,'[data-act=job]');
   w.document.querySelector('.item[data-id=PW-0001]')&&click(w,'.item[data-id=PW-0001]');
-  click(w,'[data-act=deliver]');click(w,'[data-act=saveDeliver]');await sleep(80);
+  click(w,'[data-act=deliver]');setv(w,'d-pay-mode','Online');w.document.getElementById('d-sheet').checked=true;click(w,'[data-act=saveDeliver]');await sleep(80);
   ok(E.sheets.ServiceJobs.d[1][14]==='Delivered'&&E.sheets.ServiceJobs.d[1][15].length===8,'delivered w/ server date');
+  ok(E.sheets.ServiceJobs.d[1][28]=='179.82','18% GST stored for online payment: '+E.sheets.ServiceJobs.d[1][28]);
+  // new form: product lists, mobile IMEI/serial, N/A, part check, job sheet rule
+  const $=id=>w.document.getElementById(id);const opts=id=>Array.from($(id).options).map(o=>o.value).filter(Boolean);
+  click(w,'[data-act=close]');click(w,'[data-act=newJob]');
+  ok(opts('f-prodsel').join()==='Laptop,Desktop,All in One,Mobile,PS5,PS5 Controller,Other','product dropdown');
+  setv(w,'f-prodsel','Desktop');ok(opts('f-brandsel')[0]==='Assembled'&&opts('f-brandsel').includes('Other')&&$('f-idbox').hidden&&$('f-serial').getAttribute('maxlength')==='25','desktop: Assembled, serial up to 25');
+  setv(w,'f-prodsel','Mobile');ok(!$('f-idbox').hidden&&$('f-serial').getAttribute('maxlength')==='15','mobile: IMEI/serial choice, IMEI max 15');
+  setv(w,'f-cust','Asha');setv(w,'f-phone','9800044444');setv(w,'f-brandsel','Samsung');setv(w,'f-model','Galaxy New');setv(w,'f-war','In Warranty');
+  setv(w,'f-serial','12345');click(w,'[data-act=saveJob]');await sleep(60);ok(/exactly 15/.test($('toast').textContent),'short IMEI blocked');
+  setv(w,'f-idtype','Serial');ok($('f-serial').getAttribute('maxlength')==='25','mobile serial up to 25');
+  $('f-na').checked=true;$('f-na').dispatchEvent(new w.Event('change',{bubbles:true}));ok($('f-serial').value==='N/A'&&$('f-serial').disabled,'N/A tick');
+  click(w,'[data-act=saveJob]');await sleep(80);
+  let row=E.sheets.ServiceJobs.d[2];ok(row[7]==='Samsung'&&row[8]==='N/A'&&row[22]==='Galaxy New'&&row[24]==='In Warranty','new fields written: '+JSON.stringify(row));
+  click(w,'[data-act=parts]');const pr=w.document.querySelector('#pcList .pcrow');pr.querySelector('.pc-state').value='Faulty';pr.querySelector('.pc-note').value='cracked';
+  click(w,'[data-act=saveParts]');await sleep(80);ok(E.sheets.ServiceJobs.d[2][25]==='Display | Faulty | cracked'&&/Part check/.test($('mc').textContent),'part check saved: '+E.sheets.ServiceJobs.d[2][25]);
+  click(w,'[data-act=editJob]');ok($('e-prodsel').value==='Mobile'&&$('e-brandsel').value==='Samsung'&&$('e-model').value==='Galaxy New'&&$('e-serial').value==='N/A','edit form keeps values');
+  click(w,'[data-act=close]');click(w,'.item[data-id=PW-0002]');click(w,'[data-act=deliver]');setv(w,'d-final','1000');setv(w,'d-pay-mode','Online');
+  ok(/1,180/.test($('gsthint').textContent),'GST total shown: '+$('gsthint').textContent);
+  click(w,'[data-act=saveDeliver]');await sleep(60);ok(/No Job Sheet/.test($('toast').textContent)&&E.sheets.ServiceJobs.d[2][14]==='Pending','cannot deliver without job sheet');
+  let doc='';const ow2=w.open;w.open=()=>({document:{open(){},write(h){doc=h},close(){}},focus(){},print(){}});
+  click(w,'[data-act=close]');click(w,'.item[data-id=PW-0002]');click(w,'[data-act=pChallan]');ok(/No Job Sheet, No Return/.test(doc)&&/Galaxy New/.test(doc),'job sheet prints the rule');w.open=ow2;
+  click(w,'[data-act=close]');
   // owner settings
   ok(w.document.getElementById('setBtn').hidden,'staff does not see the settings button');
   click(w,'#logoutBtn');setv(w,'codeInput','ownercode1');click(w,'#loginBtn');await sleep(80);
@@ -158,7 +180,7 @@ async function live(){
   click(w,'[data-act=testReport]');await sleep(80);
   ok(sent.length===1&&sent[0].to==='boss@example.com'&&/Last report sent: [\d\/]/.test(w.document.getElementById('mc').textContent),'test report sent and last-sent time shown');
   click(w,'[data-act=close]');
-  const gd=JSON.parse(E.ctx.doGet().s);ok(/^v6/.test(gd.version||''),'doGet reports the backend version');
+  const gd=JSON.parse(E.ctx.doGet().s);ok(/^v7/.test(gd.version||''),'doGet reports the backend version');
   // logout then tech login
   click(w,'#logoutBtn');ok(!w.document.getElementById('login').hidden&&w.localStorage.getItem('pw_code')===null,'logout clears code');
   setv(w,'codeInput','techcode11');click(w,'#loginBtn');await sleep(80);

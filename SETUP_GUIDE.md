@@ -52,3 +52,13 @@ Tested with a simulated Sheet and simulated browser (85 automated checks), **not
 3. Deploy > Manage deployments > pencil icon > New version > Deploy.
 4. In the app, log in with the owner code and tap the settings (sliders) button in the top bar. Set the backup time, turn on the daily report, enter up to 3 email addresses, and press Save settings. Use "Send test report now" to check it.
 Times are whole hours, India time; Google runs the job somewhere inside that hour.
+
+## Upgrading to v7 (product lists, warranty, GST, part check, job sheet rule)
+Do this **before** the new `index.html` goes live, otherwise the new fields are not saved.
+1. Run `backupNow` in Apps Script.
+2. Paste the new `backend/Code.gs` and Save.
+3. Run `setupSheets` once. It adds the new columns at the end of ServiceJobs and Challans. Existing data is not touched.
+4. Deploy > Manage deployments > pencil icon > New version > Deploy.
+5. Merge the change on GitHub so the new app is published.
+
+Product, brand and part lists are at the top of `index.html` (`PRODUCTS`, `BRANDS`, `PART_LISTS`). The GST rate is `GST_RATE` in both files.

@@ -18,7 +18,7 @@
  */
 
 var TZ = 'Asia/Kolkata';
-var BACKEND_VERSION = 'v6 connected-sheet 2026-12-17';   // open your /exec link in a browser: it should show this
+var BACKEND_VERSION = 'v7 product-fields 2026-12-24';   // open your /exec link in a browser: it should show this
 var MAX_BODY = 20000;                 // characters; rejects oversized requests
 
 // ----------------------------------------------------------------------------
@@ -27,18 +27,23 @@ var MAX_BODY = 20000;                 // characters; rejects oversized requests
 // The stores. Names must match PICKUP_POINTS in index.html exactly (spelling and capitals).
 var STORES = ['Hill Cart Road', 'City Centre'];
 
+var GST_RATE = 0.18;                  // added to online payments only. Must match GST_RATE in index.html.
+
 var CFG = {
   jobs: {
     sheet: 'ServiceJobs', idCol: 'JobID', prefix: 'PW-', start: 1,
     headers: ['JobID', 'Date', 'DueDate', 'Customer', 'Phone', 'Address', 'Product',
       'Brand', 'Serial', 'Problem', 'Technician', 'Estimate', 'FinalAmount', 'Payment',
-      'Status', 'DeliveryDate', 'ChallanNo', 'Remarks', 'CreatedByRole', 'CreatedAt', 'UpdatedAt', 'Store'],
+      'Status', 'DeliveryDate', 'ChallanNo', 'Remarks', 'CreatedByRole', 'CreatedAt', 'UpdatedAt', 'Store',
+      'Model', 'IDType', 'Warranty', 'PartCheck', 'JobSheet', 'PaymentMode', 'GST'],
     add: ['Date', 'DueDate', 'Customer', 'Phone', 'Address', 'Product', 'Brand', 'Serial',
-      'Problem', 'Technician', 'Estimate', 'Remarks', 'Store'],
+      'Problem', 'Technician', 'Estimate', 'Remarks', 'Store', 'Model', 'IDType', 'Warranty'],
     update: ['DueDate', 'Customer', 'Phone', 'Address', 'Product', 'Brand', 'Serial', 'Problem',
-      'Technician', 'Estimate', 'FinalAmount', 'Payment', 'Status', 'DeliveryDate', 'Remarks', 'Store'],
+      'Technician', 'Estimate', 'FinalAmount', 'Payment', 'Status', 'DeliveryDate', 'Remarks', 'Store',
+      'Model', 'IDType', 'Warranty', 'PartCheck', 'JobSheet', 'PaymentMode'],
     required: ['Customer', 'Phone', 'Product'],
-    enums: { Status: ['Pending', 'In Progress', 'Delivered'], Payment: ['Due', 'Advance', 'Paid'], Store: STORES },
+    enums: { Status: ['Pending', 'In Progress', 'Delivered'], Payment: ['Due', 'Advance', 'Paid'], Store: STORES,
+      IDType: ['IMEI', 'Serial'], Warranty: ['In Warranty', 'Out of Warranty'], JobSheet: ['Yes'], PaymentMode: ['Offline', 'Online'] },
     fixed: { FinalAmount: '', Payment: 'Due', Status: 'Pending', DeliveryDate: '' },
     defaults: function () { return { Date: today_(), Store: STORES[0] }; },
     afterId: function (rec) { rec.ChallanNo = rec.JobID; }
@@ -47,17 +52,18 @@ var CFG = {
     sheet: 'Challans', idCol: 'ChallanID', prefix: 'PW-C-', start: 1,
     headers: ['ChallanID', 'Date', 'Customer', 'Phone', 'Address', 'Product', 'Brand', 'Serial',
       'CallType', 'Problem', 'ServiceType', 'JobNo', 'Estimate', 'Advance', 'CreatedByRole',
-      'CreatedAt', 'UpdatedAt', 'Store'],
+      'CreatedAt', 'UpdatedAt', 'Store', 'Model', 'IDType'],
     add: ['Date', 'Customer', 'Phone', 'Address', 'Product', 'Brand', 'Serial', 'CallType',
-      'Problem', 'ServiceType', 'JobNo', 'Estimate', 'Advance', 'Store'],
+      'Problem', 'ServiceType', 'JobNo', 'Estimate', 'Advance', 'Store', 'Model', 'IDType'],
     update: ['Customer', 'Phone', 'Address', 'Product', 'Brand', 'Serial', 'CallType', 'Problem',
-      'ServiceType', 'JobNo', 'Estimate', 'Advance', 'Store'],
+      'ServiceType', 'JobNo', 'Estimate', 'Advance', 'Store', 'Model', 'IDType'],
     required: ['Customer', 'Phone', 'Product'],
     enums: {
       CallType: ['Regular Sales', 'Free Replacement', 'After Rectification', 'Warranty Replace',
         'Given as Standby', 'Stock Transfer'],
       ServiceType: ['Repair', 'Replace', 'Demo', 'Installation', 'AMC'],
-      Store: STORES
+      Store: STORES,
+      IDType: ['IMEI', 'Serial']
     },
     fixed: {},
     defaults: function () { return { Date: today_(), Store: STORES[0] }; }
@@ -92,8 +98,8 @@ var LONG_FIELDS = { Problem: 1, Remarks: 1, Address: 1, WorkDone: 1 };   // 300 
 // What each access level may do.
 //   owner : everything, including delete
 //   staff : read, add, edit (no delete)
-//   tech  : read, and change only Status + Remarks of a service job (cannot mark Delivered)
-var TECH_JOB_FIELDS = ['Status', 'Remarks'];
+//   tech  : read, and change only Status, Remarks and the part check of a service job (cannot mark Delivered)
+var TECH_JOB_FIELDS = ['Status', 'Remarks', 'PartCheck'];
 
 // ----------------------------------------------------------------------------
 // ONE-TIME SETUP FUNCTIONS (run these from the Apps Script editor)
@@ -320,14 +326,14 @@ function buildReport_() {
       name: name,
       received: J.filter(function (j) { return j.Date === today; }).length,
       delivered: delivered.length,
-      billed: delivered.reduce(function (a, j) { return a + (Number(j.FinalAmount) || 0); }, 0),
+      billed: delivered.reduce(function (a, j) { return a + (Number(j.FinalAmount) || 0) + (Number(j.GST) || 0); }, 0),
       open: open.length, overdue: over.length,
       payPending: J.filter(function (j) { return j.Status === 'Delivered' && j.Payment !== 'Paid'; }).length,
       challans: chal.filter(function (c) { return g(c) === name && c.Date === today; }).length,
       atVendor: ven.filter(function (v) { return g(v) === name && v.Status === 'At Vendor'; }).length
     };
   });
-  var rows = [['Jobs received today', 'received'], ['Jobs delivered today', 'delivered'], ['Billed on jobs delivered today (Rs.)', 'billed'],
+  var rows = [['Jobs received today', 'received'], ['Jobs delivered today', 'delivered'], ['Billed on jobs delivered today, incl. GST (Rs.)', 'billed'],
     ['Challans issued today', 'challans'], ['Open jobs (not delivered)', 'open'], ['Overdue jobs', 'overdue'],
     ['Delivered, payment pending', 'payPending'], ['Items at vendors', 'atVendor']];
   var late = jobs.filter(function (j) { var d = parseDMY_(j.DueDate); return j.Status !== 'Delivered' && d && d < t0; })
@@ -465,7 +471,7 @@ function add_(role, type, data) {
   data = data || {};
   var rec = {};
   cfg.add.forEach(function (k) {
-    if (data[k] !== undefined) rec[k] = cleanField_(cfg, k, data[k]);
+    if (data[k] !== undefined) rec[k] = cleanField_(cfg, k, data[k], data.IDType);
   });
   cfg.required.forEach(function (k) {
     if (!rec[k]) throw user_(k + ' is required');
@@ -505,7 +511,7 @@ function update_(role, type, id, data) {
     if (allowed.indexOf(k) < 0) throw user_('You cannot change ' + k);
   });
   var clean = {};
-  keys.forEach(function (k) { clean[k] = cleanField_(cfg, k, data[k]); });
+  keys.forEach(function (k) { clean[k] = cleanField_(cfg, k, data[k], data.IDType); });
   cfg.required.forEach(function (k) {
     if (k in clean && !clean[k]) throw user_(k + ' cannot be empty');
   });
@@ -519,6 +525,11 @@ function update_(role, type, id, data) {
   var sh = sheetFor_(cfg);
   var rowIdx = findRow_(sh, cfg, id);
   if (!rowIdx) throw user_('Record not found (someone may have deleted it)');
+  // GST is always worked out here, never taken from the phone.
+  if (type === 'jobs' && ('FinalAmount' in clean || 'PaymentMode' in clean)) {
+    var cur = function (k) { return k in clean ? clean[k] : sh.getRange(rowIdx, cfg.headers.indexOf(k) + 1).getDisplayValues()[0][0]; };
+    clean.GST = gstFor_(cur('FinalAmount'), cur('PaymentMode'));
+  }
   clean.UpdatedAt = nowIso_();
   Object.keys(clean).forEach(function (k) {
     var cell = sh.getRange(rowIdx, cfg.headers.indexOf(k) + 1);
@@ -597,12 +608,17 @@ function findRow_(sh, cfg, id) {
   return 0;
 }
 
-function cleanField_(cfg, key, val) {
+function gstFor_(amount, mode) {
+  var n = Number(amount) || 0;
+  return mode === 'Online' && n ? Math.round(n * GST_RATE * 100) / 100 : '';
+}
+
+function cleanField_(cfg, key, val, idType) {
   var type = FIELD_TYPE[key];
   if (type === 'date') return normDate_(val);
-  var s = clean_(val, LONG_FIELDS[key] ? 300 : 120);
+  var s = clean_(val, key === 'PartCheck' ? 2000 : (LONG_FIELDS[key] ? 300 : 120));
   if (type === 'phone') return normPhone_(key, s);
-  if (type === 'serial') return normSerial_(key, s);
+  if (type === 'serial') return normSerial_(key, s, idType);
   if (type === 'num') {
     if (s === '') return '';
     var n = Number(s.replace(/,/g, ''));
@@ -627,13 +643,18 @@ function normPhone_(key, s) {
   throw user_(key + ' must be a 10-digit mobile number (or a landline with STD code)');
 }
 
-// Serial / IMEI: letters, digits and - / . _ only; 4-30 characters; upper case.
-// A 15-digit number is treated as an IMEI and its check digit is verified.
-function normSerial_(key, s) {
+// Serial / IMEI. "N/A" is allowed. An IMEI is exactly 15 digits with a valid check digit.
+// Other serials: letters, digits and - / . _ only; 4-25 characters; upper case.
+function normSerial_(key, s, idType) {
   if (!s) return '';
   var v = s.replace(/\s+/g, '').toUpperCase();
-  if (!/^[A-Z0-9][A-Z0-9\-\/._]{3,29}$/.test(v)) throw user_(key + ' must be 4 to 30 letters or digits (no symbols)');
-  if (/^\d{15}$/.test(v) && !luhn_(v)) throw user_('IMEI looks wrong. Please check the 15 digits');
+  if (v === 'NA' || v === 'N/A') return 'N/A';
+  if (idType === 'IMEI') {
+    if (!/^\d{15}$/.test(v)) throw user_('IMEI must be exactly 15 digits');
+  } else if (!/^[A-Z0-9][A-Z0-9\-\/._]{3,24}$/.test(v)) {
+    throw user_(key + ' must be 4 to 25 letters or digits, or N/A');
+  }
+  if (idType !== 'Serial' && /^\d{15}$/.test(v) && !luhn_(v)) throw user_('IMEI looks wrong. Please check the 15 digits');
   return v;
 }
 
