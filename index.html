@@ -394,7 +394,7 @@ var COMPANY = {
   ],
   // Read from your old challan (printed 2017). Replace with your current GSTIN line
   // if that is what your invoices carry, e.g. 'GSTIN: 19XXXXXXXXXXXXX'.
-  taxLine: 'VAT No: 19894298033  |  CST No: 19894298227',
+  taxLine: 'GSTIN : 19AADCP0931H1ZJ  |  State : 19 West Bengal',
   customerPhone: '93331-17200'
 };
 var PICKUP_POINTS = [            // shown in the "Ready for pickup" message. Edit names / addresses if needed.
@@ -405,7 +405,7 @@ var KNOWN_TECHS = ['Rohan'];       // starting suggestions. Add your technicians
 var KNOWN_VENDORS = [];            // same for vendors
 
 /* ---- product lists. Add names here; anything else can be typed through "Other". ---- */
-var APP_VERSION = 'v9 2026-12-24';
+var APP_VERSION = 'v9.1 2026-12-24';
 var STUCK_DAYS = 7, REMIND_EVERY = 7, SCRAP_DAYS = 25;
 var GST_RATE = 0.18;               // added to online payments only. Must match GST_RATE in Code.gs.
 var DESKTOP = 'Desktop / All in One';
@@ -1436,119 +1436,127 @@ function challanQrText(c) {
   var p = PICKUP_POINTS.filter(function (x) { return x.name === c.Store; })[0] || PICKUP_POINTS[0];
   return 'Placewell Retail\nJob: ' + c.no + '\nStore: ' + p.name + '\nTel: ' + p.tel + '\n' + (COMPANY.lines[COMPANY.lines.length - 1] || '').replace(/\s*\|\s*/g, ' ');
 }
-/* ---- shared print layout: every document uses the same boxed, professional A4 design ---- */
-var GCSS = '.g{border:1.5px solid #131311;font-size:13px;color:#111;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
-  '.g .gt{background:#131311;color:#fff;text-align:center;font-weight:800;font-size:17px;letter-spacing:6px;padding:9px}' +
-  '.g .gt{position:relative}.g .gt .tg{position:absolute;right:14px;top:50%;transform:translateY(-50%);border:1.3px solid currentColor;padding:3px 9px;font-size:9px;font-weight:700;letter-spacing:1.5px}' +
-  '.g .gt.v-grey{background:#5a5a5a;color:#fff}.g .gt.v-outline{background:#fff;color:#131311;border-bottom:4px double #131311}.g .gt.v-stripe{background:repeating-linear-gradient(135deg,#131311 0,#131311 9px,#3a3a36 9px,#3a3a36 18px);color:#fff}.g .gt.v-dash{background:#2b2b2b;color:#fff;border-bottom:3px dashed #fff}.g .gt.v-light{background:#e2e2e2;color:#131311}' +
-  '.g .gc{display:flex;align-items:center;gap:16px;padding:10px 18px;border-bottom:3px solid #131311}.g .gc img{width:80px;height:80px;flex:none}' +
-  '.g .gc .cn{flex:1;text-align:left;line-height:1.55}.g .gc .cn b{font-size:27px;letter-spacing:1px;display:block;color:#131311}.g .gc .cn b span{color:#131311}.g .gc .cn .lg{font-size:10.5px;letter-spacing:2px;text-transform:uppercase;color:#666;margin:1px 0 4px}.g .gc .cn div{font-size:11.5px;color:#333}' +
-  '.g .gr{display:flex;border-bottom:1px solid #999}.g .gr>div{flex:1;padding:8px 18px;min-width:0}.g .gr>div+div{border-left:1px solid #999}' +
-  '.g h4{margin:0 0 5px;padding-bottom:4px;border-bottom:1px solid #ddd;font-size:10.5px;letter-spacing:2px;text-transform:uppercase;color:#666}' +
-  '.g .kv{display:flex;line-height:1.65}.g .kv b{width:40%;flex:none;font-weight:600;color:#555}.g .kv span{flex:1;word-break:break-word;font-weight:700;color:#111;min-height:1.8em}.g .kv span:before{content:": ";font-weight:400;color:#888}' +
-  '.g .tx{font-size:14px;line-height:1.6;min-height:26px}' +
-  '.g table{border-collapse:collapse;width:100%}.g th,.g td{border:1px solid #999;padding:6px 11px;text-align:left;font-size:13px}.g th:first-child,.g td:first-child{border-left:0}.g th:last-child,.g td:last-child{border-right:0}' +
-  '.g th{background:#f0f0f0;text-align:center;font-size:10.5px;letter-spacing:1.5px;text-transform:uppercase;color:#333}.g thead{display:table-header-group}.g tr{page-break-inside:avoid}' +
-  '.g .gi td{height:38px;vertical-align:top;border-bottom:0;font-weight:600}.g .bl td{height:30px}.g .gi tr.tot td,.g .gd td{height:40px;background:#f6f6f6;font-weight:800;font-size:13px;vertical-align:middle;border-top:2px solid #131311;border-bottom:1px solid #999}.g .gi tr.tot td+td,.g .gd td+td{background:#fff}' +
-  '.g .rmk{padding:8px 18px;border-bottom:1px solid #999}.g .rm{min-height:48px;padding:2px 0;font-size:14px;line-height:24px;background:repeating-linear-gradient(to bottom,transparent 0,transparent 23px,#cfcfcf 23px,#cfcfcf 24px)}' +
-  '.g .acc{margin-top:9px;font-size:12px;color:#333;line-height:1.9}.g .acc i{display:inline-block;width:11px;height:11px;border:1.3px solid #333;margin:0 5px -1px 12px}.g .acc i:first-of-type{margin-left:6px}' +
-  '.g .qr{margin-top:8px;display:flex;justify-content:flex-end;align-items:center;gap:10px;font-size:10px;color:#555;text-align:right;line-height:1.4}.g .qr svg{width:78px;height:78px;flex:none}.g .bc{margin-top:10px;text-align:left}.g .bc svg{display:inline-block;max-width:100%;height:34px}.g .bc div{font-size:10px;letter-spacing:3px;color:#444;margin-top:2px}' +
-  '.g .gb{display:flex}.g .gb>div{flex:1;padding:8px 18px;min-height:108px;position:relative;min-width:0}.g .gb>div+div{border-left:1px solid #999}.g .gb.s>div{min-height:84px}.g .gb p{margin:3px 0;font-size:11.5px;line-height:1.6;color:#333}.g .gb p.em b{color:#111}' +
-  '.g .gb .sig{position:absolute;left:18px;right:18px;bottom:10px;text-align:center;font-size:10.5px;letter-spacing:.5px;color:#444;border-top:1px solid #333;padding-top:4px}' +
-  '.g .fl{padding:9px 18px;border-bottom:1px solid #999;background:#f6f6f6;font-size:13px}.g .sm th,.g .sm td{padding:5px 8px;font-size:11.5px}.g .sm td{height:auto}' +
-  '.g .ftr{padding:5px;text-align:center;font-size:9.5px;color:#777;border-top:1px solid #999}';
+/* ---- shared print layout: classic boxed delivery-challan style (thin black lines, plain text), used by every document ---- */
+var GCSS = '.g{border:1px solid #000;font-size:12.5px;color:#000;line-height:1.45;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+  '.g .gt{position:relative;text-align:center;font-weight:700;font-size:17px;padding:14px 12px;min-height:44px;border-bottom:1px solid #000}' +
+  '.g .gt .cp{position:absolute;right:10px;top:50%;transform:translateY(-50%);width:236px;display:grid;grid-template-columns:1fr 1fr;gap:1px 4px;text-align:left;font-size:8px;font-weight:400;line-height:1.5}.g .gt .cp span{white-space:nowrap}.g .gt .cp i,.g .acc i{display:inline-block;width:8px;height:8px;border:1px solid #000;margin-right:3px}' +
+  '.g .gt.v-grey{background:#e4e4e4}.g .gt.v-outline{border-bottom:4px double #000}.g .gt.v-stripe{background:repeating-linear-gradient(135deg,#efefef 0,#efefef 8px,#fff 8px,#fff 16px)}.g .gt.v-dash{border-bottom:2px dashed #000}.g .gt.v-light{background:#f2f2f2}' +
+  '.g .gc{display:flex;border-bottom:1px solid #000}.g .gl{flex:1.65;display:flex;gap:12px;padding:9px 12px;align-items:flex-start;min-width:0}.g .gl img{width:68px;height:68px;flex:none}.g .gl b{font-size:15px;letter-spacing:.3px;display:block;margin-bottom:2px}.g .gl div{font-size:11.5px}' +
+  '.g .gm{flex:1;border-left:1px solid #000;padding:8px 12px;min-width:0}' +
+  '.g .gr{display:flex;border-bottom:1px solid #000}.g .gr>div{flex:1;padding:8px 12px;min-width:0}.g .gr>div+div{border-left:1px solid #000}' +
+  '.g h4{margin:0 0 4px;font-size:12.5px;font-weight:700}' +
+  '.g .kv{display:flex;line-height:1.6}.g .kv b{width:38%;flex:none;font-weight:400}.g .kv span{flex:1;word-break:break-word;font-weight:600;min-height:1.6em}.g .kv span:before{content:": ";font-weight:400}' +
+  '.g .tx{font-size:13px;line-height:1.55;min-height:24px;font-weight:600}' +
+  '.g table{border-collapse:collapse;width:100%}.g th,.g td{border:1px solid #000;padding:5px 8px;text-align:left;font-size:12.5px}.g th:first-child,.g td:first-child{border-left:0}.g th:last-child,.g td:last-child{border-right:0}' +
+  '.g th{text-align:center;font-weight:700;background:#f3f3f3}.g thead{display:table-header-group}.g tr{page-break-inside:avoid}' +
+  '.g .gi td{border-top:0;border-bottom:0;vertical-align:top;font-weight:600}.g .gi tr.fill td{padding:0}.g .bl td{height:28px;border-bottom:1px solid #000}' +
+  '.g .gd{border-top:1px solid #000}.g .gd td{border-top:1px solid #000;border-bottom:1px solid #000;height:34px;vertical-align:middle;font-weight:700}' +
+  '.g .aw{padding:7px 12px;border-bottom:1px solid #000;font-size:12.5px}.g .aw b{font-weight:700}' +
+  '.g .rmk{padding:8px 12px;border-bottom:1px solid #000}.g .rm{min-height:40px;padding:1px 0;font-size:13px;line-height:22px;font-weight:600;background:repeating-linear-gradient(to bottom,transparent 0,transparent 21px,#bbb 21px,#bbb 22px)}' +
+  '.g .acc{margin-top:7px;font-size:12px;line-height:1.8}.g .acc i{width:10px;height:10px;margin:0 4px -1px 12px}.g .acc i:first-of-type{margin-left:6px}' +
+  '.g .qr{margin-top:6px;display:flex;justify-content:flex-end;align-items:center;gap:8px;font-size:9.5px;text-align:right;line-height:1.35}.g .qr svg{width:72px;height:72px;flex:none}.g .bc{margin-top:8px}.g .bc svg{display:block;max-width:100%;height:30px}.g .bc div{font-size:9.5px;letter-spacing:3px;margin-top:2px}' +
+  '.g .gb{display:flex;border-bottom:1px solid #000}.g .gb>div{flex:1;padding:8px 12px;min-height:112px;position:relative;min-width:0}.g .gb>div+div{border-left:1px solid #000}.g .gb.s>div{min-height:80px}.g .gb p{margin:2px 0;font-size:11px;line-height:1.5}.g .gb p.em b{font-weight:700}' +
+  '.g .gb .sig{position:absolute;left:12px;right:12px;bottom:8px;text-align:center;font-size:10.5px;border-top:1px solid #000;padding-top:3px}' +
+  '.g .fl{padding:7px 12px;border-bottom:1px solid #000;font-size:12.5px}.g .sm th,.g .sm td{padding:4px 7px;font-size:11.5px}' +
+  '.g .ftr{padding:4px 12px;font-size:9.5px;text-decoration:underline}';
 function H(x) { return { h: x }; }
 function gv(x) { return x && x.h !== undefined ? x.h : esc(x == null ? '' : x); }
-function gk(title, pairs, extra) { return '<div><h4>' + esc(title) + '</h4>' + pairs.map(function (p) { return '<div class="kv"><b>' + esc(p[0]) + '</b><span>' + gv(p[1]) + '</span></div>'; }).join('') + (extra || '') + '</div>'; }
-function gr0(a, b) { return '<div class="gr"><div style="flex:.85">' + a + '</div><div style="flex:1.15">' + b + '</div></div>'; }
+function gk(title, pairs, extra) { return '<div>' + (title ? '<h4>' + esc(title) + ' :</h4>' : '') + pairs.map(function (p) { return '<div class="kv"><b>' + esc(p[0]) + '</b><span>' + gv(p[1]) + '</span></div>'; }).join('') + (extra || '') + '</div>'; }
 function gr() { return '<div class="gr">' + Array.prototype.slice.call(arguments).join('') + '</div>'; }
-function gbox(title, inner) { return '<div class="rmk"><h4>' + esc(title) + '</h4>' + inner + '</div>'; }
-function glines(text, n) { return '<div class="rm" style="min-height:' + (n || 2) * 24 + 'px">' + esc(text || '') + '</div>'; }
-function gtx(text) { return '<div><h4>Problem reported</h4><div class="tx">' + esc(text || '') + '</div></div>'; }
-function gtab(heads, rows, widths, cls) {
+function gr0(a, b) { return '<div class="gr"><div style="flex:.9">' + a + '</div><div style="flex:1.1">' + b + '</div></div>'; }
+function gbox(title, inner) { return '<div class="rmk"><h4>' + esc(title) + ' :</h4>' + inner + '</div>'; }
+function glines(text, n) { return '<div class="rm" style="min-height:' + (n || 2) * 22 + 'px">' + esc(text || '') + '</div>'; }
+function gtx(text, title) { return '<div><h4>' + esc(title || 'Problem reported') + ' :</h4><div class="tx">' + esc(text || '') + '</div></div>'; }
+function gtab(heads, rows, widths, cls, fill) {
   return '<table class="' + (cls || '') + '"><thead><tr>' + heads.map(function (h, i) { return '<th' + (widths && widths[i] ? ' style="width:' + widths[i] + '"' : '') + '>' + esc(h) + '</th>'; }).join('') + '</tr></thead><tbody>' +
-    rows.map(function (r) { return '<tr>' + r.map(function (c) { return '<td>' + gv(c) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>';
+    rows.map(function (r) { return '<tr>' + r.map(function (c) { return '<td>' + gv(c) + '</td>'; }).join('') + '</tr>'; }).join('') +
+    (fill ? '<tr class="fill">' + heads.map(function () { return '<td style="height:' + fill + 'px"></td>'; }).join('') + '</tr>' : '') + '</tbody></table>';
 }
-function gdiag() { return '<table class="gd"><tr><td style="text-align:right">Diagnosis charge (ONLY CASH PAYMENT) : Rs.</td><td style="width:36%"></td></tr></table>'; }
+function gdiag(qty) {
+  return '<table class="gd"><tr>' + (qty ? '<td style="width:24%">Total Qty : ' + esc(qty) + '</td>' : '') + '<td style="text-align:right">Diagnosis charge (ONLY CASH PAYMENT) : Rs.</td><td style="width:30%"></td></tr></table>';
+}
 function gbot(cols, small) {
   return '<div class="gb' + (small ? ' s' : '') + '">' + cols.map(function (c) {
     return '<div' + (c.flex ? ' style="flex:' + c.flex + '"' : '') + '><h4>' + esc(c.h) + '</h4>' + (c.p || []).map(function (t) { return '<p' + (t.em ? ' class="em"' : '') + '>' + (t.em ? t.em : esc(t)) + '</p>'; }).join('') + (c.sig ? '<div class="sig">' + esc(c.sig) + '</div>' : '') + '</div>';
   }).join('') + '</div>';
 }
 var GTERMS = ['1. No warranty on physically damaged or tampered goods.', '2. Please collect goods within 25 days of receipt; uncollected goods may be scrapped.', '3. Please do not hand over accessories with the goods; if given, Placewell will not be held responsible.', { em: '4. <b>No Job Sheet, No Return.</b> Please keep this job sheet safe and bring it to collect your item.' }];
+var PW_SIGN = 'For ' + COMPANY.legal.toUpperCase().replace(/\.$/, '');
 function gDoc(o) {
-  var L = storeLines(o.store).map(esc);
+  var L = storeLines(o.store).map(esc), cps = (o.copies || []).map(function (x) { return '<span><i></i>' + esc(x) + '</span>'; }).join('');
   return '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>' + esc(o.title + ' ' + o.no) + '</title><style>@page{size:A4;margin:0.5in}*{box-sizing:border-box}body{font-family:Arial,Helvetica,sans-serif;margin:0}' + GCSS + '</style></head><body>' +
-    '<div class="g"><div class="gt v-' + (o.variant || 'solid') + '">' + esc(String(o.title).toUpperCase()) + (o.tag ? '<span class="tg">' + esc(o.tag) + '</span>' : '') + '</div>' +
-    '<div class="gc"><div class="cn"><b>PLACE<span>WELL</span> RETAIL</b><div class="lg">' + esc(COMPANY.legal) + '</div><div>' + L.join('<br>') + '</div><div>' + esc(COMPANY.taxLine) + '</div></div><img src="' + PRINT_LOGO + '" alt=""></div>' +
-    o.body + '<div class="ftr">' + (o.foot || 'Thank you for choosing Placewell Retail') + ' &middot; This is a computer-generated document</div></div></body></html>';
+    '<div class="g"><div class="gt v-' + (o.variant || 'solid') + '">' + esc(o.title) + (cps ? '<div class="cp">' + cps + '</div>' : '') + '</div>' +
+    '<div class="gc"><div class="gl"><img src="' + PRINT_LOGO + '" alt=""><div><b>' + esc(COMPANY.legal.toUpperCase().replace(/\.$/, '')) + '</b><div>' + L.join('<br>') + '</div><div>' + esc(COMPANY.taxLine) + '</div></div></div>' +
+    '<div class="gm">' + gk('', o.meta || [], o.metaExtra) + '</div></div>' +
+    o.body + '<div class="ftr">Printed from Placewell Service Manager &middot; ' + esc(o.foot || 'Computer-generated document') + '</div></div></body></html>';
 }
 function challanDoc(c) {
   var j = c.JobNo ? byId(jobs, 'JobID', c.JobNo) : null;
   var item = [c.Product, brandModel(c)].filter(Boolean).join(' - ');
   var qr = qrSvg(challanQrText(c)), bc = code39(c.no);
-  printHTML(gDoc({ title: 'Service Challan', no: c.no, store: c.Store, variant: 'solid', tag: 'CUSTOMER COPY', body:
-    gr0(gk('Challan details', [['Challan No.', c.no], ['Date', c.Date], ['Due date', j ? j.DueDate : c.Due], ['Job No.', c.JobNo || c.no], ['Store', c.Store], ['Call type', c.CallType || 'Regular Sales'], ['Service type', c.ServiceType || 'Repair']], bc ? '<div class="bc">' + bc + '<div>' + esc(c.no) + '</div></div>' : ''),
-       gk('Customer details', [['Name', c.Customer], ['Mobile', c.Phone], ['Email', c.Email], ['Address', c.Address]], qr ? '<div class="qr"><div>Scan for store<br>contact details</div>' + qr + '</div>' : '')) +
-    gr(gtx(c.Problem)) +
-    gtab(['Sr.', 'Item description', 'Serial / IMEI', 'Qty', 'Warranty'], [['1', item, c.Serial || '', '1', c.Warranty || '']], ['7%', '', '25%', '8%', '20%'], 'gi') +
-    gdiag() +
-    gbox('Remarks / condition of goods', glines(c.Remarks || (j && j.Remarks) || '', 1) + '<div class="acc"><b>Accessories received:</b><i></i>Charger / adapter<i></i>Battery<i></i>Bag / case<i></i>SIM / memory card<i></i>Box<i></i>None</div>') +
-    gbot([{ h: 'Terms & Conditions', p: GTERMS, flex: 1.5 }, { h: 'Customer', p: ['I have handed over the above item(s) for service on the terms stated.'], sig: 'Customer signature with seal' }, { h: 'For Placewell', p: ['Goods received and checked by our service executive.'], sig: 'Authorised signatory' }]) }));
+  printHTML(gDoc({ title: 'Service Challan', no: c.no, store: c.Store, variant: 'solid', copies: ['Original for Customer', 'Duplicate for Workshop', 'Triplicate for Office', 'Extra Copy'], foot: 'Service challan',
+    meta: [['Challan No.', c.no], ['Date', c.Date], ['Due date', j ? j.DueDate : c.Due], ['Job No.', c.JobNo || c.no], ['Store', c.Store], ['Call type', c.CallType || 'Regular Sales'], ['Service type', c.ServiceType || 'Repair']],
+    metaExtra: bc ? '<div class="bc">' + bc + '<div>' + esc(c.no) + '</div></div>' : '', body:
+    gr0(gk('Customer Details', [['Name', c.Customer], ['Mobile', c.Phone], ['Email', c.Email], ['Address', c.Address]]), gtx(c.Problem, 'Problem Reported')) +
+    gtab(['Sl', 'Product Description', 'Serial / IMEI', 'Qty', 'Warranty'], [['1', item, c.Serial || '', '1', c.Warranty || '']], ['6%', '', '24%', '8%', '20%'], 'gi', 70) +
+    gdiag('1') + '<div class="aw"><b>Amount in words :</b></div>' +
+    gbox('Remarks', glines(c.Remarks || (j && j.Remarks) || '', 1) + '<div class="acc"><b>Accessories received :</b><i></i>Charger / adapter<i></i>Battery<i></i>Bag / case<i></i>SIM / memory card<i></i>Box<i></i>None</div>') +
+    '<div class="gb"><div style="flex:1.6"><h4>Terms and Conditions</h4>' + GTERMS.map(function (t) { return '<p' + (t.em ? ' class="em"' : '') + '>' + (t.em || esc(t)) + '</p>'; }).join('') + (qr ? '<div class="qr"><div>Scan for store<br>contact details</div>' + qr + '</div>' : '') + '</div>' +
+    '<div><h4>Customer</h4><p>I have handed over the above item(s) for service on the terms stated.</p><div class="sig">Customer signature with seal</div></div>' +
+    '<div style="text-align:center"><h4>' + esc(PW_SIGN) + '</h4><div class="sig">(Authorised Signatory)</div></div></div>' }));
 }
 function pJobCard(id) {
   var j = byId(jobs, 'JobID', id); if (!j) return;
   var parts = j.PartCheck ? gtab(['Part', 'Condition', 'Note'], parseParts(j.PartCheck).map(function (r) { return [r.n, r.s, r.t]; }), ['34%', '22%', ''], 'sm') : '';
-  printHTML(gDoc({ title: 'Job Card', no: j.JobID, store: j.Store, variant: 'grey', tag: 'WORKSHOP COPY', foot: 'Internal workshop copy', body:
-    gr(gk('Job details', [['Job No.', j.JobID], ['Received', j.Date], ['Due date', j.DueDate], ['Store', j.Store], ['Technician', j.Technician], ['Status', statusLabel(effStatus(j))]]),
-       gk('Customer details', [['Name', j.Customer], ['Mobile', j.Phone]])) +
-    gr(gk('Product details', [['Product', j.Product], ['Brand / model', brandModel(j)], ['Serial / IMEI', j.Serial], ['Warranty', j.Warranty]]),
-       '<div><h4>Problem reported</h4><div class="tx">' + esc(j.Problem || '') + '</div>' + (j.Remarks ? '<h4 style="margin-top:10px">Remarks</h4><div class="tx">' + esc(j.Remarks) + '</div>' : '') + '</div>') +
-    (parts ? '<div class="rmk" style="padding:0;border-bottom:1px solid #999"><div style="padding:11px 18px 6px"><h4 style="margin:0">Part check</h4></div>' + parts + '</div>' : '') +
+  printHTML(gDoc({ title: 'Job Card', no: j.JobID, store: j.Store, variant: 'grey', copies: ['Workshop Copy', 'Office Copy'], foot: 'Internal workshop copy',
+    meta: [['Job No.', j.JobID], ['Received', j.Date], ['Due date', j.DueDate], ['Store', j.Store], ['Technician', j.Technician], ['Status', statusLabel(effStatus(j))]], body:
+    gr(gk('Customer Details', [['Name', j.Customer], ['Mobile', j.Phone]]), gk('Product Details', [['Product', j.Product], ['Brand / model', brandModel(j)], ['Serial / IMEI', j.Serial], ['Warranty', j.Warranty]])) +
+    gr('<div><h4>Problem Reported :</h4><div class="tx">' + esc(j.Problem || '') + '</div></div>', '<div><h4>Remarks :</h4><div class="tx">' + esc(j.Remarks || '') + '</div></div>') +
+    (parts ? '<div class="rmk" style="padding:0"><div style="padding:7px 12px 4px"><h4 style="margin:0">Part Check :</h4></div>' + parts + '</div>' : '') +
     gdiag() +
-    '<div class="rmk" style="padding:0;border-bottom:1px solid #999"><div style="padding:11px 18px 6px"><h4 style="margin:0">Work done (technician to fill)</h4></div>' + gtab(['#', 'Action taken', 'Parts used', 'Time'], [['1', '', '', ''], ['2', '', '', ''], ['3', '', '', '']], ['6%', '', '28%', '14%'], 'gi bl') + '</div>' +
-    gr('<div><h4>Final amount (Rs.)</h4><div style="height:22px"></div></div>', '<div><h4>Rectified (Yes / No)</h4><div style="height:22px"></div></div>', '<div><h4>Call closed (Yes / No)</h4><div style="height:22px"></div></div>') +
+    '<div class="rmk" style="padding:0"><div style="padding:7px 12px 4px"><h4 style="margin:0">Work Done (technician to fill) :</h4></div>' + gtab(['#', 'Action taken', 'Parts used', 'Time'], [['1', '', '', ''], ['2', '', '', ''], ['3', '', '', '']], ['6%', '', '28%', '14%'], 'bl') + '</div>' +
+    gr('<div><h4>Final amount (Rs.) :</h4><div style="height:20px"></div></div>', '<div><h4>Rectified (Yes / No) :</h4><div style="height:20px"></div></div>', '<div><h4>Call closed (Yes / No) :</h4><div style="height:20px"></div></div>') +
     gbot([{ h: 'Technician', sig: 'Signature & date' }, { h: 'QC check', sig: 'Signature & date' }, { h: 'Approved by', sig: 'Signature & date' }], true) }));
 }
 function pDelivery(id) {
   var j = byId(jobs, 'JobID', id); if (!j) return;
-  printHTML(gDoc({ title: 'Delivery Receipt', no: j.JobID + '-DR', store: j.Store, variant: 'outline', tag: 'CUSTOMER RECEIPT', body:
-    gr(gk('Receipt details', [['Receipt No.', j.JobID + '-DR'], ['Job No.', j.JobID], ['Received', j.Date], ['Delivered', j.DeliveryDate || td()], ['Store', j.Store]]),
-       gk('Customer details', [['Name', j.Customer], ['Mobile', j.Phone], ['Email', j.Email], ['Address', fullAddr(j)]])) +
-    gr(gk('Product details', [['Product', j.Product], ['Brand / model', brandModel(j)], ['Serial / IMEI', j.Serial], ['Warranty', j.Warranty]]), gtx(j.Problem)) +
-    gbox('Work done', glines('', 2)) +
+  printHTML(gDoc({ title: 'Delivery Receipt', no: j.JobID + '-DR', store: j.Store, variant: 'outline', copies: ['Original for Customer', 'Duplicate for Office'],
+    meta: [['Receipt No.', j.JobID + '-DR'], ['Job No.', j.JobID], ['Received', j.Date], ['Delivered', j.DeliveryDate || td()], ['Store', j.Store]], body:
+    gr0(gk('Customer Details', [['Name', j.Customer], ['Mobile', j.Phone], ['Email', j.Email], ['Address', fullAddr(j)]]), gk('Product Details', [['Product', j.Product], ['Brand / model', brandModel(j)], ['Serial / IMEI', j.Serial], ['Warranty', j.Warranty]])) +
+    gr(gtx(j.Problem)) +
+    gbox('Work Done', glines('', 2)) +
     gr(gk('Payment', [['Payment status', j.Payment], ['Payment mode', j.PaymentMode], ['Sheet returned', j.JobSheet === 'Yes' ? 'Yes' : '']]),
        gk('Amount', [['Diagnosis (cash)', ''], ['Final amount', j.FinalAmount ? money(j.FinalAmount) : ''], ['GST (18%)', j.GST ? money(j.GST) : ''], ['Total', j.FinalAmount ? money(totalOf(j)) : '']])) +
     '<div class="fl"><b>No Job Sheet, No Return.</b> I confirm receipt of the above product in satisfactory condition after service by ' + esc(COMPANY.legal.replace(/\.$/, '')) + '.</div>' +
-    gbot([{ h: 'Handed over by', sig: 'Signature & date' }, { h: 'Customer', p: ['Received in good condition.'], sig: 'Customer signature & date' }, { h: 'Witness (if any)', sig: 'Signature' }]) }));
+    gbot([{ h: 'Handed over by', sig: 'Signature & date' }, { h: 'Customer', p: ['Received in good condition.'], sig: 'Customer signature & date' }, { h: PW_SIGN, sig: '(Authorised Signatory)' }]) }));
 }
 function pVDispatch(id) {
   var v = byId(vendors, 'VendorJobID', id); if (!v) return;
-  printHTML(gDoc({ title: 'Vendor Dispatch Slip', no: v.VendorJobID, store: v.Store, variant: 'stripe', tag: 'MATERIAL OUT', foot: 'Material sent for job work', body:
-    '<div class="fl"><b>FROM</b> ' + esc(COMPANY.legal) + ' &nbsp;&rarr;&nbsp; <b>TO</b> ' + esc(v.VendorName) + '</div>' +
-    gr(gk('Dispatch details', [['Vendor job', v.VendorJobID], ['Service job', v.JobNo], ['Dispatch date', v.SentDate], ['Expected back', v.ExpectedReturn], ['Receipt no.', v.ReceiptNo]]),
-       gk('Vendor', [['Name', v.VendorName], ['Phone', v.VendorContact]])) +
-    gr(gk('Material', [['Customer', v.Customer], ['Product', v.Product], ['Brand / model', v.Brand], ['Serial no.', v.Serial]]), gtx(v.Problem)) +
-    gtab(['#', 'Item', 'Qty', 'Condition', 'Remarks'], [['1', v.Product, '1', '', ''], ['2', '', '', '', ''], ['3', '', '', '', '']], ['6%', '34%', '8%', '22%', ''], 'gi bl') +
+  printHTML(gDoc({ title: 'Vendor Dispatch Slip', no: v.VendorJobID, store: v.Store, variant: 'stripe', copies: ['Original for Vendor', 'Duplicate for Office'], foot: 'Material sent for job work',
+    meta: [['Vendor job', v.VendorJobID], ['Service job', v.JobNo], ['Dispatch date', v.SentDate], ['Expected back', v.ExpectedReturn], ['Receipt no.', v.ReceiptNo]], body:
+    '<div class="fl"><b>FROM :</b> ' + esc(COMPANY.legal) + ' &nbsp;&rarr;&nbsp; <b>TO :</b> ' + esc(v.VendorName) + '</div>' +
+    gr(gk('Vendor Details', [['Name', v.VendorName], ['Phone', v.VendorContact]]), gk('Material Details', [['Customer', v.Customer], ['Product', v.Product], ['Brand / model', v.Brand], ['Serial no.', v.Serial]])) +
+    gr(gtx(v.Problem)) +
+    gtab(['#', 'Item', 'Qty', 'Condition', 'Remarks'], [['1', v.Product, '1', '', ''], ['2', '', '', '', ''], ['3', '', '', '', '']], ['6%', '34%', '8%', '22%', ''], 'bl') +
     '<div class="fl">Please return by <b>' + esc(v.ExpectedReturn || '-') + '</b> with your service report attached.</div>' +
-    gbot([{ h: 'Dispatched by', p: ['Placewell'], sig: 'Signature & date' }, { h: 'Received by', p: ['Vendor'], sig: 'Signature & seal' }, { h: 'Authorised by', sig: 'Signature' }]) }));
+    gbot([{ h: 'Dispatched by (Placewell)', sig: 'Signature & date' }, { h: 'Received by (Vendor)', sig: 'Signature & seal' }, { h: PW_SIGN, sig: '(Authorised Signatory)' }]) }));
 }
 function pVReceipt(id) {
   var v = byId(vendors, 'VendorJobID', id); if (!v) return;
-  printHTML(gDoc({ title: 'Vendor Return Receipt', no: v.VendorJobID + '-RN', store: v.Store, variant: 'dash', tag: 'MATERIAL IN', foot: 'Material received back from vendor', body:
-    gr(gk('Receipt details', [['Vendor job', v.VendorJobID], ['Receipt no.', v.ReceiptNo], ['Sent', v.SentDate], ['Returned', v.ActualReturn || td()], ['Status', v.Status]]),
-       gk('Vendor', [['Name', v.VendorName], ['Customer', v.Customer]])) +
-    gr(gk('Material', [['Product', v.Product], ['Brand / model', v.Brand], ['Serial no.', v.Serial]]), gk('Charges', [['Vendor charge', v.VendorCharge ? money(v.VendorCharge) : '']])) +
-    gbox('Work done by vendor', glines(v.WorkDone, 2)) +
-    gtab(['#', 'Item', 'Qty', 'Condition', 'QC OK?'], [['1', v.Product, '1', '', ''], ['2', '', '', '', '']], ['6%', '34%', '8%', '26%', ''], 'gi bl') +
-    gbot([{ h: 'Received by', p: ['Placewell'], sig: 'Signature & date' }, { h: 'QC check by', sig: 'Signature & date' }, { h: 'Vendor representative', sig: 'Signature' }]) }));
+  printHTML(gDoc({ title: 'Vendor Return Receipt', no: v.VendorJobID + '-RN', store: v.Store, variant: 'dash', copies: ['Original for Office', 'Duplicate for Vendor'], foot: 'Material received back from vendor',
+    meta: [['Vendor job', v.VendorJobID], ['Receipt no.', v.ReceiptNo], ['Sent', v.SentDate], ['Returned', v.ActualReturn || td()], ['Status', v.Status]], body:
+    gr(gk('Vendor Details', [['Name', v.VendorName], ['Customer', v.Customer], ['Vendor charge', v.VendorCharge ? money(v.VendorCharge) : '']]), gk('Material Details', [['Product', v.Product], ['Brand / model', v.Brand], ['Serial no.', v.Serial]])) +
+    gbox('Work Done by Vendor', glines(v.WorkDone, 2)) +
+    gtab(['#', 'Item', 'Qty', 'Condition', 'QC OK?'], [['1', v.Product, '1', '', ''], ['2', '', '', '', '']], ['6%', '34%', '8%', '26%', ''], 'bl') +
+    gbot([{ h: 'Received by (Placewell)', sig: 'Signature & date' }, { h: 'QC check by', sig: 'Signature & date' }, { h: 'Vendor representative', sig: 'Signature' }]) }));
 }
 function pReport() {
   var L = jobs.filter(inStore), st = storeFilter !== 'All' ? storeFilter : '';
   var c = { Pending: 0, Progress: 0, Delivered: 0, Overdue: 0 }; L.forEach(function (j) { c[effStatus(j)]++; });
   var rows = L.map(function (j) { return [H('<b>' + esc(j.JobID) + '</b>'), j.Date, j.Customer, j.Product, j.Technician, j.Estimate, H('<b>' + esc(statusLabel(effStatus(j))) + '</b>'), j.DueDate]; });
-  printHTML(gDoc({ title: 'Register Report', no: td(), store: st, variant: 'light', tag: 'OFFICE COPY', foot: 'Service register', body:
-    gr(gk('Report', [['Date', td()], ['Store', st || 'All stores'], ['Total jobs', String(L.length)]]), gk('Status', [['Pending', String(c.Pending)], ['In progress', String(c.Progress)], ['Overdue', String(c.Overdue)], ['Delivered', String(c.Delivered)]])) +
+  printHTML(gDoc({ title: 'Register Report', no: td(), store: st, variant: 'light', copies: ['Office Copy'], foot: 'Service register',
+    meta: [['Date', td()], ['Store', st || 'All stores'], ['Total jobs', String(L.length)]], body:
+    gr(gk('Status Summary', [['Pending', String(c.Pending)], ['In progress', String(c.Progress)]]), gk('', [['Overdue', String(c.Overdue)], ['Delivered', String(c.Delivered)]])) +
     gtab(['Job', 'Date', 'Customer', 'Product', 'Tech', 'Diag.', 'Status', 'Due'], rows, null, 'sm') }));
 }
 function pChallan(id) {
