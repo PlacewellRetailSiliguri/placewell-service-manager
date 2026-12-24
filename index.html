@@ -172,6 +172,13 @@ select.fi option{background:var(--s2)}
 .chk input{width:20px;height:20px;accent-color:var(--amber);flex-shrink:0}
 .hint{font-size:13px;color:var(--ink2);margin:-6px 0 14px;min-height:18px}
 .ab2{border:1px solid var(--bd);border-radius:14px;padding:12px 12px 2px;margin:4px 0 14px}.abh{font-family:var(--fh);font-weight:700;font-size:13px;color:var(--amber);margin-bottom:10px}
+.fup{margin-bottom:14px}.fg3{font-size:12px;color:var(--ink3);margin:10px 0 4px;font-family:var(--fh);font-weight:700}.fg3 b{color:var(--amber)}
+.fr{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--bd)}.fr:last-child{border:0}.fr .i{flex:1;min-width:0;cursor:pointer}.fr .n{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fr .s{font-size:12px;color:var(--ink3)}
+.fr .rb{background:var(--amber);color:#131311;border:0;border-radius:10px;padding:8px 10px;font-weight:700;font-size:12px;white-space:nowrap}
+.tg{font-size:11px;font-weight:700;border-radius:8px;padding:2px 7px;margin-left:6px}.tg.r{background:#3a1512;color:#ff8d84}.tg.o{background:#3a2a0c;color:#ffb74d}.tg.g{background:#1d2a1d;color:#8fd18f}
+.hist{border:1px dashed var(--amber);border-radius:12px;padding:10px 12px;margin:-4px 0 14px;font-size:13px}.hist b{color:var(--amber)}.hist div{color:var(--ink2);margin-top:3px}
+.ver{text-align:center;color:var(--ink3);font-size:11px;margin:16px 0 4px}
+#updbar{position:fixed;left:0;right:0;bottom:0;z-index:99;background:var(--amber);color:#131311;padding:12px 16px;display:flex;gap:12px;align-items:center;justify-content:space-between;font-weight:600;font-size:14px}#updbar button{background:#131311;color:#FF9800;border:0;border-radius:10px;padding:9px 14px;font-weight:700}
 .pcrow{display:grid;grid-template-columns:1fr 160px 40px;gap:8px;margin-bottom:12px}
 .pcrow .pc-note{grid-column:1/-1}
 .pcrow button{border:1px solid var(--bd2);background:transparent;color:var(--red);border-radius:12px;cursor:pointer;font-size:20px}
@@ -330,8 +337,10 @@ body.r-tech .w{display:none!important}
       <div class="instcard" id="instCard" hidden><img src="assets/icon-192.png" alt=""><div><b>Install on your phone</b>One tap from your Home Screen, like a normal app.</div><button class="add" data-act="install">How</button><button class="x" data-act="hideInst" aria-label="Dismiss"><span data-ic="x"></span></button></div>
       <div class="banner" id="banner" hidden></div>
       <div class="stats" id="stats"></div>
+      <div class="card fup" id="fup" hidden></div>
       <div class="dash2"><div class="card"><div class="ct">Needs attention &amp; recent jobs</div><div id="feed"></div></div>
       <div class="card"><div class="ct">At vendors (not yet returned)</div><div id="vfeed"></div></div></div>
+      <div class="ver" id="ver"></div>
     </div>
     <div class="page" id="p-job">
       <div class="sh"><div class="st">Service Register</div><button class="tb exp" data-act="export" data-type="jobs"><span data-ic="download"></span> Export CSV</button></div>
@@ -395,6 +404,8 @@ var KNOWN_TECHS = ['Rohan'];       // starting suggestions. Add your technicians
 var KNOWN_VENDORS = [];            // same for vendors
 
 /* ---- product lists. Add names here; anything else can be typed through "Other". ---- */
+var APP_VERSION = 'v9 2026-12-24';
+var STUCK_DAYS = 7, REMIND_EVERY = 7, SCRAP_DAYS = 25;
 var GST_RATE = 0.18;               // added to online payments only. Must match GST_RATE in Code.gs.
 var DESKTOP = 'Desktop / All in One';
 var PRODUCTS = ['Laptop', DESKTOP, 'Mobile', 'PS5', 'PS5 Controller'];
@@ -665,7 +676,7 @@ function demoUpd(type, id, data) {
 /* =====================================================================
    RENDERING
    ===================================================================== */
-function renderAll() { renderDash(); renderJobs(); renderChallans(); renderVendors(); }
+function renderAll() { renderFollowup(); renderDash(); renderJobs(); renderChallans(); renderVendors(); }
 
 function renderDash() {
   var jobs_ = jobs.filter(inStore), vend_ = vendors.filter(inStore);
@@ -934,6 +945,23 @@ function gstHint() {
   h.textContent = !amt ? '' : (mode === 'Online' ? money(amt) + ' + GST ' + money(g) + ' = Total ' + money(amt + g) : 'Total ' + money(amt));
 }
 
+/* ---- app version + "new version available" bar ---- */
+function checkUpdate() {
+  if (!/^https?:$/.test(location.protocol) || !window.fetch) return;
+  fetch('index.html?v=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) {
+    var m = /var APP_VERSION = '([^']+)'/.exec(t);
+    if (m && m[1] !== APP_VERSION && !$('updbar')) {
+      var d = document.createElement('div'); d.id = 'updbar';
+      d.innerHTML = '<span>A new version is available.</span><button data-act="reloadApp">Refresh now</button>';
+      document.body.appendChild(d);
+    }
+  }).catch(function () {});
+}
+function reloadApp() {
+  var done = function () { location.reload(); };
+  try { navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); }).then(function () { return window.caches ? caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); }) : 0; }).then(done, done); } catch (e) { done(); }
+}
+
 /* ---- address and email: separate fields, all optional ---- */
 var STATES = ['West Bengal', 'Sikkim', 'Assam', 'Bihar', 'Jharkhand', 'Odisha', 'Arunachal Pradesh', 'Meghalaya', 'Nagaland', 'Manipur', 'Mizoram', 'Tripura', 'Uttar Pradesh', 'Delhi', 'Maharashtra', 'Karnataka', 'Tamil Nadu', 'Kerala', 'Telangana', 'Andhra Pradesh', 'Gujarat', 'Rajasthan', 'Madhya Pradesh', 'Chhattisgarh', 'Punjab', 'Haryana', 'Uttarakhand', 'Himachal Pradesh', 'Jammu and Kashmir', 'Goa', 'Chandigarh'];
 var DISTRICTS = ['Darjeeling', 'Kalimpong', 'Jalpaiguri', 'Alipurduar', 'Cooch Behar', 'Uttar Dinajpur', 'Dakshin Dinajpur', 'Malda', 'Gangtok', 'Mangan', 'Namchi', 'Gyalshing', 'Pakyong', 'Soreng'];
@@ -1002,7 +1030,7 @@ function saveParts(btn, id) {
 function openNewJob() {
   openModal('<div class="mh"><div class="mt">+ New Service Job</div></div>' +
     '<div class="f2">' + fg('Received', 'f-date', 'type="date"', toISO(td())) + fg('Promise / due date', 'f-due', 'type="date"') + '</div>' + storeSel('f-store') +
-    fg('Customer name', 'f-cust', 'autocomplete="off"') + fg('Mobile number', 'f-phone', 'type="tel" inputmode="numeric" maxlength="16" autocomplete="off" placeholder="10-digit mobile"') + addrBlock('f') +
+    fg('Customer name', 'f-cust', 'autocomplete="off"') + fg('Mobile number', 'f-phone', 'type="tel" inputmode="numeric" maxlength="16" autocomplete="off" placeholder="10-digit mobile"') + '<div class="hist" id="f-hist" hidden></div>' + addrBlock('f') +
     picker('f') + warrantySel('f-war') + '<div class="fg"><label class="fl" for="f-prob">Problem</label><textarea class="fi" id="f-prob" rows="2"></textarea></div>' +
     '<div class="f2">' + fg('Technician', 'f-tech', 'list="techs"') + fg('Diagnosis amount (Rs.)', 'f-est', 'type="number" inputmode="decimal" min="0"') + '</div>' + '<div class="hint">ONLY CASH PAYMENT</div>' + dl('techs', techNames()) +
     '<button class="go" data-act="saveJob">Save job</button><button class="no" data-act="close">Cancel</button>');
@@ -1024,6 +1052,10 @@ function saveJob(btn) {
   }).catch(explain);
 }
 
+function othersSec(j) {
+  var h = historyFor(j.Phone, j.JobID); if (!h.length) return '';
+  return '<div class="ds"><div class="dt">Customer history (' + h.length + ' other job' + (h.length === 1 ? '' : 's') + ')</div>' + h.slice(0, 4).map(function (x) { return '<div class="fr"><div class="i" data-act="job" data-id="' + esc(x.JobID) + '"><div class="n">' + esc(x.JobID) + ' &middot; ' + esc(x.Date) + '</div><div class="s">' + esc([x.Brand, x.Model || x.Product].filter(Boolean).join(' ')) + ' &middot; ' + esc(statusLabel(effStatus(x))) + '</div></div></div>'; }).join('') + '</div>';
+}
 function openJob(id) {
   var j = byId(jobs, 'JobID', id); if (!j) return;
   var k = effStatus(j);
@@ -1033,6 +1065,7 @@ function openJob(id) {
     sec('Product', kv('Product', j.Product) + kv('Brand', j.Brand) + kv('Model', j.Model) + kv(j.IDType === 'IMEI' ? 'IMEI' : 'Serial no.', j.Serial, 'mono') + kv('Warranty', j.Warranty) + kv('Technician', j.Technician || 'Unassigned') + kv('Problem', j.Problem, '', true) + (j.Remarks ? kv('Remarks', j.Remarks, '', true) : '')) +
     sec('Dates & money', kv('Received', j.Date, 'mono') + kv('Due', j.DueDate, 'mono') + kv('Diagnosis amount (cash only)', money(j.Estimate), 'mono') + kv('Final amount', money(j.FinalAmount), 'mono') + kv('Payment', j.Payment) + kv('Payment mode', j.PaymentMode) + kv('GST (18%)', j.GST ? money(j.GST) : '', 'mono') + kv('Total', j.FinalAmount ? money(totalOf(j)) : '', 'mono') + kv('Delivered', j.DeliveryDate, 'mono')) +
     (j.PartCheck ? sec('Part check', parseParts(j.PartCheck).map(function (r) { return kv(r.n, r.s + (r.t ? ' - ' + r.t : '')); }).join('')) : '') +
+    othersSec(j) +
     '<div class="ab">' + (telHref(j.Phone) ? '<a class="ag" data-act="noop" href="' + esc(telHref(j.Phone)) + '">' + ic('phone') + ' Call customer</a>' : '') +
     '<button class="ap" data-act="statusMenu" data-id="' + esc(id) + '">Update status</button>' +
     '<button class="as" data-act="wa" data-id="' + esc(id) + '">WhatsApp</button>' +
@@ -1104,7 +1137,7 @@ function openNewChallan() {
   openModal('<div class="mh"><div class="mt">+ New Challan</div></div>' +
     storeSel('c-store') + '<div class="fg"><label class="fl" for="c-job">Link to service job</label><select class="fi" id="c-job">' + jobOptions('') + '</select></div>' +
     sel('Call type', 'c-type', ['Regular Sales', 'Free Replacement', 'After Rectification', 'Warranty Replace', 'Given as Standby', 'Stock Transfer'], 'Regular Sales') +
-    fg('Customer name', 'c-cust') + '<div class="f2">' + fg('Mobile number', 'c-phone', 'type="tel" inputmode="numeric" maxlength="16" placeholder="10-digit mobile"') + '</div>' + addrBlock('c') +
+    fg('Customer name', 'c-cust') + '<div class="f2">' + fg('Mobile number', 'c-phone', 'type="tel" inputmode="numeric" maxlength="16" placeholder="10-digit mobile"') + '</div><div class="hist" id="c-hist" hidden></div>' + addrBlock('c') +
     picker('c') + fg('Problem', 'c-prob') +
     sel('Service type', 'c-svc', ['Repair', 'Replace', 'Demo', 'Installation', 'AMC'], 'Repair') +
     '<div class="f2">' + fg('Diagnosis amount (Rs.)', 'c-est', 'type="number" min="0"') + '</div><div class="hint">ONLY CASH PAYMENT</div>' +
@@ -1198,6 +1231,82 @@ function whatsapp(type, id) {
   window.open('https://wa.me/91' + digits + '?text=' + encodeURIComponent(text), '_blank', 'noopener');
 }
 
+/* ---- follow-up card: overdue, stuck, ready-but-uncollected ---- */
+function daysSince(dmy) { var d = parseDMY(dmy); if (!d) return null; var t = new Date(); t.setHours(0, 0, 0, 0); return Math.round((t - d) / 86400000); }
+function followups() {
+  var L = jobs.filter(inStore).filter(function (j) { return j.Status !== 'Delivered'; });
+  var ready = L.filter(function (j) { return parseDMY(j.ReadyDate); }).map(function (j) {
+    var age = daysSince(j.Date), lr = daysSince(j.LastReminder || j.ReadyDate);
+    return { j: j, age: age == null ? 0 : age, readyDays: daysSince(j.ReadyDate) || 0, due: lr != null && lr >= REMIND_EVERY };
+  }).sort(function (a, b) { return b.age - a.age; });
+  var over = L.filter(function (j) { return effStatus(j) === 'Overdue' && !parseDMY(j.ReadyDate); }).sort(function (a, b) { return parseDMY(a.DueDate) - parseDMY(b.DueDate); });
+  var stuck = L.filter(function (j) { var a = daysSince(j.Date); return j.Status === 'Pending' && a != null && a >= STUCK_DAYS && effStatus(j) !== 'Overdue' && !parseDMY(j.ReadyDate); });
+  return { ready: ready, over: over, stuck: stuck };
+}
+function fuRow(j, tag, btn) {
+  return '<div class="fr"><div class="i" data-act="job" data-id="' + esc(j.JobID) + '"><div class="n">' + esc(j.Customer) + tag + '</div><div class="s">' + esc(j.JobID) + ' &middot; ' + esc(j.Product) + ' &middot; ' + esc(j.Phone) + '</div></div>' + btn + '</div>';
+}
+function fuGroup(title, items, rowf, count) {
+  if (!items.length) return '';
+  return '<div class="fg3">' + esc(title) + ' <b>' + count + '</b></div>' + items.slice(0, 5).map(rowf).join('') + (items.length > 5 ? '<div class="s" style="font-size:12px;color:var(--ink3);padding:6px 0">+ ' + (items.length - 5) + ' more in the Jobs tab</div>' : '');
+}
+function renderFollowup() {
+  var el = $('fup'); if (!el) return;
+  var f = followups(), write = can('write');
+  var n = f.ready.length + f.over.length + f.stuck.length;
+  if (!n) { el.hidden = true; el.innerHTML = ''; return; }
+  el.hidden = false;
+  el.innerHTML = '<div class="ct">Follow-up needed</div>' +
+    fuGroup('Ready but not collected (25-day rule from receipt)', f.ready, function (x) {
+      var left = SCRAP_DAYS - x.age, tag = left <= 0 ? '<span class="tg r">25 days over</span>' : (left <= 5 ? '<span class="tg r">' + left + ' days left</span>' : (x.due ? '<span class="tg o">Reminder due</span>' : '<span class="tg g">' + left + ' days left</span>'));
+      return fuRow(x.j, tag, write ? '<button class="rb" data-act="remind" data-id="' + esc(x.j.JobID) + '">Remind</button>' : '');
+    }, f.ready.length) +
+    fuGroup('Overdue (past promise date)', f.over, function (j) { return fuRow(j, '<span class="tg r">' + daysSince(j.DueDate) + ' days late</span>', telHref(j.Phone) ? '<a class="rb" data-act="noop" href="' + esc(telHref(j.Phone)) + '">Call</a>' : ''); }, f.over.length) +
+    fuGroup('Still Pending ' + STUCK_DAYS + '+ days after receipt', f.stuck, function (j) { return fuRow(j, '<span class="tg o">' + daysSince(j.Date) + ' days</span>', ''); }, f.stuck.length);
+}
+function reminderText(j, pointName) {
+  var pt = PICKUP_POINTS.filter(function (x) { return x.name === pointName; })[0] || PICKUP_POINTS[0];
+  var left = SCRAP_DAYS - (daysSince(j.Date) || 0);
+  var t = left > 0 ? 'As per our terms, goods not collected within ' + SCRAP_DAYS + ' days of receipt may be scrapped. ' + left + ' day' + (left === 1 ? '' : 's') + ' remain.' : 'The ' + SCRAP_DAYS + '-day collection period has ended, so please contact us at the earliest.';
+  return 'Dear ' + j.Customer + ', a gentle reminder: your ' + j.Product + ' (Job ' + j.JobID + ') is ready and waiting for pickup at ' + pt.where + '. ' + t + ' ' + NO_SHEET_RULE + ' For any query call ' + pt.tel + '. - Placewell Retail';
+}
+function openReminder(id) {
+  var j = byId(jobs, 'JobID', id); if (!j) return;
+  openModal('<div class="mh"><div class="mt">Collection reminder</div></div><p style="color:var(--ink3);font-size:12px;margin-bottom:12px">' + esc(j.Customer) + ' &middot; ' + esc(j.Product) + ' &middot; ' + esc(j.JobID) + ' &middot; received ' + esc(j.Date) + (j.LastReminder ? ' &middot; last reminder ' + esc(j.LastReminder) : '') + '</p>' +
+    sel('Customer collects from', 'rm-store', STORES, pickupStore(j)) +
+    '<div class="fg"><label class="fl" for="rm-msg">Message (you can edit it)</label><textarea class="fi" id="rm-msg" rows="7">' + esc(reminderText(j, pickupStore(j))) + '</textarea></div>' +
+    '<p style="color:var(--ink3);font-size:11px;margin-bottom:10px">This opens WhatsApp with the message ready. Nothing is sent until you press Send there.</p>' +
+    '<button class="go" data-act="sendReminder" data-id="' + esc(id) + '">Open WhatsApp</button><button class="no" data-act="close">Cancel</button>');
+  $('rm-store').addEventListener('change', function () { $('rm-msg').value = reminderText(j, $('rm-store').value); });
+}
+function sendReminder(id) {
+  var j = byId(jobs, 'JobID', id); if (!j) return;
+  var digits = String(j.Phone || '').replace(/\D/g, '');
+  if (digits.length === 12 && digits.indexOf('91') === 0) digits = digits.slice(2);
+  if (digits.length !== 10) return toast('This customer has no valid 10-digit mobile number');
+  var msg = $('rm-msg').value.trim(); if (!msg) return toast('Message is empty');
+  window.open('https://wa.me/91' + digits + '?text=' + encodeURIComponent(msg), '_blank', 'noopener');
+  closeModal();
+  updRec('jobs', id, { LastReminder: td() }).then(function (rec) { replaceLocal('jobs', rec); renderAll(); }).catch(function () {});
+}
+/* ---- customer history (by mobile number) ---- */
+function last10(p) { var d = String(p || '').replace(/\D/g, ''); return d.length >= 10 ? d.slice(-10) : ''; }
+function historyFor(phone, skipId) {
+  var k = last10(phone); if (!k) return [];
+  var out = jobs.filter(function (j) { return last10(j.Phone) === k && j.JobID !== skipId; });
+  return out.sort(function (a, b) { return (parseDMY(b.Date) || 0) - (parseDMY(a.Date) || 0); });
+}
+function showHist(p) {
+  var box = $(p + '-hist'); if (!box) return;
+  var h = historyFor(v$(p + '-phone'));
+  if (!h.length) { box.hidden = true; box.innerHTML = ''; return; }
+  box.hidden = false;
+  box.innerHTML = '<b>Returning customer: ' + h.length + ' earlier job' + (h.length === 1 ? '' : 's') + '</b>' + h.slice(0, 3).map(function (j) { return '<div>' + esc(j.JobID) + ' &middot; ' + esc(j.Date) + ' &middot; ' + esc([j.Brand, j.Model || j.Product].filter(Boolean).join(' ')) + ' &middot; ' + esc(statusLabel(effStatus(j))) + (j.Problem ? ' &middot; ' + esc(String(j.Problem).slice(0, 40)) : '') + '</div>'; }).join('') + (h.length > 3 ? '<div>+ ' + (h.length - 3) + ' more</div>' : '');
+  var j = h[0];
+  setIf(p + '-cust', j.Customer); setIf(p + '-addr', j.Address); setIf(p + '-land', j.Landmark); setIf(p + '-city', j.City); setIf(p + '-dist', j.District); setIf(p + '-pin', j.Pincode); setIf(p + '-mail', j.Email);
+  if (j.State && $(p + '-state')) $(p + '-state').value = j.State;
+}
+
 /* ---- "Ready for pickup" WhatsApp message (nothing is sent automatically: WhatsApp opens, staff press Send) ---- */
 function pickupStore(j) { return STORES.indexOf(j.Store) >= 0 ? j.Store : STORES[0]; }
 function pickupText(j, pointName) {
@@ -1226,6 +1335,8 @@ function sendPickup(id) {
   var msg = $('pk-msg').value.trim(); if (!msg) return toast('Message is empty');
   window.open('https://wa.me/91' + digits + '?text=' + encodeURIComponent(msg), '_blank', 'noopener');
   closeModal();
+  var upd = { LastReminder: td() }; if (!parseDMY(j.ReadyDate)) upd.ReadyDate = td();
+  updRec('jobs', id, upd).then(function (rec) { replaceLocal('jobs', rec); renderAll(); }).catch(function () {});
 }
 /* ---- owner settings: backup time + daily report email ---- */
 function hourOpts(cur) {
@@ -1459,7 +1570,7 @@ var ACTS = {
   editJob: function (d) { openEditJob(d.id); }, saveEdit: function (d, el) { saveEdit(el, d.id); },
   vBack: function (d) { openVBack(d.id); }, editVendor: function (d) { openEditVendor(d.id); }, saveEditVendor: function (d, el) { saveEditVendor(el, d.id); }, saveVBack: function (d, el) { saveVBack(el, d.id); }, vDone: function (d) { vDone(d.id); },
   settings: openSettings, saveSettings: function (d, el) { saveSettings(el); }, testReport: function (d, el) { testReport(el); }, backupNowBtn: function (d, el) { backupNowBtn(el); },
-  pickup: function (d) { openPickup(d.id); }, sendPickup: function (d) { sendPickup(d.id); },
+  pickup: function (d) { openPickup(d.id); }, remind: function (d) { openReminder(d.id); }, sendReminder: function (d) { sendReminder(d.id); }, reloadApp: function () { reloadApp(); }, sendPickup: function (d) { sendPickup(d.id); },
   wa: function (d) { whatsapp(d.type || 'jobs', d.id); }, del: function (d) { del(d.type, d.id); },
   pChallan: function (d) { pChallan(d.id); }, pChallanRec: function (d) { pChallanRec(d.id); }, pJobCard: function (d) { pJobCard(d.id); }, pDelivery: function (d) { pDelivery(d.id); },
   pVDispatch: function (d) { pVDispatch(d.id); }, pVReceipt: function (d) { pVReceipt(d.id); }, pReport: pReport,
@@ -1488,7 +1599,8 @@ document.addEventListener('change', function (e) {
   if (t === 'c-job') { var j = byId(jobs, 'JobID', e.target.value); if (j) { setIf('c-cust', j.Customer); setIf('c-phone', j.Phone); setIf('c-addr', j.Address); setIf('c-land', j.Landmark); setIf('c-city', j.City); setIf('c-dist', j.District); if (j.State) $('c-state').value = j.State; setIf('c-pin', j.Pincode); setIf('c-mail', j.Email); if (!v$('c-prodsel')) { if (j.IDType) $('c-idtype').value = j.IDType; setIf('c-serial', j.Serial); $('c-na').checked = v$('c-serial') === 'N/A'; setPick('c', j.Product, j.Brand, j.Model); } setIf('c-prob', j.Problem); setIf('c-est', j.Estimate); } }
   if (t === 'v-job') { var k = byId(jobs, 'JobID', e.target.value); if (k) { setIf('v-cust', k.Customer); setIf('v-prod', k.Product); setIf('v-brand', brandModel(k)); setIf('v-serial', k.Serial); setIf('v-prob', k.Problem); } }
 });
-document.addEventListener('visibilitychange', function () { if (!document.hidden && LIVE && CODE) syncAll(true); });
+document.addEventListener('input', function (e) { var t = e.target.id; if (t === 'f-phone') showHist('f'); else if (t === 'c-phone') showHist('c'); });
+document.addEventListener('visibilitychange', function () { if (!document.hidden && LIVE && CODE) { syncAll(true); checkUpdate(); } });
 setInterval(function () { if (!document.hidden && LIVE && CODE && !$('ov').classList.contains('on')) syncAll(true); }, 90000);
 
 /* =====================================================================
@@ -1496,6 +1608,8 @@ setInterval(function () { if (!document.hidden && LIVE && CODE && !$('ov').class
    ===================================================================== */
 (function boot() {
   hydrateIcons();
+  if ($('ver')) $('ver').textContent = 'App ' + APP_VERSION;
+  setTimeout(checkUpdate, 3000); setInterval(checkUpdate, 600000);
   if (!LIVE) { demoData(); showApp(); renderAll(); return; }
   CODE = store('local').get('pw_code') || store('session').get('pw_code') || '';
   if (!CODE) return showLogin();

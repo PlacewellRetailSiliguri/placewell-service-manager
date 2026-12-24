@@ -18,7 +18,7 @@
  */
 
 var TZ = 'Asia/Kolkata';
-var BACKEND_VERSION = 'v8 address-email 2026-12-24';   // open your /exec link in a browser: it should show this
+var BACKEND_VERSION = 'v9 followup 2026-12-24';   // open your /exec link in a browser: it should show this
 var MAX_BODY = 20000;                 // characters; rejects oversized requests
 
 // ----------------------------------------------------------------------------
@@ -36,14 +36,14 @@ var CFG = {
       'Brand', 'Serial', 'Problem', 'Technician', 'Estimate', 'FinalAmount', 'Payment',
       'Status', 'DeliveryDate', 'ChallanNo', 'Remarks', 'CreatedByRole', 'CreatedAt', 'UpdatedAt', 'Store',
       'Model', 'IDType', 'Warranty', 'PartCheck', 'JobSheet', 'PaymentMode', 'GST',
-      'Landmark', 'City', 'District', 'State', 'Pincode', 'Email'],
+      'Landmark', 'City', 'District', 'State', 'Pincode', 'Email', 'ReadyDate', 'LastReminder'],
     add: ['Date', 'DueDate', 'Customer', 'Phone', 'Address', 'Product', 'Brand', 'Serial',
       'Problem', 'Technician', 'Estimate', 'Remarks', 'Store', 'Model', 'IDType', 'Warranty',
       'Landmark', 'City', 'District', 'State', 'Pincode', 'Email'],
     update: ['DueDate', 'Customer', 'Phone', 'Address', 'Product', 'Brand', 'Serial', 'Problem',
       'Technician', 'Estimate', 'FinalAmount', 'Payment', 'Status', 'DeliveryDate', 'Remarks', 'Store',
       'Model', 'IDType', 'Warranty', 'PartCheck', 'JobSheet', 'PaymentMode',
-      'Landmark', 'City', 'District', 'State', 'Pincode', 'Email'],
+      'Landmark', 'City', 'District', 'State', 'Pincode', 'Email', 'ReadyDate', 'LastReminder'],
     required: ['Customer', 'Phone', 'Product'],
     enums: { Status: ['Pending', 'In Progress', 'Delivered'], Payment: ['Due', 'Advance', 'Paid'], Store: STORES,
       IDType: ['IMEI', 'Serial'], Warranty: ['In Warranty', 'Out of Warranty'], JobSheet: ['Yes'], PaymentMode: ['Offline', 'Online'] },
@@ -95,7 +95,7 @@ var LOG_HEADERS = ['Timestamp', 'Role', 'Action', 'Type', 'RecordID', 'Details']
 
 var FIELD_TYPE = {
   Date: 'date', DueDate: 'date', DeliveryDate: 'date', SentDate: 'date',
-  ExpectedReturn: 'date', ActualReturn: 'date',
+  ExpectedReturn: 'date', ActualReturn: 'date', ReadyDate: 'date', LastReminder: 'date',
   Phone: 'phone', VendorContact: 'phone', Serial: 'serial', Pincode: 'pin', Email: 'email',
   Estimate: 'num', FinalAmount: 'num', Advance: 'num', VendorCharge: 'num'
 };
@@ -328,24 +328,28 @@ function buildReport_() {
     var open = J.filter(function (j) { return j.Status !== 'Delivered'; });
     var over = open.filter(function (j) { var d = parseDMY_(j.DueDate); return d && d < t0; });
     var delivered = J.filter(function (j) { return j.DeliveryDate === today; });
+    var readyOld = open.filter(function (j) { var d = parseDMY_(j.ReadyDate); return d && (t0 - d) / 86400000 >= 7; });
+    var stuck = open.filter(function (j) { var d = parseDMY_(j.Date); return j.Status === 'Pending' && d && (t0 - d) / 86400000 >= 7; });
     return {
       name: name,
       received: J.filter(function (j) { return j.Date === today; }).length,
       delivered: delivered.length,
       billed: delivered.reduce(function (a, j) { return a + (Number(j.FinalAmount) || 0) + (Number(j.GST) || 0); }, 0),
-      open: open.length, overdue: over.length,
+      open: open.length, overdue: over.length, readyOld: readyOld.length, stuck: stuck.length,
       payPending: J.filter(function (j) { return j.Status === 'Delivered' && j.Payment !== 'Paid'; }).length,
       challans: chal.filter(function (c) { return g(c) === name && c.Date === today; }).length,
       atVendor: ven.filter(function (v) { return g(v) === name && v.Status === 'At Vendor'; }).length
     };
   });
   var rows = [['Jobs received today', 'received'], ['Jobs delivered today', 'delivered'], ['Billed on jobs delivered today, incl. GST (Rs.)', 'billed'],
-    ['Challans issued today', 'challans'], ['Open jobs (not delivered)', 'open'], ['Overdue jobs', 'overdue'],
+    ['Challans issued today', 'challans'], ['Open jobs (not delivered)', 'open'], ['Overdue jobs', 'overdue'], ['Ready but not collected 7+ days', 'readyOld'], ['Still Pending 7+ days after receipt', 'stuck'],
     ['Delivered, payment pending', 'payPending'], ['Items at vendors', 'atVendor']];
   var late = jobs.filter(function (j) { var d = parseDMY_(j.DueDate); return j.Status !== 'Delivered' && d && d < t0; })
     .map(function (j) { return { j: j, days: Math.round((t0 - parseDMY_(j.DueDate)) / 86400000) }; })
     .sort(function (a, b) { return b.days - a.days; });
   var shown = late.slice(0, 15);
+  var risk = jobs.filter(function (j) { var r = parseDMY_(j.ReadyDate), d = parseDMY_(j.Date); return j.Status !== 'Delivered' && r && d && (t0 - d) / 86400000 >= 20; })
+    .map(function (j) { return { j: j, age: Math.round((t0 - parseDMY_(j.Date)) / 86400000) }; }).sort(function (a, b) { return b.age - a.age; }).slice(0, 15);
 
   var text = 'Placewell service report, ' + today + '\n\n';
   rows.forEach(function (r) {
@@ -354,6 +358,8 @@ function buildReport_() {
   });
   text += '\nMost overdue jobs' + (late.length > shown.length ? ' (showing ' + shown.length + ' of ' + late.length + ')' : '') + ':\n';
   text += shown.length ? shown.map(function (x) { return x.j.JobID + ' | ' + (STORES.indexOf(x.j.Store) >= 0 ? x.j.Store : '-') + ' | ' + x.j.Product + ' | due ' + x.j.DueDate + ' | ' + x.days + ' days late'; }).join('\n') : 'None';
+  text += '\n\nReady, uncollected, 20+ days since receipt (25-day rule):\n';
+  text += risk.length ? risk.map(function (x) { return x.j.JobID + ' | ' + (STORES.indexOf(x.j.Store) >= 0 ? x.j.Store : '-') + ' | ' + x.j.Product + ' | ' + x.age + ' days since receipt'; }).join('\n') : 'None';
   text += '\n\nThis is an automatic email from your Placewell Service Manager Sheet.';
 
   var th = 'style="text-align:left;padding:6px 10px;background:#131311;color:#FF9800;font-size:12px"';
@@ -367,6 +373,9 @@ function buildReport_() {
     '<h3 style="margin:18px 0 6px">Most overdue jobs' + (late.length > shown.length ? ' (showing ' + shown.length + ' of ' + late.length + ')' : '') + '</h3>' +
     (shown.length ? '<table style="border-collapse:collapse;width:100%"><tr><th ' + th + '>Job</th><th ' + th + '>Store</th><th ' + th + '>Product</th><th ' + th + '>Due</th><th ' + th + '>Days late</th></tr>' +
       shown.map(function (x) { return '<tr><td ' + td + '>' + htmlEsc_(x.j.JobID) + '</td><td ' + td + '>' + htmlEsc_(STORES.indexOf(x.j.Store) >= 0 ? x.j.Store : '-') + '</td><td ' + td + '>' + htmlEsc_(x.j.Product) + '</td><td ' + td + '>' + htmlEsc_(x.j.DueDate) + '</td><td ' + td + '>' + x.days + '</td></tr>'; }).join('') + '</table>' : '<div>None</div>') +
+    '<h3 style="margin:18px 0 6px">Ready, uncollected, 20+ days since receipt (25-day rule)</h3>' +
+    (risk.length ? '<table style="border-collapse:collapse;width:100%"><tr><th ' + th + '>Job</th><th ' + th + '>Store</th><th ' + th + '>Product</th><th ' + th + '>Days since receipt</th></tr>' +
+      risk.map(function (x) { return '<tr><td ' + td + '>' + htmlEsc_(x.j.JobID) + '</td><td ' + td + '>' + htmlEsc_(STORES.indexOf(x.j.Store) >= 0 ? x.j.Store : '-') + '</td><td ' + td + '>' + htmlEsc_(x.j.Product) + '</td><td ' + td + '>' + x.age + '</td></tr>'; }).join('') + '</table>' : '<div>None</div>') +
     '<p style="color:#888;font-size:11px;margin-top:18px">Automatic email from your Placewell Service Manager Sheet. It lists job numbers and products only, no customer names or phone numbers.</p></div>';
   return { subject: 'Placewell service report ' + today, text: text, html: html };
 }

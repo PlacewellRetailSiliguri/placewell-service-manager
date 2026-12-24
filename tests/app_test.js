@@ -29,6 +29,11 @@ async function demo(){
   setv(w,'pk-store','Hill Cart Road');ok(/Moullick Complex/.test(w.document.getElementById('pk-msg').value)&&/0353-2538672/.test(w.document.getElementById('pk-msg').value),'pickup message switches to Hill Cart Road');
   click(w,'[data-act=sendPickup]');ok(/^https:\/\/wa\.me\/91\d{10}\?text=/.test(waUrl)&&/ready%20for%20pickup/.test(waUrl),'pickup opens wa.me link with message');
   ok(!w.document.querySelector('[data-act=pickup]'),'modal closed after pickup');
+  await sleep(60);
+  ok(!w.document.getElementById('fup').hidden&&/Ready but not collected/.test(w.document.getElementById('fup').textContent),'follow-up card lists the ready job');
+  ok(/App v9/.test(w.document.getElementById('ver').textContent),'app version label shown');
+  click(w,'.rb[data-act=remind]');ok(/gentle reminder/.test(w.document.getElementById('rm-msg').value)&&/days? remain|collection period/.test(w.document.getElementById('rm-msg').value),'reminder text mentions the 25-day rule');
+  click(w,'[data-act=sendReminder]');ok(/^https:\/\/wa\.me\/91\d{10}/.test(waUrl)&&/reminder/.test(decodeURIComponent(waUrl)),'reminder opens WhatsApp');
   w.open=ow;
   // store filter + defaults
   const sel=w.document.getElementById('storeSel');
@@ -165,7 +170,10 @@ async function live(){
   setv(w,'f-addr','12 Hill Cart Rd');setv(w,'f-city','Siliguri');setv(w,'f-dist','Darjeeling');setv(w,'f-mail','a@b.com');setv(w,'f-modelsel','__new');setv(w,'f-model','Test Book 14');
   click(w,'[data-act=saveJob]');await sleep(80);
   const ar=E.sheets.ServiceJobs.d[E.sheets.ServiceJobs.d.length-1];ok(ar[5]==='12 Hill Cart Rd'&&ar.includes('Siliguri')&&ar.includes('Darjeeling')&&ar.includes('734001')&&ar.includes('a@b.com')&&ar.includes('Test Book 14'),'address, email and typed model written to the sheet');
-  click(w,'[data-act=newJob]');setv(w,'f-prodsel','Laptop');ok(opts('f-modelsel').includes('Test Book 14')&&opts('f-modelsel').includes('__new'),'a model typed once appears in the dropdown next time');
+  click(w,'[data-act=newJob]');
+  setv(w,'f-phone','9800066666');ok(!$('f-hist').hidden&&/Returning customer: 1 earlier job/.test($('f-hist').textContent),'history shows an earlier job for the same phone');
+  ok($('f-cust').value==='Addr Person'&&$('f-city').value==='Siliguri'&&$('f-dist').value==='Darjeeling','name and address auto-filled from history');
+  click(w,'[data-act=close]');click(w,'[data-act=newJob]');setv(w,'f-prodsel','Laptop');ok(opts('f-modelsel').includes('Test Book 14')&&opts('f-modelsel').includes('__new'),'a model typed once appears in the dropdown next time');
   click(w,'[data-act=close]');click(w,'.item[data-id=PW-0002]');click(w,'[data-act=deliver]');setv(w,'d-final','1000');setv(w,'d-pay-mode','Online');
   ok(/1,180/.test($('gsthint').textContent),'GST total shown: '+$('gsthint').textContent);
   click(w,'[data-act=saveDeliver]');await sleep(60);ok(/No Job Sheet/.test($('toast').textContent)&&E.sheets.ServiceJobs.d[2][14]==='Pending','cannot deliver without job sheet');
@@ -190,7 +198,7 @@ async function live(){
   click(w,'[data-act=testReport]');await sleep(80);
   ok(sent.length===1&&sent[0].to==='boss@example.com'&&/Last report sent: [\d\/]/.test(w.document.getElementById('mc').textContent),'test report sent and last-sent time shown');
   click(w,'[data-act=close]');
-  const gd=JSON.parse(E.ctx.doGet().s);ok(/^v8/.test(gd.version||''),'doGet reports the backend version');
+  const gd=JSON.parse(E.ctx.doGet().s);ok(/^v9/.test(gd.version||''),'doGet reports the backend version');
   // logout then tech login
   click(w,'#logoutBtn');ok(!w.document.getElementById('login').hidden&&w.localStorage.getItem('pw_code')===null,'logout clears code');
   setv(w,'codeInput','techcode11');click(w,'#loginBtn');await sleep(80);

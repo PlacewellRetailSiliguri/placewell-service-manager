@@ -70,3 +70,11 @@ Product, brand and part lists are at the top of `index.html` (`PRODUCTS`, `BRAND
 3. Deploy > Manage deployments > pencil > New version > Deploy (same URL).
 4. Open `/exec`: it must show `v8 address-email 2026-12-24`.
 5. Reload the app fully.
+
+
+## Upgrading to v9 (follow-up card, customer history, update notice)
+1. Run `backupNow`.
+2. Paste the new `Code.gs`, Save, run `setupSheets` (adds 2 columns at the end of ServiceJobs: ReadyDate, LastReminder).
+3. Deploy > Manage deployments > pencil > New version > Deploy (same URL).
+4. Open `/exec`: it must show `v9 followup 2026-12-24`.
+5. Reload the app. The bottom of the Home page shows `App v9 2026-12-24`.

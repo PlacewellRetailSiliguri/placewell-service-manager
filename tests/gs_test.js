@@ -20,7 +20,7 @@ const E=withCodes('ownercode1','staffcode1','techcode11');
 E.ctx.setAccessCodes();E.ctx.setupSheets();
 ok(Object.keys(E.props).every(k=>!/ownercode1|staffcode1|techcode11/.test(E.props[k])),'plain codes not stored');
 ok(!!E.sheets.ServiceJobs&&!!E.sheets.Challans&&!!E.sheets.VendorJobs&&!!E.sheets.ActivityLog,'4 tabs created');
-ok(E.sheets.ServiceJobs.d[0][0]==='JobID'&&E.sheets.ServiceJobs.d[0].length===35&&E.sheets.ServiceJobs.d[0][21]==='Store'&&E.sheets.ServiceJobs.d[0][28]==='GST'&&E.sheets.ServiceJobs.d[0][34]==='Email','job headers (new columns come after Store)');
+ok(E.sheets.ServiceJobs.d[0][0]==='JobID'&&E.sheets.ServiceJobs.d[0].length===37&&E.sheets.ServiceJobs.d[0][21]==='Store'&&E.sheets.ServiceJobs.d[0][28]==='GST'&&E.sheets.ServiceJobs.d[0][34]==='Email'&&E.sheets.ServiceJobs.d[0][36]==='LastReminder','job headers (new columns come after Store)');
 const P=(o)=>JSON.parse(E.ctx.doPost({postData:{contents:typeof o==='string'?o:JSON.stringify(o)}}).s);
 const O='ownercode1',S='staffcode1',T='techcode11';
 
@@ -135,6 +135,12 @@ ok(mk({IDType:'Serial',Serial:'490154203237519'}).ok,'mobile serial is not IMEI-
   r2=P({code:S,action:'add',type:'challans',data:{Customer:'C',Phone:'9800055555',Product:'Laptop',City:'Gangtok',State:'Sikkim',Pincode:'737101',Email:'c@x.in'}});
   ok(r2.ok&&r2.record.State==='Sikkim'&&r2.record.Email==='c@x.in','challan keeps address and email');
   ok(!P({code:T,action:'update',type:'jobs',id:'PW-0001',data:{City:'X'}}).ok,'tech cannot change address');
+}
+{ const j0=P({code:S,action:'add',type:'jobs',data:{Customer:'Ready Test',Phone:'9800077777',Product:'Laptop'}}).record;
+  let r3=P({code:S,action:'update',type:'jobs',id:j0.JobID,data:{ReadyDate:'2026-12-01',LastReminder:'2026-12-10'}});
+  ok(r3.ok&&r3.record.ReadyDate==='01/12/26'&&r3.record.LastReminder==='10/12/26','ReadyDate and LastReminder saved as dates');
+  ok(!P({code:S,action:'update',type:'jobs',id:j0.JobID,data:{ReadyDate:'junk'}}).ok,'bad ReadyDate rejected');
+  ok(!P({code:T,action:'update',type:'jobs',id:j0.JobID,data:{ReadyDate:'2026-12-02'}}).ok,'tech cannot set ReadyDate');
 }
 ok(!mk({Warranty:'Maybe'}).ok,'warranty enum');
 const gid=mk({}).record.JobID;const up=(d,c)=>P({code:c||S,action:'update',type:'jobs',id:gid,data:d});
