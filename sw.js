@@ -1,7 +1,7 @@
 /* Placewell: minimal service worker so the app can be installed and opens fast.
    It caches only the app shell. It never caches or touches data requests (script.google.com). */
-var CACHE = 'pw-shell-v2';
-var SHELL = ['./', 'index.html', 'manifest.webmanifest', 'assets/logo.jpg', 'assets/icon-192.png'];
+var CACHE = 'pw-shell-v3';
+var SHELL = ['./', 'index.html', 'manifest.webmanifest', 'assets/logo.jpg', 'assets/icon-192.png', 'assets/qrcode.min.js'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); }));
 });
