@@ -1429,6 +1429,26 @@ function printHTML(html) {
   var fr = $('pf'); fr.onload = function () { try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) {} }; fr.srcdoc = html;
 }
 
+/* Code 39 barcode (so a job sheet can be scanned later). Returns an SVG string, or '' when the text has characters Code 39 cannot hold. */
+var C39 = { '0': 'nnnwwnwnn', '1': 'wnnwnnnnw', '2': 'nnwwnnnnw', '3': 'wnwwnnnnn', '4': 'nnnwwnnnw', '5': 'wnnwwnnnn', '6': 'nnwwwnnnn', '7': 'nnnwnnwnw', '8': 'wnnwnnwnn', '9': 'nnwwnnwnn',
+  'A': 'wnnnnwnnw', 'B': 'nnwnnwnnw', 'C': 'wnwnnwnnn', 'D': 'nnnnwwnnw', 'E': 'wnnnwwnnn', 'F': 'nnwnwwnnn', 'G': 'nnnnnwwnw', 'H': 'wnnnnwwnn', 'I': 'nnwnnwwnn', 'J': 'nnnnwwwnn',
+  'K': 'wnnnnnnww', 'L': 'nnwnnnnww', 'M': 'wnwnnnnwn', 'N': 'nnnnwnnww', 'O': 'wnnnwnnwn', 'P': 'nnwnwnnwn', 'Q': 'nnnnnnwww', 'R': 'wnnnnnwwn', 'S': 'nnwnnnwwn', 'T': 'nnnnwnwwn',
+  'U': 'wwnnnnnnw', 'V': 'nwwnnnnnw', 'W': 'wwwnnnnnn', 'X': 'nwnnwnnnw', 'Y': 'wwnnwnnnn', 'Z': 'nwwnwnnnn', '-': 'nwnnnnwnw', '*': 'nwnnwnwnn' };
+function code39(text, h) {
+  var t = String(text || '').toUpperCase(), i, k, x = 0, bars = '', n = 1.4, w = 3.6;
+  if (!t || /[^0-9A-Z-]/.test(t)) return '';
+  var seq = ('*' + t + '*').split('');
+  for (i = 0; i < seq.length; i++) {
+    var p = C39[seq[i]];
+    for (k = 0; k < 9; k++) {
+      var wd = p.charAt(k) === 'w' ? w : n;
+      if (k % 2 === 0) bars += '<rect x="' + x.toFixed(2) + '" y="0" width="' + wd + '" height="' + (h || 34) + '"/>';
+      x += wd;
+    }
+    x += n;
+  }
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="' + Math.ceil(x) + '" height="' + (h || 34) + '" viewBox="0 0 ' + Math.ceil(x) + ' ' + (h || 34) + '" fill="#000">' + bars + '</svg>';
+}
 /* ---- challan: boxed GST-style delivery-challan layout ---- */
 var GCSS = '.g{border:1.5px solid #131311;font-size:13px;color:#111;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
   '.g .gt{background:#131311;color:#FF9800;text-align:center;font-weight:800;font-size:17px;letter-spacing:6px;padding:9px}' +
@@ -1442,6 +1462,7 @@ var GCSS = '.g{border:1.5px solid #131311;font-size:13px;color:#111;-webkit-prin
   '.g .gi td{height:56px;vertical-align:top;border-bottom:0;font-weight:600}.g .gi tr.tot td{height:40px;background:#f6f6f6;font-weight:800;font-size:13px;vertical-align:middle;border-top:2px solid #131311;border-bottom:1px solid #999}.g .gi tr.tot td+td{background:#fff}' +
   '.g .rmk{padding:11px 18px;border-bottom:1px solid #999}.g .rm{min-height:48px;padding:2px 0;font-size:14px;line-height:24px;background:repeating-linear-gradient(to bottom,transparent 0,transparent 23px,#cfcfcf 23px,#cfcfcf 24px)}' +
   '.g .acc{margin-top:9px;font-size:12px;color:#333;line-height:1.9}.g .acc i{display:inline-block;width:11px;height:11px;border:1.3px solid #333;margin:0 5px -1px 12px}.g .acc i:first-of-type{margin-left:6px}' +
+  '.g .bc{margin-top:10px;text-align:right}.g .bc svg{display:inline-block;max-width:100%;height:34px}.g .bc div{font-size:10px;letter-spacing:3px;color:#444;margin-top:2px}' +
   '.g .gb{display:flex}.g .gb>div{flex:1;padding:11px 18px;min-height:140px;position:relative}.g .gb>div+div{border-left:1px solid #999}.g .gb p{margin:3px 0;font-size:11.5px;line-height:1.6;color:#333}.g .gb p.em b{color:#111}' +
   '.g .gb .sig{position:absolute;left:18px;right:18px;bottom:10px;text-align:center;font-size:10.5px;letter-spacing:.5px;color:#444;border-top:1px solid #333;padding-top:4px}';
 function challanDoc(c) {
@@ -1452,7 +1473,7 @@ function challanDoc(c) {
   var g = '<div class="g"><div class="gt">SERVICE CHALLAN</div>' +
     '<div class="gc"><div class="cn"><b>PLACE<span>WELL</span> RETAIL</b><div class="lg">' + esc(COMPANY.legal) + '</div><div>' + L.join('<br>') + '</div><div>' + esc(COMPANY.taxLine) + '</div></div><img src="' + PRINT_LOGO + '" alt=""></div>' +
     '<div class="gr"><div><h4>Challan details</h4>' + K('Challan No.', c.no) + K('Date', c.Date) + K('Due date', j ? j.DueDate : c.Due) + K('Job No.', c.JobNo || c.no) + K('Store', c.Store) + K('Call type', c.CallType || 'Regular Sales') + K('Service type', c.ServiceType || 'Repair') + '</div>' +
-    '<div><h4>Customer details</h4>' + K('Name', c.Customer) + K('Mobile', c.Phone) + K('Email', c.Email) + K('Address', c.Address) + '</div></div>' +
+    '<div><h4>Customer details</h4>' + K('Name', c.Customer) + K('Mobile', c.Phone) + K('Email', c.Email) + K('Address', c.Address) + (code39(c.no) ? '<div class="bc">' + code39(c.no) + '<div>' + esc(c.no) + '</div></div>' : '') + '</div></div>' +
     '<div class="gr"><div><h4>Problem reported</h4><div style="min-height:54px;font-size:14px">' + esc(c.Problem || '') + '</div></div></div>' +
     '<table class="gi"><tr><th style="width:7%">Sr.</th><th>Item Description</th><th style="width:25%">Serial / IMEI</th><th style="width:8%">Qty</th><th style="width:20%">Warranty</th></tr>' +
     '<tr><td style="text-align:center">1</td><td>' + esc(item) + '</td><td>' + esc(c.Serial || '') + '</td><td style="text-align:center">1</td><td>' + esc(c.Warranty || '') + '</td></tr>' +
