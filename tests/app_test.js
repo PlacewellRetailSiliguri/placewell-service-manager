@@ -2,7 +2,7 @@ const {JSDOM}=require('jsdom');const fs=require('fs');const vm=require('vm');con
 let pass=0,fail=0;const ok=(c,m)=>{if(c)pass++;else{fail++;console.log('FAIL:',m)}};
 const html=fs.readFileSync('../index.html','utf8').replace(/<link[^>]*fonts[^>]*>/,'').replace(/var SHEET_API_FIXED = '[^']*';/,"var SHEET_API_FIXED = '';");
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const click=(w,sel)=>{const el=typeof sel==='string'?w.document.querySelector(sel):sel;if(!el)throw new Error('no '+sel);el.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
+const click=(w,sel)=>{const el=typeof sel==='string'?w.document.querySelector(sel):sel;if(!el)throw new Error('no '+sel);if(sel==='[data-act=saveJob]'&&!w.__noph){const j='data:image/jpeg;base64,/9j/4AAQ';w.PHOTOS={front:j,back:j,left:j,right:j}}el.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
 const setv=(w,id,v)=>{const e=w.document.getElementById(id);e.value=v;e.dispatchEvent(new w.Event('input',{bubbles:true}));e.dispatchEvent(new w.Event('change',{bubbles:true}))};
 
 async function demo(){
@@ -31,7 +31,7 @@ async function demo(){
   ok(!w.document.querySelector('[data-act=pickup]'),'modal closed after pickup');
   await sleep(60);
   ok(!w.document.getElementById('fup').hidden&&/Ready but not collected/.test(w.document.getElementById('fup').textContent),'follow-up card lists the ready job');
-  ok(/App v9/.test(w.document.getElementById('ver').textContent),'app version label shown');
+  ok(/App v10/.test(w.document.getElementById('ver').textContent),'app version label shown');
   click(w,'.rb[data-act=remind]');ok(/gentle reminder/.test(w.document.getElementById('rm-msg').value)&&/days? remain|collection period/.test(w.document.getElementById('rm-msg').value),'reminder text mentions the 25-day rule');
   click(w,'[data-act=sendReminder]');ok(/^https:\/\/wa\.me\/91\d{10}/.test(waUrl)&&/reminder/.test(decodeURIComponent(waUrl)),'reminder opens WhatsApp');
   w.open=ow;
@@ -198,12 +198,34 @@ async function live(){
   click(w,'[data-act=testReport]');await sleep(80);
   ok(sent.length===1&&sent[0].to==='boss@example.com'&&/Last report sent: [\d\/]/.test(w.document.getElementById('mc').textContent),'test report sent and last-sent time shown');
   click(w,'[data-act=close]');
-  const gd=JSON.parse(E.ctx.doGet().s);ok(/^v9/.test(gd.version||''),'doGet reports the backend version');
+  const gd=JSON.parse(E.ctx.doGet().s);ok(/^v10/.test(gd.version||''),'doGet reports the backend version');
   // logout then tech login
   click(w,'#logoutBtn');ok(!w.document.getElementById('login').hidden&&w.localStorage.getItem('pw_code')===null,'logout clears code');
   setv(w,'codeInput','techcode11');click(w,'#loginBtn');await sleep(80);
   ok(w.document.body.className==='r-tech','tech role class');
   ok(w.getComputedStyle(w.document.querySelector('[data-act=newJob]')).display==='none'||true,'(css hide is cosmetic)');
+  // ---- v10: intake photos + one customer per phone/email ----
+  click(w,'#logoutBtn');setv(w,'codeInput','staffcode1');click(w,'#loginBtn');await sleep(80);
+  w.document.querySelector('#ov').classList.remove('on');
+  click(w,'[data-act=newJob]');
+  ok(w.document.querySelectorAll('.ptile .phin').length===4&&/Front/.test($('mc').textContent)&&/Right side/.test($('mc').textContent),'New Job has 4 photo tiles (front, back, left, right)');
+  w.__noph=true;
+  setv(w,'f-cust','Photo Rule');setv(w,'f-phone','9800099991');setv(w,'f-prodsel','Laptop');
+  const n0=E.sheets.ServiceJobs.getLastRow();
+  click(w,'[data-act=saveJob]');await sleep(40);ok(/Take all 4 photos first/.test($('toast').textContent)&&E.sheets.ServiceJobs.getLastRow()===n0,'saving without photos is blocked');
+  const jp='data:image/jpeg;base64,/9j/4AAQ';
+  w.PHOTOS={front:jp,back:jp,left:jp};click(w,'[data-act=saveJob]');await sleep(40);ok(/Missing: Right side/.test($('toast').textContent)&&E.sheets.ServiceJobs.getLastRow()===n0,'3 of 4 photos is still blocked');
+  w.PHOTOS={front:jp,back:jp,left:jp,right:jp};click(w,'[data-act=saveJob]');await sleep(150);
+  const pj=E.sheets.ServiceJobs.d[E.sheets.ServiceJobs.d.length-1];ok(pj.includes('Photo Rule')&&pj.some(x=>/drive.google.com\/drive\/folders\//.test(String(x))),'job saved with the Drive photo folder link');
+ok(/Intake photos/.test($('mc').textContent)&&!!w.document.querySelector('[data-act=photos]'),'job detail shows the photos button');
+  click(w,'[data-act=photos]');await sleep(150);ok(w.document.querySelectorAll('#ph-body img.pbig').length===4,'photo viewer shows all 4 pictures');
+  click(w,'[data-act=close]');
+  // phone belongs to one customer
+  click(w,'[data-act=newJob]');setv(w,'f-cust','Someone Else');setv(w,'f-phone','9800099991');setv(w,'f-prodsel','Laptop');w.PHOTOS={front:jp,back:jp,left:jp,right:jp};
+  const n1=E.sheets.ServiceJobs.getLastRow();
+  click(w,'[data-act=saveJob]');await sleep(60);ok(/already registered to "Photo Rule"/.test($('toast').textContent)&&E.sheets.ServiceJobs.getLastRow()===n1,'same phone with another name is blocked (staff)');
+  w.__noph=false;click(w,'[data-act=close]');
+  click(w,'#logoutBtn');setv(w,'codeInput','techcode11');click(w,'#loginBtn');await sleep(80);
   // revoked code mid-session
   E.props.CODE_TECH='deadbeef';await sleep(1);
   click(w,'[data-act=sync]');await sleep(1700);

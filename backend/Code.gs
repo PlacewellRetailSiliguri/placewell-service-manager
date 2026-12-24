@@ -18,8 +18,12 @@
  */
 
 var TZ = 'Asia/Kolkata';
-var BACKEND_VERSION = 'v9 followup 2026-12-24';   // open your /exec link in a browser: it should show this
-var MAX_BODY = 20000;                 // characters; rejects oversized requests
+var BACKEND_VERSION = 'v10 photos-unique 2026-12-24';   // open your /exec link in a browser: it should show this
+var MAX_BODY = 20000;                 // characters; rejects oversized requests (normal requests)
+var MAX_BODY_PHOTO = 4000000;         // a new job with its 4 intake photos
+var PHOTO_FOLDER = 'Placewell Service Photos';   // created next to the Sheet
+var PHOTO_SIDES = ['front', 'back', 'left', 'right'];
+var MAX_PHOTO_CHARS = 900000;         // per photo, base64 text
 
 // ----------------------------------------------------------------------------
 // Sheet definitions
@@ -36,7 +40,8 @@ var CFG = {
       'Brand', 'Serial', 'Problem', 'Technician', 'Estimate', 'FinalAmount', 'Payment',
       'Status', 'DeliveryDate', 'ChallanNo', 'Remarks', 'CreatedByRole', 'CreatedAt', 'UpdatedAt', 'Store',
       'Model', 'IDType', 'Warranty', 'PartCheck', 'JobSheet', 'PaymentMode', 'GST',
-      'Landmark', 'City', 'District', 'State', 'Pincode', 'Email', 'ReadyDate', 'LastReminder'],
+      'Landmark', 'City', 'District', 'State', 'Pincode', 'Email', 'ReadyDate', 'LastReminder', 'PhotoFolder'],
+    photos: true,
     add: ['Date', 'DueDate', 'Customer', 'Phone', 'Address', 'Product', 'Brand', 'Serial',
       'Problem', 'Technician', 'Estimate', 'Remarks', 'Store', 'Model', 'IDType', 'Warranty',
       'Landmark', 'City', 'District', 'State', 'Pincode', 'Email'],
@@ -431,9 +436,10 @@ function doPost(e) {
   var out;
   try {
     var raw = (e && e.postData && e.postData.contents) || '';
-    if (raw.length > MAX_BODY) throw user_('Request too large');
+    if (raw.length > MAX_BODY_PHOTO) throw user_('Request too large');
     var req;
     try { req = JSON.parse(raw); } catch (x) { throw user_('Bad request'); }
+    if (raw.length > MAX_BODY && !(req && req.action === 'add' && req.type === 'jobs')) throw user_('Request too large');
     out = handle_(req || {});
   } catch (err) {
     out = fail_(err);
@@ -466,6 +472,8 @@ function handle_(req) {
       return sendReportNow_(role);
     case 'backupNow':
       return backupNow_(role);
+    case 'getPhotos':
+      return getPhotos_(req.type, req.id);
     case 'add':
       return locked_(function () { return add_(role, req.type, req.data); });
     case 'update':
@@ -491,6 +499,10 @@ function add_(role, type, data) {
   cfg.required.forEach(function (k) {
     if (!rec[k]) throw user_(k + ' is required');
   });
+  if (type === 'jobs' || type === 'challans') {
+    checkIdentity_(rec.Customer, rec.Phone, rec.Email, null, role === 'owner' && data.ForceShared === 'Yes');
+  }
+  var photos = cfg.photos ? checkPhotos_(data.Photos) : null;
   var d = cfg.defaults();
   Object.keys(d).forEach(function (k) { if (rec[k] === undefined || rec[k] === '') rec[k] = d[k]; });
   Object.keys(cfg.fixed).forEach(function (k) { rec[k] = cfg.fixed[k]; });
@@ -498,6 +510,7 @@ function add_(role, type, data) {
   var sh = sheetFor_(cfg);
   rec[cfg.idCol] = nextId_(sh, cfg);
   if (cfg.afterId) cfg.afterId(rec);
+  if (photos) rec.PhotoFolder = savePhotos_(rec[cfg.idCol], photos);
   rec.CreatedByRole = role;
   rec.CreatedAt = nowIso_();
   rec.UpdatedAt = rec.CreatedAt;
@@ -520,7 +533,7 @@ function update_(role, type, id, data) {
     if (type !== 'jobs') throw user_('Your access level cannot change this');
     allowed = TECH_JOB_FIELDS;
   }
-  var keys = Object.keys(data);
+  var keys = Object.keys(data).filter(function (k) { return k !== 'ForceShared'; });
   if (!keys.length) throw user_('Nothing to update');
   keys.forEach(function (k) {
     if (allowed.indexOf(k) < 0) throw user_('You cannot change ' + k);
@@ -540,6 +553,12 @@ function update_(role, type, id, data) {
   var sh = sheetFor_(cfg);
   var rowIdx = findRow_(sh, cfg, id);
   if (!rowIdx) throw user_('Record not found (someone may have deleted it)');
+  if (type === 'jobs' || type === 'challans') {
+    var oldv = function (k) { return sh.getRange(rowIdx, cfg.headers.indexOf(k) + 1).getDisplayValues()[0][0]; };
+    var curv = function (k) { return k in clean ? clean[k] : oldv(k); };
+    var changed = ('Phone' in clean && clean.Phone !== oldv('Phone')) || ('Email' in clean && String(clean.Email).toLowerCase() !== String(oldv('Email')).toLowerCase());
+    if (changed) checkIdentity_(curv('Customer'), curv('Phone'), curv('Email'), id, role === 'owner' && data.ForceShared === 'Yes');   // unchanged numbers are never re-checked
+  }
   // GST is always worked out here, never taken from the phone.
   if (type === 'jobs' && ('FinalAmount' in clean || 'PaymentMode' in clean)) {
     var cur = function (k) { return k in clean ? clean[k] : sh.getRange(rowIdx, cfg.headers.indexOf(k) + 1).getDisplayValues()[0][0]; };
@@ -597,6 +616,83 @@ function readAll_(cfg) {
     out.push(o);
   });
   return out;
+}
+
+// ----------------------------------------------------------------------------
+// One phone number / one email = one customer
+//   The same customer may have many jobs. A phone or email that already belongs to a
+//   DIFFERENT customer name is refused (only the owner can allow a shared number).
+// ----------------------------------------------------------------------------
+function nameKey_(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').replace(/^ | $/g, ''); }
+
+function checkIdentity_(name, phone, email, skipId, force) {
+  if (force) return;
+  var me = nameKey_(name);
+  var phoneOwner = '', emailOwner = '';
+  [CFG.jobs, CFG.challans].forEach(function (cfg) {
+    readAll_(cfg).forEach(function (r) {
+      if (skipId && r[cfg.idCol] === skipId) return;
+      if (nameKey_(r.Customer) === me) return;
+      if (phone && !phoneOwner && r.Phone === phone) phoneOwner = r.Customer;
+      if (email && !emailOwner && String(r.Email).toLowerCase() === email) emailOwner = r.Customer;
+    });
+  });
+  if (phoneOwner) throw user_('DUPLICATE: Phone ' + phone + ' is already registered to "' + phoneOwner + '". One phone number belongs to one customer. Use the same name, or correct the number.');
+  if (emailOwner) throw user_('DUPLICATE: Email ' + email + ' is already registered to "' + emailOwner + '". One email belongs to one customer. Use the same name, or correct the email.');
+}
+
+// ----------------------------------------------------------------------------
+// Intake photos: front, back, left, right (all four compulsory for a new job).
+// Stored in Drive: "Placewell Service Photos" / <job id> / <job id>_front.jpg ...
+// in the same Drive folder as this Sheet.
+// ----------------------------------------------------------------------------
+function checkPhotos_(p) {
+  if (!p || typeof p !== 'object') throw user_('Photos are compulsory: take front, back, left and right photos of the product');
+  var out = {};
+  PHOTO_SIDES.forEach(function (side) {
+    var v = p[side];
+    if (typeof v !== 'string' || !v) throw user_('Photo missing: ' + side + ' side. All 4 photos are compulsory');
+    var m = /^data:image\/jpeg;base64,([A-Za-z0-9+\/=]+)$/.exec(v);
+    if (!m) throw user_('The ' + side + ' photo is not a valid picture. Retake it');
+    if (m[1].length > MAX_PHOTO_CHARS) throw user_('The ' + side + ' photo is too large. Retake it');
+    out[side] = m[1];
+  });
+  return out;
+}
+
+function photoParent_() {
+  var f = DriveApp.getFileById(SpreadsheetApp.getActiveSpreadsheet().getId());
+  var ps = f.getParents();
+  return ps.hasNext() ? ps.next() : DriveApp.getRootFolder();
+}
+
+function savePhotos_(id, photos) {
+  var root = photoParent_();
+  var it = root.getFoldersByName(PHOTO_FOLDER);
+  var top = it.hasNext() ? it.next() : root.createFolder(PHOTO_FOLDER);
+  var dir = top.createFolder(id);
+  PHOTO_SIDES.forEach(function (side) {
+    var bytes = Utilities.base64Decode(photos[side]);
+    if (!(bytes[0] === -1 && bytes[1] === -40)) throw user_('The ' + side + ' photo is not a valid picture. Retake it');   // JPEG starts FF D8
+    dir.createFile(Utilities.newBlob(bytes, 'image/jpeg', id + '_' + side + '.jpg'));
+  });
+  return dir.getUrl();
+}
+
+function getPhotos_(type, id) {
+  var cfg = cfgFor_(type);
+  if (!cfg.photos) throw user_('No photos for this record type');
+  var sh = sheetFor_(cfg), row = findRow_(sh, cfg, id);
+  if (!row) throw user_('Record not found');
+  var url = sh.getRange(row, cfg.headers.indexOf('PhotoFolder') + 1).getDisplayValues()[0][0];
+  var m = /folders\/([A-Za-z0-9_-]+)/.exec(url || '');
+  if (!m) return { ok: true, photos: {}, folder: '' };
+  var dir = DriveApp.getFolderById(m[1]), res = {};
+  PHOTO_SIDES.forEach(function (side) {
+    var files = dir.getFilesByName(id + '_' + side + '.jpg');
+    if (files.hasNext()) res[side] = 'data:image/jpeg;base64,' + Utilities.base64Encode(files.next().getBlob().getBytes());
+  });
+  return { ok: true, photos: res, folder: url };
 }
 
 function nextId_(sh, cfg) {

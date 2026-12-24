@@ -8,7 +8,7 @@ const P=o=>JSON.parse(c.doPost({postData:{contents:JSON.stringify(o)}}).s);const
 let triggers=[];c.ScriptApp={getProjectTriggers:()=>triggers.slice(),deleteTrigger:t=>{triggers=triggers.filter(x=>x!==t)},
  newTrigger:h=>{const t={h,getHandlerFunction:()=>h};const b={timeBased:()=>b,everyDays:()=>b,atHour:n=>{t.hour=n;return b},inTimezone:z=>{t.tz=z;return b},create:()=>{triggers.push(t);return t}};return b}};
 const mails=[];let mailFail=false;c.MailApp={sendEmail:o=>{if(mailFail)throw new Error('permission denied');mails.push(o)},getRemainingDailyQuota:()=>100};
-const copies=[];c.DriveApp={getFoldersByName:()=>({hasNext:()=>true,next:()=>({getFiles:()=>({hasNext:()=>false})})}),getFileById:()=>({makeCopy:n=>copies.push(n)})};
+const copies=[];c.DriveApp={getFoldersByName:()=>({hasNext:()=>true,next:()=>({getFiles:()=>({hasNext:()=>false})})}),getFileById:()=>({makeCopy:n=>copies.push(n),getParents:()=>({hasNext:()=>false})}),getRootFolder:()=>{const d={getFoldersByName:()=>({hasNext:()=>false}),createFolder:()=>d,createFile:()=>{},getUrl:()=>'https://drive.google.com/drive/folders/T1'};return d}};
 c.SpreadsheetApp.getActiveSpreadsheet=((o)=>()=>{const s=o();s.getName=()=>'Placewell';s.getId=()=>'x';return s})(c.SpreadsheetApp.getActiveSpreadsheet);
 const fd=c.Utilities.formatDate;c.Utilities.formatDate=(d,tz,f)=>f==='yyyy-MM-dd_HHmm'?'2026-12-17_0200':fd(d,tz,f);
 // roles
@@ -32,8 +32,9 @@ ok(triggers.length===1&&triggers[0].h==='backupNow'&&triggers[0].hour===5,'chang
 r=P({code:O,action:'setSettings',data:Object.assign({},base,{backupOn:false,reportOn:false})});ok(triggers.length===0,'both off removes all jobs');
 P({code:O,action:'setSettings',data:Object.assign({},base,{reportTo:'a@b.com; c@d.com'})});ok(P({code:O,action:'getSettings'}).settings.reportTo==='a@b.com,c@d.com','emails split and cleaned');
 // report content
-P({code:S,action:'add',type:'jobs',data:{Customer:'Secret Name',Phone:'9812345678',Product:'Laptop <b>X</b>',Store:'City Centre',DueDate:'2020-01-01'}});
-P({code:S,action:'add',type:'jobs',data:{Customer:'Other',Phone:'9812345679',Product:'Phone',Store:'Hill Cart Road'}});
+const J='data:image/jpeg;base64,'+Buffer.from([255,216,255,224,0,16]).toString('base64');
+P({code:S,action:'add',type:'jobs',data:{Photos:{front:J,back:J,left:J,right:J},Customer:'Secret Name',Phone:'9812345678',Product:'Laptop <b>X</b>',Store:'City Centre',DueDate:'2020-01-01'}});
+P({code:S,action:'add',type:'jobs',data:{Photos:{front:J,back:J,left:J,right:J},Customer:'Other',Phone:'9812345679',Product:'Phone',Store:'Hill Cart Road'}});
 r=P({code:O,action:'sendReportNow'});ok(r.ok&&mails.length===1&&mails[0].to==='a@b.com,c@d.com','test report sent to saved addresses');
 const m=mails[0];
 ok(/Jobs received today: 2/.test(m.body)&&/City Centre: 1/.test(m.body)&&/Overdue jobs: 1/.test(m.body),'report counts correct: '+m.body.split('\n').slice(2,9).join(' / '));

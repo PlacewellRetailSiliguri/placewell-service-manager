@@ -170,6 +170,7 @@ select.fi option{background:var(--s2)}
 .f2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .chk{display:flex;gap:10px;align-items:center;font-size:14px;color:var(--ink2);margin:-6px 0 14px;cursor:pointer}
 .chk input{width:20px;height:20px;accent-color:var(--amber);flex-shrink:0}
+.pgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ptile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:104px;border:2px dashed var(--bd2);border-radius:12px;padding:8px;cursor:pointer;text-align:center;overflow:hidden;background:var(--s1)}.ptile input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}.ptile b{font-size:14px}.ptile small{color:var(--ink3);font-size:12px}.ptile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.ptile.ok{border:2px solid var(--green)}.ptile .tag{position:absolute;left:6px;bottom:6px;background:rgba(0,0,0,.72);color:#fff;font-size:12px;font-weight:600;padding:2px 8px;border-radius:8px}.pbig{width:100%;border-radius:10px;margin:0 0 4px;display:block}.pcap{font-size:13px;font-weight:600;margin:10px 0 4px}
 .hint{font-size:13px;color:var(--ink2);margin:-6px 0 14px;min-height:18px}
 .ab2{border:1px solid var(--bd);border-radius:14px;padding:12px 12px 2px;margin:4px 0 14px}.abh{font-family:var(--fh);font-weight:700;font-size:13px;color:var(--amber);margin-bottom:10px}
 .fup{margin-bottom:14px}.fg3{font-size:12px;color:var(--ink3);margin:10px 0 4px;font-family:var(--fh);font-weight:700}.fg3 b{color:var(--amber)}
@@ -405,7 +406,7 @@ var KNOWN_TECHS = ['Rohan'];       // starting suggestions. Add your technicians
 var KNOWN_VENDORS = [];            // same for vendors
 
 /* ---- product lists. Add names here; anything else can be typed through "Other". ---- */
-var APP_VERSION = 'v9.1 2026-12-24';
+var APP_VERSION = 'v10 2026-12-24';
 var STUCK_DAYS = 7, REMIND_EVERY = 7, SCRAP_DAYS = 25;
 var GST_RATE = 0.18;               // added to online payments only. Must match GST_RATE in Code.gs.
 var DESKTOP = 'Desktop / All in One';
@@ -593,6 +594,8 @@ function checkBackend(rec) { if (LIVE && rec.Pincode === undefined) setTimeout(f
 function explain(e) {
   if (e && e.auth) { logout('Your access code is no longer valid. Please log in again.'); return; }
   var m = (e && e.message) || '';
+  if (/^Request too large/i.test(m)) m = OLD_BACKEND;
+  if (/^DUPLICATE: /.test(m)) m = m.slice(11) + ' Use the same name or correct it.';
   if (/^Unknown action/i.test(m)) m = 'Your Google backend is an older version. In Apps Script: Deploy > Manage deployments > pencil icon > New version > Deploy.';
   if (/^You cannot change (Model|IDType|Warranty|PartCheck|JobSheet|PaymentMode|Landmark|City|District|State|Pincode|Email)/.test(m)) m = OLD_BACKEND;
   if (!m || e.name === 'TypeError' || /fetch|network|reachable/i.test(m)) m = 'No connection. NOT saved. Please try again.';
@@ -657,7 +660,7 @@ function demoAdd(type, data) {
   var cfg = { jobs: ['PW-', 4], challans: ['PW-C-', 4], vendors: ['PW-V-', 4] }[type];
   demoSeq[type]++;
   var n = String(demoSeq[type]); while (n.length < cfg[1]) n = '0' + n;
-  var rec = Object.assign({}, data);
+  var rec = Object.assign({}, data); delete rec.ForceShared; delete rec.Photos;
   rec[idCol(type)] = cfg[0] + n;
   if (type === 'jobs') { rec.ChallanNo = rec.JobID; rec.Status = 'Pending'; rec.Payment = 'Due'; rec.FinalAmount = ''; rec.DeliveryDate = ''; rec.Date = rec.Date || td(); }
   if (type === 'challans') rec.Date = rec.Date || td();
@@ -667,7 +670,7 @@ function demoAdd(type, data) {
 }
 function demoUpd(type, id, data) {
   var rec = byId(listFor(type), idCol(type), id);
-  Object.keys(data).forEach(function (k) { var v = String(data[k]); if (/^\d{4}-\d{2}-\d{2}$/.test(v)) v = fmt(new Date(v + 'T00:00:00')); rec[k] = v; });
+  Object.keys(data).forEach(function (k) { if (k === 'ForceShared') return; var v = String(data[k]); if (/^\d{4}-\d{2}-\d{2}$/.test(v)) v = fmt(new Date(v + 'T00:00:00')); rec[k] = v; });
   if (type === 'jobs' && data.Status === 'Delivered' && !rec.DeliveryDate) rec.DeliveryDate = td();
   if (type === 'jobs' && ('FinalAmount' in data || 'PaymentMode' in data)) rec.GST = String(gstOn(rec.FinalAmount, rec.PaymentMode) || '');
   if (type === 'vendors' && data.Status === 'Received Back' && !rec.ActualReturn) rec.ActualReturn = td();
@@ -1027,12 +1030,85 @@ function saveParts(btn, id) {
   busy(btn, updRec('jobs', id, { PartCheck: text })).then(function (rec) { replaceLocal('jobs', rec); renderAll(); toast('Part check saved'); openJob(id); }).catch(explain);
 }
 
+/* ---- intake photos (front / back / left / right): compulsory for a new job ---- */
+var PHOTO_SIDES = [['front', 'Front'], ['back', 'Back'], ['left', 'Left side'], ['right', 'Right side']];
+var PHOTOS = {};
+function photoTiles() {
+  PHOTOS = {};
+  return '<div class="fg"><label class="fl">Product photos (all 4 compulsory)</label><div class="pgrid">' + PHOTO_SIDES.map(function (p) {
+    return '<label class="ptile" id="pt-' + p[0] + '"><input type="file" accept="image/*" capture="environment" data-side="' + p[0] + '" class="phin"><b>' + p[1] + '</b><small>Tap to take photo</small></label>';
+  }).join('') + '</div></div>';
+}
+function shrinkPhoto(file) {
+  return new Promise(function (resolve, reject) {
+    var fr = new FileReader();
+    fr.onerror = function () { reject(new Error('Could not read the photo')); };
+    fr.onload = function () {
+      var im = new Image();
+      im.onerror = function () { reject(new Error('This file is not a picture')); };
+      im.onload = function () {
+        var m = 1280, w = im.naturalWidth, h = im.naturalHeight, k = Math.min(1, m / Math.max(w, h));
+        var c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
+        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+        resolve(c.toDataURL('image/jpeg', 0.72));
+      };
+      im.src = fr.result;
+    };
+    fr.readAsDataURL(file);
+  });
+}
+function onPhotoPicked(inp) {
+  var side = inp.getAttribute('data-side'), f = inp.files && inp.files[0]; if (!f) return;
+  shrinkPhoto(f).then(function (url) {
+    PHOTOS[side] = url;
+    var t = $('pt-' + side); t.classList.add('ok');
+    var old = t.querySelector('img'); if (old) old.remove();
+    var im = document.createElement('img'); im.src = url; im.alt = side; t.appendChild(im);
+    var tg = t.querySelector('.tag'); if (!tg) { tg = document.createElement('span'); tg.className = 'tag'; t.appendChild(tg); }
+    tg.textContent = '\u2713 ' + t.querySelector('b').textContent + ' (tap to retake)';
+  }).catch(function (e) { toast(e.message || 'Photo failed. Try again'); });
+}
+function photosReady() {
+  var miss = PHOTO_SIDES.filter(function (p) { return !PHOTOS[p[0]]; }).map(function (p) { return p[1]; });
+  if (miss.length) { toast('Take all 4 photos first. Missing: ' + miss.join(', ')); var t = $('pt-' + PHOTO_SIDES.filter(function (p) { return !PHOTOS[p[0]]; })[0][0]); if (t && t.scrollIntoView) t.scrollIntoView({ block: 'center' }); return false; }
+  return true;
+}
+function openPhotos(id) {
+  var j = byId(jobs, 'JobID', id); if (!j) return;
+  openModal('<div class="mh"><div class="mt">Photos ' + esc(id) + '</div></div><div id="ph-body"><p style="color:var(--ink3)">Loading photos&hellip;</p></div><button class="no" data-act="close">Close</button>');
+  if (!LIVE) { $('ph-body').innerHTML = '<p style="color:var(--ink3)">Demo mode: photos are only stored in the live version.</p>'; return; }
+  api('getPhotos', { type: 'jobs', id: id }).then(function (r) {
+    var h = PHOTO_SIDES.map(function (p) { return r.photos && r.photos[p[0]] ? '<div class="pcap">' + p[1] + '</div><img class="pbig" alt="' + p[1] + '" src="' + r.photos[p[0]] + '">' : ''; }).join('');
+    $('ph-body').innerHTML = h || '<p style="color:var(--ink3)">No photos found for this job.</p>';
+  }).catch(function (e) { $('ph-body').innerHTML = '<p style="color:var(--red)">' + esc((e && e.message) || 'Could not load photos') + '</p>'; });
+}
+
+/* ---- one phone number / one email = one customer ---- */
+function nameKey(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); }
+function identityClash(name, phone, email, skipId) {
+  var me = nameKey(name), p = last10(phone), em = String(email || '').toLowerCase(), hit = null;
+  jobs.concat(challans).forEach(function (r) {
+    if (hit || (skipId && (r.JobID === skipId || r.ChallanID === skipId)) || nameKey(r.Customer) === me) return;
+    if (p && last10(r.Phone) === p) hit = { what: 'Phone ' + phone, who: r.Customer };
+    else if (em && String(r.Email || '').toLowerCase() === em) hit = { what: 'Email ' + em, who: r.Customer };
+  });
+  return hit;
+}
+// returns true if saving may go on; owners may allow a shared number, staff may not
+function identityOk(data, skipId) {
+  var c = identityClash(data.Customer, data.Phone, data.Email, skipId); if (!c) return true;
+  var msg = c.what + ' is already registered to "' + c.who + '". One phone number / email belongs to one customer.';
+  if (ROLE === 'owner' && confirm(msg + '\n\nOwner: save anyway as a shared number?')) { data.ForceShared = 'Yes'; return true; }
+  if (ROLE !== 'owner') toast(msg + ' Use the same name or correct it.');
+  return false;
+}
+
 /* ---- service jobs ---- */
 function openNewJob() {
   openModal('<div class="mh"><div class="mt">+ New Service Job</div></div>' +
     '<div class="f2">' + fg('Received', 'f-date', 'type="date"', toISO(td())) + fg('Promise / due date', 'f-due', 'type="date"') + '</div>' + storeSel('f-store') +
     fg('Customer name', 'f-cust', 'autocomplete="off"') + fg('Mobile number', 'f-phone', 'type="tel" inputmode="numeric" maxlength="16" autocomplete="off" placeholder="10-digit mobile"') + '<div class="hist" id="f-hist" hidden></div>' + addrBlock('f') +
-    picker('f') + warrantySel('f-war') + '<div class="fg"><label class="fl" for="f-prob">Problem</label><textarea class="fi" id="f-prob" rows="2"></textarea></div>' +
+    picker('f') + warrantySel('f-war') + '<div class="fg"><label class="fl" for="f-prob">Problem</label><textarea class="fi" id="f-prob" rows="2"></textarea></div>' + photoTiles() +
     '<div class="f2">' + fg('Technician', 'f-tech', 'list="techs"') + fg('Diagnosis amount (Rs.)', 'f-est', 'type="number" inputmode="decimal" min="0"') + '</div>' + '<div class="hint">ONLY CASH PAYMENT</div>' + dl('techs', techNames()) +
     '<button class="go" data-act="saveJob">Save job</button><button class="no" data-act="close">Cancel</button>');
   setPick('f', '', '');
@@ -1046,10 +1122,14 @@ function saveJob(btn) {
   var data = { Date: v$('f-date'), DueDate: v$('f-due'), Customer: v$('f-cust'), Phone: ph.v, Product: pk.Product, Brand: pk.Brand, Model: pk.Model, IDType: pk.IDType, Serial: pk.Serial, Warranty: v$('f-war'), Problem: v$('f-prob'), Technician: v$('f-tech').trim(), Estimate: v$('f-est'), Store: v$('f-store') };
   var ad = readAddr('f'); if (!ad) return;
   Object.keys(ad).forEach(function (k) { data[k] = ad[k]; });
+  if (!photosReady()) return;
+  if (!identityOk(data)) return;
   remStore(data.Store);
-  busy(btn, addRec('jobs', data)).then(function (rec) {
+  if (LIVE) data.Photos = { front: PHOTOS.front, back: PHOTOS.back, left: PHOTOS.left, right: PHOTOS.right };
+  busy(btn, addRec('jobs', data), LIVE ? 'Saving photos… please wait' : 0).then(function (rec) {
+    PHOTOS = {};
     replaceLocal('jobs', rec); closeModal(); renderAll(); toast('Saved ' + rec.JobID);
-    openJob(rec.JobID); checkBackend(rec);
+    openJob(rec.JobID); checkBackend(rec); if (LIVE && rec.PhotoFolder === undefined) toast('WARNING: photos NOT saved. ' + OLD_BACKEND);
   }).catch(explain);
 }
 
@@ -1066,6 +1146,7 @@ function openJob(id) {
     sec('Product', kv('Product', j.Product) + kv('Brand', j.Brand) + kv('Model', j.Model) + kv(j.IDType === 'IMEI' ? 'IMEI' : 'Serial no.', j.Serial, 'mono') + kv('Warranty', j.Warranty) + kv('Technician', j.Technician || 'Unassigned') + kv('Problem', j.Problem, '', true) + (j.Remarks ? kv('Remarks', j.Remarks, '', true) : '')) +
     sec('Dates & money', kv('Received', j.Date, 'mono') + kv('Due', j.DueDate, 'mono') + kv('Diagnosis amount (cash only)', money(j.Estimate), 'mono') + kv('Final amount', money(j.FinalAmount), 'mono') + kv('Payment', j.Payment) + kv('Payment mode', j.PaymentMode) + kv('GST (18%)', j.GST ? money(j.GST) : '', 'mono') + kv('Total', j.FinalAmount ? money(totalOf(j)) : '', 'mono') + kv('Delivered', j.DeliveryDate, 'mono')) +
     (j.PartCheck ? sec('Part check', parseParts(j.PartCheck).map(function (r) { return kv(r.n, r.s + (r.t ? ' - ' + r.t : '')); }).join('')) : '') +
+    (j.PhotoFolder ? '<div class="ds"><div class="dt">Intake photos</div><div class="ab"><button class="as" data-act="photos" data-id="' + esc(id) + '">View 4 photos</button>' + (ROLE === 'owner' ? '<a class="ag" data-act="noop" target="_blank" rel="noopener" href="' + esc(j.PhotoFolder) + '">Open in Drive</a>' : '') + '</div></div>' : sec('Intake photos', kv('Photos', 'None (job created before photos were added)'))) +
     othersSec(j) +
     '<div class="ab">' + (telHref(j.Phone) ? '<a class="ag" data-act="noop" href="' + esc(telHref(j.Phone)) + '">' + ic('phone') + ' Call customer</a>' : '') +
     '<button class="ap" data-act="statusMenu" data-id="' + esc(id) + '">Update status</button>' +
@@ -1130,6 +1211,50 @@ function saveEdit(btn, id) {
   var ad = readAddr('e'); if (!ad) return;
   Object.keys(ad).forEach(function (k) { data[k] = ad[k]; });
   Object.keys(pk).forEach(function (k) { data[k] = pk[k]; });
+  if (data.Phone !== j.Phone || String(data.Email || '').toLowerCase() !== String(j.Email || '').toLowerCase()) {
+    var t = { Customer: j.Customer, Phone: data.Phone, Email: data.Email };
+    if (!identityOk(t, id)) return;
+    if (t.ForceShared) data.ForceShared = 'Yes';
+  }
+  busy(btn, updRec('jobs', id, data)).then(function (rec) { replaceLocal('jobs', rec); closeModal(); renderAll(); toast(id + ' updated'); }).catch(explain);
+}
+
+function deliverMenu(id) {
+  var j = byId(jobs, 'JobID', id); if (!j) return;
+  openModal('<div class="mh"><div class="mt">Deliver ' + esc(id) + '</div></div><p style="color:var(--ink3);font-size:12px;margin-bottom:12px">' + esc(j.Customer) + ' · ' + esc(j.Product) + '</p>' +
+    fg('Final amount (Rs.)', 'd-final', 'type="number" inputmode="decimal" min="0"', j.FinalAmount || j.Estimate) + sel('Payment', 'd-pay', ['Paid', 'Due'], j.Payment === 'Due' ? 'Paid' : j.Payment) +
+    modeSel('d-pay-mode', j.PaymentMode) + '<div class="hint" id="gsthint"></div>' +
+    '<label class="chk"><input type="checkbox" id="d-sheet"> Customer has returned the job sheet (No Job Sheet, No Return)</label>' +
+    '<button class="go" data-act="saveDeliver" data-id="' + esc(id) + '">Mark delivered</button><button class="no" data-act="close">Cancel</button>');
+  gstHint();
+}
+function saveDeliver(btn, id) {
+  if (!$('d-sheet').checked) return fieldErr('d-sheet', 'No Job Sheet, No Return. Collect the job sheet first.');
+  if (v$('d-pay') !== 'Due' && !v$('d-pay-mode')) return fieldErr('d-pay-mode', 'Choose Offline or Online payment');
+  busy(btn, updRec('jobs', id, { Status: 'Delivered', FinalAmount: v$('d-final'), Payment: v$('d-pay'), PaymentMode: v$('d-pay-mode'), JobSheet: 'Yes' })).then(function (rec) { replaceLocal('jobs', rec); closeModal(); renderAll(); toast(id + ' delivered'); }).catch(explain);
+}
+
+function openEditJob(id) {
+  var j = byId(jobs, 'JobID', id); if (!j) return;
+  openModal('<div class="mh"><div class="mt">Edit ' + esc(id) + '</div></div>' +
+    storeSel('e-store', j.Store) + fg('Technician', 'e-tech', 'list="techs"', j.Technician) + dl('techs', techNames()) +
+    '<div class="f2">' + fg('Due date', 'e-due', 'type="date"', toISO(j.DueDate)) + fg('Mobile number', 'e-phone', 'type="tel" inputmode="numeric" maxlength="16"', j.Phone) + '</div>' +
+    addrBlock('e', j) + picker('e', j) + warrantySel('e-war', j.Warranty) + '<div class="f2">' + fg('Diagnosis amount (Rs.)', 'e-est', 'type="number" min="0"', j.Estimate) + fg('Final amount (Rs.)', 'e-final', 'type="number" min="0"', j.FinalAmount) + '</div>' + '<div class="hint">Diagnosis amount: ONLY CASH PAYMENT</div>' +
+    sel('Payment', 'e-pay', j.Payment === 'Advance' ? ['Due', 'Advance', 'Paid'] : ['Due', 'Paid'], j.Payment) + modeSel('e-mode', j.PaymentMode) + '<div class="hint" id="gsthint"></div>' +
+    '<div class="fg"><label class="fl" for="e-rem">Remarks</label><textarea class="fi" id="e-rem" rows="2">' + esc(j.Remarks) + '</textarea></div>' +
+    '<button class="go" data-act="saveEdit" data-id="' + esc(id) + '">Save changes</button><button class="no" data-act="close">Cancel</button>');
+  setPick('e', j.Product, j.Brand, j.Model); gstHint();
+}
+function saveEdit(btn, id) {
+  var ph = normPhone(v$('e-phone'), true); if (ph.err) return fieldErr('e-phone', ph.err);
+  var j = byId(jobs, 'JobID', id); if (!j) return;
+  var pk = readPick('e', j.Serial || ''); if (!pk) return;
+  var data = { Technician: v$('e-tech'), DueDate: v$('e-due'), Phone: ph.v, Estimate: v$('e-est'), FinalAmount: v$('e-final'), Payment: v$('e-pay'), PaymentMode: v$('e-mode'), Warranty: v$('e-war'), Remarks: v$('e-rem'), Store: v$('e-store') };
+  var ad = readAddr('e'); if (!ad) return;
+  Object.keys(ad).forEach(function (k) { data[k] = ad[k]; });
+  Object.keys(pk).forEach(function (k) { data[k] = pk[k]; });
+  if ((data.Phone !== j.Phone || String(data.Email || '').toLowerCase() !== String(j.Email || '').toLowerCase()) && !identityOk({ Customer: j.Customer, Phone: data.Phone, Email: data.Email }, id)) return;
+  if (ROLE === 'owner' && !data.ForceShared && identityClash(j.Customer, data.Phone, data.Email, id) && (data.Phone !== j.Phone || String(data.Email || '').toLowerCase() !== String(j.Email || '').toLowerCase())) data.ForceShared = 'Yes';
   busy(btn, updRec('jobs', id, data)).then(function (rec) { replaceLocal('jobs', rec); closeModal(); renderAll(); toast(id + ' updated'); }).catch(explain);
 }
 
@@ -1152,6 +1277,7 @@ function saveChallan(btn) {
   var data = { JobNo: v$('c-job'), CallType: v$('c-type'), Customer: v$('c-cust'), Phone: ph.v, Product: pk.Product, Brand: pk.Brand, Model: pk.Model, IDType: pk.IDType, Serial: pk.Serial, Problem: v$('c-prob'), ServiceType: v$('c-svc'), Estimate: v$('c-est'), Store: v$('c-store') };
   var ad = readAddr('c'); if (!ad) return;
   Object.keys(ad).forEach(function (k) { data[k] = ad[k]; });
+  if (!identityOk(data)) return;
   remStore(data.Store);
   busy(btn, addRec('challans', data)).then(function (rec) { replaceLocal('challans', rec); closeModal(); renderAll(); toast('Saved ' + rec.ChallanID); checkBackend(rec); }).catch(explain);
 }
@@ -1652,7 +1778,7 @@ var ACTS = {
     i.type = show ? 'text' : 'password'; b.setAttribute('aria-pressed', show ? 'true' : 'false'); b.setAttribute('aria-label', show ? 'Hide access code' : 'Show access code');
     b.innerHTML = ic(show ? 'eyeoff' : 'eye'); i.focus();
   }, install: installFlow, hideInst: function () { store('local').set('pw_inst_hide', '1'); refreshInstallUI(); },
-  job: function (d) { openJob(d.id); }, challan: function (d) { openChallan(d.id); }, vendor: function (d) { openVendor(d.id); },
+  photos: function (d) { openPhotos(d.id); }, job: function (d) { openJob(d.id); }, challan: function (d) { openChallan(d.id); }, vendor: function (d) { openVendor(d.id); },
   newJob: openNewJob, newChallan: openNewChallan, newVendor: function (d) { openNewVendor(d.id); },
   saveJob: function (d, el) { saveJob(el); }, saveChallan: function (d, el) { saveChallan(el); }, saveVendor: function (d, el) { saveVendor(el); },
   statusMenu: function (d) { openStatusMenu(d.id); }, saveStatus: function (d, el) { saveStatus(el, d.id); },
@@ -1689,6 +1815,7 @@ document.addEventListener('change', function (e) {
   if (t === 'c-job') { var j = byId(jobs, 'JobID', e.target.value); if (j) { setIf('c-cust', j.Customer); setIf('c-phone', j.Phone); setIf('c-addr', j.Address); setIf('c-land', j.Landmark); setIf('c-city', j.City); setIf('c-dist', j.District); if (j.State) $('c-state').value = j.State; setIf('c-pin', j.Pincode); setIf('c-mail', j.Email); if (!v$('c-prodsel')) { if (j.IDType) $('c-idtype').value = j.IDType; setIf('c-serial', j.Serial); $('c-na').checked = v$('c-serial') === 'N/A'; setPick('c', j.Product, j.Brand, j.Model); } setIf('c-prob', j.Problem); setIf('c-est', j.Estimate); } }
   if (t === 'v-job') { var k = byId(jobs, 'JobID', e.target.value); if (k) { setIf('v-cust', k.Customer); setIf('v-prod', k.Product); setIf('v-brand', brandModel(k)); setIf('v-serial', k.Serial); setIf('v-prob', k.Problem); } }
 });
+document.addEventListener('change', function (e) { if (e.target.classList && e.target.classList.contains('phin')) onPhotoPicked(e.target); });
 document.addEventListener('input', function (e) { var t = e.target.id; if (t === 'f-phone') showHist('f'); else if (t === 'c-phone') showHist('c'); });
 document.addEventListener('visibilitychange', function () { if (!document.hidden && LIVE && CODE) { syncAll(true); checkUpdate(); } });
 setInterval(function () { if (!document.hidden && LIVE && CODE && !$('ov').classList.contains('on')) syncAll(true); }, 90000);

@@ -24,7 +24,18 @@ function makeEnv(){
     Utilities:{sleep(ms){ctx.__slept=(ctx.__slept||0)+ms},getUuid:()=>crypto.randomUUID(),
       computeDigest:(a,s)=>Array.from(crypto.createHash('sha256').update(s).digest()).map(b=>b>127?b-256:b),
       DigestAlgorithm:{SHA_256:1},
+      base64Decode:t=>Array.from(Buffer.from(t,'base64')).map(b=>b>127?b-256:b),
+      base64Encode:b=>Buffer.from(b.map(x=>x&255)).toString('base64'),
+      newBlob:(bytes,type,name)=>({bytes,type,name,getBytes:()=>bytes}),
       formatDate:(d,tz,f)=>{const p=n=>('0'+n).slice(-2);return f.startsWith('dd')?p(d.getDate())+'/'+p(d.getMonth()+1)+'/'+String(d.getFullYear()).slice(-2):d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'T'+p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds())}},
+    DriveApp:(()=>{const mkF=(n,p)=>{const f={n,p,folders:[],files:[],id:'F'+Math.random().toString(36).slice(2,9)};drv.all[f.id]=f;
+        f.getUrl=()=>'https://drive.google.com/drive/folders/'+f.id;
+        f.getFoldersByName=x=>{const m=f.folders.filter(y=>y.n===x);let i=0;return{hasNext:()=>i<m.length,next:()=>m[i++]}};
+        f.createFolder=x=>{const c=mkF(x,f);f.folders.push(c);return c};
+        f.createFile=bl=>{f.files.push(bl);return bl};
+        f.getFilesByName=x=>{const m=f.files.filter(y=>y.name===x).map(y=>Object.assign({},y,{getBlob:()=>y}));let i=0;return{hasNext:()=>i<m.length,next:()=>m[i++]}};return f};
+      const drv={all:{},root:null};drv.root=mkF('root',null);
+      return{getFileById:()=>({getParents:()=>{let d=false;return{hasNext:()=>!d,next:()=>{d=true;return drv.root}}}}),getRootFolder:()=>drv.root,getFolderById:id=>drv.all[id]}})(),
     ContentService:{createTextOutput:s=>({s,setMimeType(){return this}}),MimeType:{JSON:1}}};
   vm.createContext(ctx);
   vm.runInContext(fs.readFileSync('../backend/Code.gs','utf8'),ctx);

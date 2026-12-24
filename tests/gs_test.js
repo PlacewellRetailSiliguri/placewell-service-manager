@@ -20,8 +20,12 @@ const E=withCodes('ownercode1','staffcode1','techcode11');
 E.ctx.setAccessCodes();E.ctx.setupSheets();
 ok(Object.keys(E.props).every(k=>!/ownercode1|staffcode1|techcode11/.test(E.props[k])),'plain codes not stored');
 ok(!!E.sheets.ServiceJobs&&!!E.sheets.Challans&&!!E.sheets.VendorJobs&&!!E.sheets.ActivityLog,'4 tabs created');
-ok(E.sheets.ServiceJobs.d[0][0]==='JobID'&&E.sheets.ServiceJobs.d[0].length===37&&E.sheets.ServiceJobs.d[0][21]==='Store'&&E.sheets.ServiceJobs.d[0][28]==='GST'&&E.sheets.ServiceJobs.d[0][34]==='Email'&&E.sheets.ServiceJobs.d[0][36]==='LastReminder','job headers (new columns come after Store)');
-const P=(o)=>JSON.parse(E.ctx.doPost({postData:{contents:typeof o==='string'?o:JSON.stringify(o)}}).s);
+ok(E.sheets.ServiceJobs.d[0][0]==='JobID'&&E.sheets.ServiceJobs.d[0].length===38&&E.sheets.ServiceJobs.d[0][21]==='Store'&&E.sheets.ServiceJobs.d[0][28]==='GST'&&E.sheets.ServiceJobs.d[0][34]==='Email'&&E.sheets.ServiceJobs.d[0][36]==='LastReminder','job headers (new columns come after Store)');
+const PH=()=>{const j='data:image/jpeg;base64,'+Buffer.from([255,216,255,224,0,16,74,70,73,70]).toString('base64');return{front:j,back:j,left:j,right:j}};
+let _n=0;
+const P=(o)=>{ if(typeof o!=='string'&&o.action==='add'&&(o.type==='jobs'||o.type==='challans')&&o.data&&!o.strict){o=JSON.parse(JSON.stringify(o)); if(o.type==='jobs'&&!o.data.Photos)o.data.Photos=PH(); if(!o.data.Email&&!o.data.Phone)o.data.Phone=o.data.Phone; o.data.ForceShared="Yes"; o.code=O;}
+  delete(o&&o.strict); return JSON.parse(E.ctx.doPost({postData:{contents:typeof o==='string'?o:JSON.stringify(o)}}).s);};
+const PS=(o)=>JSON.parse(E.ctx.doPost({postData:{contents:JSON.stringify(o)}}).s);   // strict: no auto photos / override
 const O='ownercode1',S='staffcode1',T='techcode11';
 
 // auth
@@ -35,7 +39,7 @@ ok(P({code:S,action:'add',type:'__proto__',data:{}}).error==='Unknown record typ
 ok(P({code:S,action:'add',type:'constructor',data:{}}).error==='Unknown record type','constructor type blocked');
 
 // add jobs, numbering
-let a=P({code:S,action:'add',type:'jobs',data:{Customer:'Ravi',Product:'Laptop',Phone:'98320-91450',Serial:'abc 12345',Date:'2026-12-16',DueDate:'20/12/2026',Estimate:'1,500',Status:'Delivered',JobID:'PW-9999',Payment:'Paid'}});
+let a=PS({code:S,action:'add',type:'jobs',data:{Customer:'Ravi',Product:'Laptop',Phone:'98320-91450',Serial:'abc 12345',Date:'2026-12-16',DueDate:'20/12/2026',Estimate:'1,500',Status:'Delivered',JobID:'PW-9999',Payment:'Paid',Photos:PH()}});
 ok(a.ok&&a.record.JobID==='PW-0001','first id PW-0001 '+JSON.stringify(a));
 ok(a.record.Date==='16/12/26'&&a.record.DueDate==='20/12/26','dates normalised');
 ok(a.record.Status==='Pending'&&a.record.Payment==='Due','client cannot set Status/Payment on add');
@@ -153,6 +157,38 @@ ok(!up({PaymentMode:'Online'},T).ok,'technician cannot change payment mode');
 // vendor job with a 15-digit serial that is not an IMEI (laptop): allowed when the app says it is a Serial
 r=P({code:S,action:'add',type:'vendors',data:{VendorName:'V2',Product:'Laptop',Serial:'123456789012345',IDType:'Serial'}});ok(r.ok&&r.record.Serial==='123456789012345','vendor job accepts a 15-digit non-IMEI serial when IDType is Serial');
 r=P({code:S,action:'add',type:'vendors',data:{VendorName:'V3',Product:'Mobile',Serial:'123456789012345',IDType:'IMEI'}});ok(!r.ok,'vendor job still checks the IMEI check digit when IDType is IMEI');
+// ---- v10: intake photos + unique phone/email ----
+{ const base={Customer:'Photo Person',Phone:'9811100001',Product:'Laptop',Email:'photo.person@x.in'};
+  let r1=PS({code:S,action:'add',type:'jobs',data:base});ok(!r1.ok&&/Photos are compulsory/.test(r1.error),'job without photos refused');
+  const ph=PH();
+  r1=PS({code:S,action:'add',type:'jobs',data:Object.assign({},base,{Photos:{front:ph.front,back:ph.back,left:ph.left}})});ok(!r1.ok&&/Photo missing: right/.test(r1.error),'missing right photo refused');
+  r1=PS({code:S,action:'add',type:'jobs',data:Object.assign({},base,{Photos:Object.assign({},ph,{back:'data:image/png;base64,AAAA'})})});ok(!r1.ok&&/not a valid picture/.test(r1.error),'non-jpeg refused');
+  const bad=Buffer.from([1,2,3,4]).toString('base64');
+  r1=PS({code:S,action:'add',type:'jobs',data:Object.assign({},base,{Photos:Object.assign({},ph,{back:'data:image/jpeg;base64,'+bad})})});ok(!r1.ok&&/not a valid picture/.test(r1.error),'fake jpeg bytes refused');
+  r1=PS({code:S,action:'add',type:'jobs',data:Object.assign({},base,{Photos:Object.assign({},ph,{front:'data:image/jpeg;base64,'+'A'.repeat(950000)})})});ok(!r1.ok&&/too large/.test(r1.error),'oversize photo refused');
+  ok(P({code:S,action:'getAll'}).jobs.every(x=>x.Customer!=='Photo Person'),'refused jobs were not saved');
+  r1=PS({code:S,action:'add',type:'jobs',data:Object.assign({},base,{Photos:ph})});ok(r1.ok&&/drive.google.com\/drive\/folders\//.test(r1.record.PhotoFolder),'job with 4 photos saved, folder link stored');
+  const jid1=r1.record.JobID;
+  let g=PS({code:T,action:'getPhotos',type:'jobs',id:jid1});ok(g.ok&&Object.keys(g.photos).length===4&&/^data:image\/jpeg;base64,/.test(g.photos.left),'photos can be read back (any role)');
+  ok(!PS({code:S,action:'getPhotos',type:'vendors',id:'PW-V-0001'}).ok,'photos only for jobs');
+  ok(!PS({code:S,action:'update',type:'jobs',id:jid1,data:{PhotoFolder:'x'}}).ok,'PhotoFolder cannot be edited');
+  // unique phone / email = one customer
+  let u=PS({code:S,action:'add',type:'jobs',data:{Customer:'photo  person',Phone:'9811100001',Product:'Phone',Photos:ph}});ok(u.ok,'same customer (name spacing/case ignored) can have another job');
+  u=PS({code:S,action:'add',type:'jobs',data:{Customer:'Someone Else',Phone:'9811100001',Product:'Phone',Photos:ph}});ok(!u.ok&&/^DUPLICATE: Phone/.test(u.error)&&/Photo Person/.test(u.error),'same phone, different name refused');
+  u=PS({code:S,action:'add',type:'jobs',data:{Customer:'Someone Else',Phone:'9811100002',Email:'PHOTO.person@x.in',Product:'Phone',Photos:ph}});ok(!u.ok&&/^DUPLICATE: Email/.test(u.error),'same email (any case), different name refused');
+  u=PS({code:S,action:'add',type:'challans',data:{Customer:'Someone Else',Phone:'9811100001',Product:'Phone'}});ok(!u.ok&&/DUPLICATE/.test(u.error),'challan also checks against jobs');
+  u=PS({code:S,action:'add',type:'jobs',data:{Customer:'Someone Else',Phone:'9811100001',Product:'Phone',Photos:ph,ForceShared:'Yes'}});ok(!u.ok,'staff cannot override');
+  u=PS({code:O,action:'add',type:'jobs',data:{Customer:'Family Member',Phone:'9811100001',Product:'Phone',Photos:ph,ForceShared:'Yes'}});ok(u.ok,'owner can allow a shared number');
+  const other=PS({code:S,action:'add',type:'jobs',data:{Customer:'Unique Two',Phone:'9811100003',Product:'Phone',Photos:ph}}).record.JobID;
+  u=PS({code:S,action:'update',type:'jobs',id:other,data:{Phone:'9811100001'}});ok(!u.ok&&/DUPLICATE/.test(u.error),'editing a phone to someone else\'s number refused');
+  u=PS({code:S,action:'update',type:'jobs',id:other,data:{Phone:'9811100004'}});ok(u.ok,'editing to a free number allowed');
+  u=PS({code:S,action:'update',type:'jobs',id:other,data:{Customer:'Unique Two Fixed'}});ok(u.ok,'fixing only the name is allowed');
+  u=PS({code:O,action:'add',type:'jobs',data:{Customer:'Sharer',Phone:'9811100001',Product:'Phone',Photos:ph,ForceShared:'Yes'}});const shid=u.record.JobID;
+  u=PS({code:S,action:'update',type:'jobs',id:shid,data:{Phone:'9811100001',Problem:'edit keeps an already shared number'}});ok(u.ok,'editing other fields never re-checks an unchanged shared number');
+  const big=PS({code:S,action:'add',type:'jobs',data:{Customer:'x',Phone:'9811100009',Product:'p',Problem:'y'.repeat(30000)}});ok(!big.ok,'oversized normal request still rejected');
+  // job photos survive a challan link: challans need no photos
+  ok(PS({code:S,action:'add',type:'challans',data:{Customer:'Challan Only',Phone:'9811100010',Product:'Laptop'}}).ok,'challan form needs no photos');
+}
 // generic error for unexpected
 E.sheets.ServiceJobs.getRange=()=>{throw new Error('SECRET internal path')};
 const er=P({code:S,action:'getAll'});ok(!er.ok&&er.error==='Server error. Please try again.','generic error message');
