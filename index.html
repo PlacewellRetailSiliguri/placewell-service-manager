@@ -406,7 +406,7 @@ var KNOWN_TECHS = ['Rohan'];       // starting suggestions. Add your technicians
 var KNOWN_VENDORS = [];            // same for vendors
 
 /* ---- product lists. Add names here; anything else can be typed through "Other". ---- */
-var APP_VERSION = 'v10.1 2026-12-24';
+var APP_VERSION = 'v10.2 2026-12-24';
 var STUCK_DAYS = 7, REMIND_EVERY = 7, SCRAP_DAYS = 25;
 var GST_RATE = 0.18;               // added to online payments only. Must match GST_RATE in Code.gs.
 var DESKTOP = 'Desktop / All in One';
@@ -1576,6 +1576,7 @@ var GCSS = '.g{border:1px solid #000;font-size:12.5px;color:#000;line-height:1.4
   '.g .gr{display:flex;border-bottom:1px solid #000}.g .gr>div{flex:1;padding:8px 12px;min-width:0}.g .gr>div+div{border-left:1px solid #000}' +
   '.g h4{margin:0 0 4px;font-size:12.5px;font-weight:700}' +
   '.g .kv{display:flex;line-height:1.6}.g .kv b{width:38%;flex:none;font-weight:400}.g .kv span{flex:1;word-break:break-word;font-weight:600;min-height:1.6em}.g .kv span:before{content:": ";font-weight:400}' +
+  '.g .phs{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:8px}.g .phs div{padding-bottom:3px;text-align:center;font-size:8.5px;line-height:1.3}.g .phs img{display:block;width:100%;height:58px;object-fit:cover;border:1px solid #000}' +
   '.g .tx{font-size:13px;line-height:1.55;min-height:24px;font-weight:600}' +
   '.g table{border-collapse:collapse;width:100%}.g th,.g td{border:1px solid #000;padding:5px 8px;text-align:left;font-size:12.5px}.g th:first-child,.g td:first-child{border-left:0}.g th:last-child,.g td:last-child{border-right:0}' +
   '.g th{text-align:center;font-weight:700;background:#f3f3f3}.g thead{display:table-header-group}.g tr{page-break-inside:avoid}' +
@@ -1596,7 +1597,11 @@ function gr() { return '<div class="gr">' + Array.prototype.slice.call(arguments
 function gr0(a, b) { return '<div class="gr"><div style="flex:.9">' + a + '</div><div style="flex:1.1">' + b + '</div></div>'; }
 function gbox(title, inner) { return '<div class="rmk"><h4>' + esc(title) + ' :</h4>' + inner + '</div>'; }
 function glines(text, n) { return '<div class="rm" style="min-height:' + (n || 2) * 22 + 'px">' + esc(text || '') + '</div>'; }
-function gtx(text, title) { return '<div><h4>' + esc(title || 'Problem reported') + ' :</h4><div class="tx">' + esc(text || '') + '</div></div>'; }
+function gtx(text, title, extra) { return '<div><h4>' + esc(title || 'Problem reported') + ' :</h4><div class="tx">' + esc(text || '') + '</div>' + (extra || '') + '</div>'; }
+function gphotos(p) {
+  if (!p) return '';
+  return '<div class="phs">' + PHOTO_SIDES.map(function (x) { return p[x[0]] ? '<div><img src="' + p[x[0]] + '" alt=""><span>' + esc(x[1].replace(' side', '')) + '</span></div>' : ''; }).join('') + '</div>';
+}
 function gtab(heads, rows, widths, cls, fill) {
   return '<table class="' + (cls || '') + '"><thead><tr>' + heads.map(function (h, i) { return '<th' + (widths && widths[i] ? ' style="width:' + widths[i] + '"' : '') + '>' + esc(h) + '</th>'; }).join('') + '</tr></thead><tbody>' +
     rows.map(function (r) { return '<tr>' + r.map(function (c) { return '<td>' + gv(c) + '</td>'; }).join('') + '</tr>'; }).join('') +
@@ -1627,7 +1632,7 @@ function challanDoc(c) {
   printHTML(gDoc({ title: 'Service Challan', no: c.no, store: c.Store, variant: 'solid', copies: ['Original for Customer', 'Duplicate for Workshop', 'Triplicate for Office', 'Extra Copy'], foot: 'Service challan',
     meta: [['Challan No.', c.no], ['Date', c.Date], ['Due date', j ? j.DueDate : c.Due], ['Job No.', c.JobNo || c.no], ['Store', c.Store], ['Call type', c.CallType || 'Regular Sales'], ['Service type', c.ServiceType || 'Repair']],
     metaExtra: bc ? '<div class="bc">' + bc + '<div>' + esc(c.no) + '</div></div>' : '', body:
-    gr0(gk('Customer Details', [['Name', c.Customer], ['Mobile', c.Phone], ['Email', c.Email], ['Address', c.Address]]), gtx(c.Problem, 'Problem Reported')) +
+    gr0(gk('Customer Details', [['Name', c.Customer], ['Mobile', c.Phone], ['Email', c.Email], ['Address', c.Address]]), gtx(c.Problem, 'Problem Reported', gphotos(c.photos))) +
     gtab(['Sl', 'Product Description', 'Serial / IMEI', 'Qty', 'Warranty'], [['1', item, c.Serial || '', '1', c.Warranty || '']], ['6%', '', '24%', '8%', '20%'], 'gi', 70) +
     gdiag('1') + '<div class="aw"><b>Amount in words :</b></div>' +
     gbox('Remarks', glines(c.Remarks || (j && j.Remarks) || '', 1) + '<div class="acc"><b>Accessories received :</b><i></i>Charger / adapter<i></i>Battery<i></i>Bag / case<i></i>SIM / memory card<i></i>Box<i></i>None</div>') +
@@ -1689,12 +1694,19 @@ function pReport() {
     gr(gk('Status Summary', [['Pending', String(c.Pending)], ['In progress', String(c.Progress)]]), gk('', [['Overdue', String(c.Overdue)], ['Delivered', String(c.Delivered)]])) +
     gtab(['Job', 'Date', 'Customer', 'Product', 'Tech', 'Diag.', 'Status', 'Due'], rows, null, 'sm') }));
 }
+// Prints the challan with the 4 intake photos under "Problem reported" (photos are fetched from Drive just before printing).
+function challanWithPhotos(type, rec, doc) {
+  if (!LIVE || !rec.PhotoFolder) { challanDoc(doc); return; }
+  toast('Loading photos for the print\u2026');
+  api('getPhotos', { type: type, id: rec[idCol(type)] }).then(function (r) { doc.photos = r.photos; challanDoc(doc); })
+    .catch(function () { toast('Photos could not be loaded. Printing without them.'); challanDoc(doc); });
+}
 function pChallan(id) {
   var j = byId(jobs, 'JobID', id); if (!j) return;
   var ch = null; challans.forEach(function (c) { if (c.JobNo === id && !ch) ch = c; }); ch = ch || {};
-  challanDoc({ Store: j.Store, no: j.JobID, Customer: j.Customer, Phone: j.Phone, Address: fullAddr(j) || fullAddr(ch), Email: j.Email || ch.Email, Date: j.Date, JobNo: j.JobID, Due: j.DueDate, Product: j.Product, Brand: j.Brand, Model: j.Model, Warranty: j.Warranty, Serial: j.Serial, Problem: j.Problem, ServiceType: ch.ServiceType, CallType: ch.CallType, Estimate: j.Estimate});
+  challanWithPhotos('jobs', j, { Store: j.Store, no: j.JobID, Customer: j.Customer, Phone: j.Phone, Address: fullAddr(j) || fullAddr(ch), Email: j.Email || ch.Email, Date: j.Date, JobNo: j.JobID, Due: j.DueDate, Product: j.Product, Brand: j.Brand, Model: j.Model, Warranty: j.Warranty, Serial: j.Serial, Problem: j.Problem, ServiceType: ch.ServiceType, CallType: ch.CallType, Estimate: j.Estimate});
 }
-function pChallanRec(id) { var c = byId(challans, 'ChallanID', id); if (c) challanDoc({ Store: c.Store, no: c.JobNo || c.ChallanID, Customer: c.Customer, Phone: c.Phone, Address: fullAddr(c), Email: c.Email, Date: c.Date, JobNo: c.JobNo, Product: c.Product, Brand: c.Brand, Model: c.Model, Serial: c.Serial, Problem: c.Problem, ServiceType: c.ServiceType, CallType: c.CallType, Estimate: c.Estimate}); }
+function pChallanRec(id) { var c = byId(challans, 'ChallanID', id); if (c) challanWithPhotos('challans', c, { Store: c.Store, no: c.JobNo || c.ChallanID, Customer: c.Customer, Phone: c.Phone, Address: fullAddr(c), Email: c.Email, Date: c.Date, JobNo: c.JobNo, Product: c.Product, Brand: c.Brand, Model: c.Model, Serial: c.Serial, Problem: c.Problem, ServiceType: c.ServiceType, CallType: c.CallType, Estimate: c.Estimate}); }
 
 /* =====================================================================
    LOGIN / SESSION

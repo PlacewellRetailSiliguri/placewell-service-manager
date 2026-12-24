@@ -31,7 +31,7 @@ async function demo(){
   ok(!w.document.querySelector('[data-act=pickup]'),'modal closed after pickup');
   await sleep(60);
   ok(!w.document.getElementById('fup').hidden&&/Ready but not collected/.test(w.document.getElementById('fup').textContent),'follow-up card lists the ready job');
-  ok(/App v10.1/.test(w.document.getElementById('ver').textContent),'app version label shown');
+  ok(/App v10.2/.test(w.document.getElementById('ver').textContent),'app version label shown');
   click(w,'.rb[data-act=remind]');ok(/gentle reminder/.test(w.document.getElementById('rm-msg').value)&&/days? remain|collection period/.test(w.document.getElementById('rm-msg').value),'reminder text mentions the 25-day rule');
   click(w,'[data-act=sendReminder]');ok(/^https:\/\/wa\.me\/91\d{10}/.test(waUrl)&&/reminder/.test(decodeURIComponent(waUrl)),'reminder opens WhatsApp');
   w.open=ow;
@@ -178,7 +178,7 @@ async function live(){
   ok(/1,180/.test($('gsthint').textContent),'GST total shown: '+$('gsthint').textContent);
   click(w,'[data-act=saveDeliver]');await sleep(60);ok(/No Job Sheet/.test($('toast').textContent)&&E.sheets.ServiceJobs.d[2][14]==='Pending','cannot deliver without job sheet');
   let doc='';const ow2=w.open;w.open=()=>({document:{open(){},write(h){doc=h},close(){}},focus(){},print(){}});
-  click(w,'[data-act=close]');click(w,'.item[data-id=PW-0002]');click(w,'[data-act=pChallan]');ok(/No Job Sheet, No Return/.test(doc)&&/Galaxy New/.test(doc),'job sheet prints the rule');w.open=ow2;
+  click(w,'[data-act=close]');click(w,'.item[data-id=PW-0002]');click(w,'[data-act=pChallan]');await sleep(300);ok(/No Job Sheet, No Return/.test(doc)&&/Galaxy New/.test(doc),'job sheet prints the rule');w.open=ow2;
   click(w,'[data-act=close]');
   // owner settings
   ok(w.document.getElementById('setBtn').hidden,'staff does not see the settings button');
@@ -220,6 +220,9 @@ async function live(){
 ok(/Intake photos/.test($('mc').textContent)&&!!w.document.querySelector('[data-act=photos]'),'job detail shows the photos button');
   click(w,'[data-act=photos]');await sleep(150);ok(w.document.querySelectorAll('#ph-body img.pbig').length===4,'photo viewer shows all 4 pictures');
   click(w,'[data-act=close]');
+  { let pr='';w.open=()=>({document:{open(){},write(h){pr=h},close(){}},focus(){},print(){}});
+    w.pChallan(pj[0]);await sleep(400);
+    ok(/<div class="phs">/.test(pr)&&((pr.split('class="phs"')[1]||'').match(/<img src="data:image\/jpeg/g)||[]).length===4&&/Problem Reported/.test(pr),'printed challan shows the 4 photos under Problem reported'); }
   // phone belongs to one customer
   click(w,'[data-act=newJob]');setv(w,'f-cust','Someone Else');setv(w,'f-phone','9800099991');setv(w,'f-prodsel','Laptop');w.PHOTOS={front:jp,back:jp,left:jp,right:jp};
   const n1=E.sheets.ServiceJobs.getLastRow();

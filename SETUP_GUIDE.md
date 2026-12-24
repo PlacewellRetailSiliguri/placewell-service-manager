@@ -94,3 +94,6 @@ What it does
 - New Job and New Challan need 4 photos (front, back, left, right). They are saved in Drive, in a folder called **Placewell Service Photos** next to your Sheet, one sub-folder per job.
 - Everyone can view the photos from the job screen. The owner also gets an "Open in Drive" link.
 - A phone number or email belongs to ONE customer name. Repeat jobs for the same customer are fine. The same number with another name is refused. Only the owner can allow a shared number (for example family members).
+
+## v10.2: photos on the printed challan
+The 4 intake photos (Front, Back, Left, Right) now print on the Service Challan under "Problem Reported". They are loaded from Drive just before printing. No backend change is needed (backend stays v10.1). Fully reload the app so the bottom of Home says `App v10.2`.
