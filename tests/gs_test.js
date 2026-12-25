@@ -159,14 +159,14 @@ r=P({code:S,action:'add',type:'vendors',data:{VendorName:'V2',Product:'Laptop',S
 r=P({code:S,action:'add',type:'vendors',data:{VendorName:'V3',Product:'Mobile',Serial:'123456789012345',IDType:'IMEI'}});ok(!r.ok,'vendor job still checks the IMEI check digit when IDType is IMEI');
 // ---- v10: intake photos + unique phone/email ----
 { const base={Customer:'Photo Person',Phone:'9811100001',Product:'Laptop',Email:'photo.person@x.in'};
-  let r1=PS({code:S,action:'add',type:'jobs',data:base});ok(!r1.ok&&/Photos are compulsory/.test(r1.error),'job without photos refused');
+  let r1=PS({code:S,action:'add',type:'jobs',data:base});ok(r1.ok&&!r1.record.PhotoFolder,'job without photos is saved (photos optional)');
   const ph=PH();
-  r1=PS({code:S,action:'add',type:'jobs',data:Object.assign({},base,{Photos:{front:ph.front,back:ph.back,left:ph.left}})});ok(!r1.ok&&/Photo missing: right/.test(r1.error),'missing right photo refused');
+  r1=PS({code:S,action:'add',type:'jobs',data:Object.assign({},base,{Photos:{front:ph.front,back:ph.back,left:ph.left}})});ok(r1.ok&&/folders\//.test(r1.record.PhotoFolder)&&Object.keys(PS({code:S,action:'getPhotos',type:'jobs',id:r1.record.JobID}).photos).length===3,'3 photos are saved, right side left out (partial allowed)');
   r1=PS({code:S,action:'add',type:'jobs',data:Object.assign({},base,{Photos:Object.assign({},ph,{back:'data:image/png;base64,AAAA'})})});ok(!r1.ok&&/not a valid picture/.test(r1.error),'non-jpeg refused');
   const bad=Buffer.from([1,2,3,4]).toString('base64');
   r1=PS({code:S,action:'add',type:'jobs',data:Object.assign({},base,{Photos:Object.assign({},ph,{back:'data:image/jpeg;base64,'+bad})})});ok(!r1.ok&&/not a valid picture/.test(r1.error),'fake jpeg bytes refused');
   r1=PS({code:S,action:'add',type:'jobs',data:Object.assign({},base,{Photos:Object.assign({},ph,{front:'data:image/jpeg;base64,'+'A'.repeat(950000)})})});ok(!r1.ok&&/too large/.test(r1.error),'oversize photo refused');
-  ok(P({code:S,action:'getAll'}).jobs.every(x=>x.Customer!=='Photo Person'),'refused jobs were not saved');
+  ok(P({code:S,action:'getAll'}).jobs.filter(x=>x.Customer==='Photo Person').length===2,'only the valid photo jobs were saved, bad pictures were refused');
   r1=PS({code:S,action:'add',type:'jobs',data:Object.assign({},base,{Photos:ph})});ok(r1.ok&&/drive.google.com\/drive\/folders\//.test(r1.record.PhotoFolder),'job with 4 photos saved, folder link stored');
   const jid1=r1.record.JobID;
   let g=PS({code:T,action:'getPhotos',type:'jobs',id:jid1});ok(g.ok&&Object.keys(g.photos).length===4&&/^data:image\/jpeg;base64,/.test(g.photos.left),'photos can be read back (any role)');
@@ -196,7 +196,7 @@ r=P({code:S,action:'add',type:'vendors',data:{VendorName:'V3',Product:'Mobile',S
   u=PS({code:S,action:'update',type:'jobs',id:wid,data:{Remarks:'x'}});ok(u.ok,'editing other fields of an in-warranty job is fine');
   const big=PS({code:S,action:'add',type:'jobs',data:{Customer:'x',Phone:'9811100009',Product:'p',Problem:'y'.repeat(30000)}});ok(!big.ok,'oversized normal request still rejected');
   // job photos survive a challan link: challans need no photos
-  u=PS({code:S,action:'add',type:'challans',data:{Customer:'Challan Only',Phone:'9811100010',Product:'Laptop'}});ok(!u.ok&&/Photos are compulsory/.test(u.error),'challan without photos refused');
+  u=PS({code:S,action:'add',type:'challans',data:{Customer:'Challan Only',Phone:'9811100010',Product:'Laptop'}});ok(u.ok&&!u.record.PhotoFolder,'challan without photos is saved (photos optional)');
   u=PS({code:S,action:'add',type:'challans',data:{Customer:'Challan Only',Phone:'9811100010',Product:'Laptop',Photos:ph}});ok(u.ok&&/folders\//.test(u.record.PhotoFolder),'challan with 4 photos saved');
   g=PS({code:S,action:'getPhotos',type:'challans',id:u.record.ChallanID});ok(g.ok&&Object.keys(g.photos).length===4,'challan photos can be read back');
 }

@@ -7,7 +7,7 @@ const setv=(w,id,v)=>{const e=w.document.getElementById(id);e.value=v;e.dispatch
 
 async function demo(){
   const dom=new JSDOM(html,{runScripts:'dangerously',url:'https://x.test/',pretendToBeVisual:true});const w=dom.window;
-  const errs=[];w.addEventListener('error',e=>errs.push(e.message));
+  w.__confirms=[];w.__cans=true;w.confirm=(m)=>{w.__confirms.push(m);return w.__cans};const errs=[];w.addEventListener('error',e=>errs.push(e.message));
   await sleep(50);
   ok(!w.document.getElementById('app').hidden&&w.document.getElementById('login').hidden,'demo: app shown, no login');
   ok(/Demo mode/.test(w.document.getElementById('banner').textContent),'demo banner');
@@ -31,7 +31,7 @@ async function demo(){
   ok(!w.document.querySelector('[data-act=pickup]'),'modal closed after pickup');
   await sleep(60);
   ok(!w.document.getElementById('fup').hidden&&/Ready but not collected/.test(w.document.getElementById('fup').textContent),'follow-up card lists the ready job');
-  ok(/App v11.1/.test(w.document.getElementById('ver').textContent),'app version label shown');
+  ok(/App v11.4/.test(w.document.getElementById('ver').textContent),'app version label shown');
   click(w,'.rb[data-act=remind]');ok(/gentle reminder/.test(w.document.getElementById('rm-msg').value)&&/days? remain|collection period/.test(w.document.getElementById('rm-msg').value),'reminder text mentions the 25-day rule');
   click(w,'[data-act=sendReminder]');ok(/^https:\/\/wa\.me\/91\d{10}/.test(waUrl)&&/reminder/.test(decodeURIComponent(waUrl)),'reminder opens WhatsApp');
   w.open=ow;
@@ -113,7 +113,7 @@ async function live(){
   let offline=false;
   const dom=new JSDOM(h,{runScripts:'dangerously',url:'https://x.test/',pretendToBeVisual:true,beforeParse(w){
     w.fetch=async(u,o)=>{if(offline)throw new TypeError('Failed to fetch');const out=E.ctx.doPost({postData:{contents:o.body}});return{ok:true,json:async()=>JSON.parse(out.s)}};}});
-  const w=dom.window;const errs=[];w.addEventListener('error',e=>errs.push(e.message));
+  const w=dom.window;w.__confirms=[];w.__cans=true;w.confirm=(m)=>{w.__confirms.push(m);return w.__cans};const errs=[];w.addEventListener('error',e=>errs.push(e.message));
   await sleep(50);
   ok(!w.document.getElementById('login').hidden&&w.document.getElementById('app').hidden,'live: login screen shown');
   ok(w.document.getElementById('banner').hidden,'live: no demo banner');
@@ -212,9 +212,7 @@ async function live(){
   w.__noph=true;
   setv(w,'f-cust','Photo Rule');setv(w,'f-phone','9800099991');setv(w,'f-prodsel','Laptop');
   const n0=E.sheets.ServiceJobs.getLastRow();
-  click(w,'[data-act=saveJob]');await sleep(40);ok(/Take all 4 photos first/.test($('toast').textContent)&&E.sheets.ServiceJobs.getLastRow()===n0,'saving without photos is blocked');
   const jp='data:image/jpeg;base64,/9j/4AAQ';
-  w.PHOTOS={front:jp,back:jp,left:jp};click(w,'[data-act=saveJob]');await sleep(40);ok(/Missing: Right side/.test($('toast').textContent)&&E.sheets.ServiceJobs.getLastRow()===n0,'3 of 4 photos is still blocked');
   w.PHOTOS={front:jp,back:jp,left:jp,right:jp};click(w,'[data-act=saveJob]');await sleep(150);
   const pj=E.sheets.ServiceJobs.d[E.sheets.ServiceJobs.d.length-1];ok(pj.includes('Photo Rule')&&pj.some(x=>/drive.google.com\/drive\/folders\//.test(String(x))),'job saved with the Drive photo folder link');
 ok(/Intake photos/.test($('mc').textContent)&&!!w.document.querySelector('[data-act=photos]'),'job detail shows the photos button');
@@ -223,6 +221,25 @@ ok(/Intake photos/.test($('mc').textContent)&&!!w.document.querySelector('[data-
   { let pr='';w.open=()=>({document:{open(){},write(h){pr=h},close(){}},focus(){},print(){}});
     w.pChallan(pj[0]);await sleep(400);
     ok(/<div class="phs">/.test(pr)&&((pr.split('class="phs"')[1]||'').match(/<img src="data:image\/jpeg/g)||[]).length===4&&/Problem Reported/.test(pr),'printed challan shows the 4 photos under Problem reported'); }
+  { let pd='';w.open=()=>({document:{open(){},write(h){pd=h},close(){}},focus(){},print(){}});
+    for(const [fn,id,words] of [['pDelivery',pj[0],['DELIVERY TERMS','Amount in words','Post Repair Warranty','Click Photographs']],['pJobCard',pj[0],['Job Card','Work Done','Amount in words','Click Photographs']],['pVDispatch','PW-V-0001',['TERMS FOR JOB WORK','Return Date']],['pVReceipt','PW-V-0001',['Vendor charge','QC result']]]){
+      if(fn.startsWith('pV')&&!w.vendors.some(x=>x.VendorJobID===id))continue; pd='';w[fn](id);await sleep(400);
+      ok(words.every(x=>pd.includes(x))&&/<svg[^>]*>/.test(pd),fn+' uses the common challan format: '+words.join(', ')); } }
+  // a mis-tap outside the form must not wipe what was typed
+  click(w,'[data-act=newJob]');setv(w,'f-cust','Typed Name');setv(w,'f-phone','9800066661');
+  { const ov=w.document.getElementById('ov');ov.dispatchEvent(new w.MouseEvent('click',{bubbles:true}));
+    ok(ov.classList.contains('on')&&w.document.getElementById('f-cust').value==='Typed Name','tapping outside the New Job form does not close it or lose the data');
+    w.__cans=false;w.__confirms.length=0;click(w,'[data-act=close]');
+    ok(ov.classList.contains('on')&&w.__confirms.length===1&&w.document.getElementById('f-cust').value==='Typed Name','Cancel asks first and "No" keeps the form');
+    w.__cans=true;click(w,'[data-act=close]');ok(!ov.classList.contains('on'),'Cancel then "Yes" closes the form'); }
+  click(w,'[data-act=newJob]');w.__confirms.length=0;click(w,'[data-act=close]');ok(w.__confirms.length===0&&!w.document.getElementById('ov').classList.contains('on'),'Cancel on an untouched form closes without asking');
+  // photos are optional: a job with no photos saves, and a job with only 2 photos saves
+  click(w,'[data-act=newJob]');setv(w,'f-cust','No Photo Man');setv(w,'f-phone','9800077771');setv(w,'f-prodsel','Laptop');
+  { const n=E.sheets.ServiceJobs.getLastRow();w.__noph=true;w.PHOTOS={};click(w,'[data-act=saveJob]');await sleep(150);w.__noph=false;
+    ok(E.sheets.ServiceJobs.getLastRow()===n+1&&!E.sheets.ServiceJobs.d[n].some(x=>/folders\//.test(String(x))),'job saves with no photos, no Drive folder made'); }
+  click(w,'[data-act=newJob]');setv(w,'f-cust','Two Photo Man');setv(w,'f-phone','9800077772');setv(w,'f-prodsel','Laptop');
+  { const n=E.sheets.ServiceJobs.getLastRow();w.__noph=true;w.PHOTOS={front:jp,left:jp};click(w,'[data-act=saveJob]');await sleep(150);w.__noph=false;
+    ok(E.sheets.ServiceJobs.getLastRow()===n+1&&E.sheets.ServiceJobs.d[n].some(x=>/folders\//.test(String(x))),'job saves with only 2 photos'); }
   // phone belongs to one customer
   click(w,'[data-act=newJob]');setv(w,'f-cust','Someone Else');setv(w,'f-phone','9800099991');setv(w,'f-prodsel','Laptop');w.PHOTOS={front:jp,back:jp,left:jp,right:jp};
   const n1=E.sheets.ServiceJobs.getLastRow();
@@ -230,9 +247,9 @@ ok(/Intake photos/.test($('mc').textContent)&&!!w.document.querySelector('[data-
   click(w,'[data-act=close]');w.openNewChallan();
   ok(w.document.querySelectorAll('.ptile .phin').length===4,'New Challan has 4 photo tiles');
   setv(w,'c-cust','Challan Photo');setv(w,'c-phone','9800099992');setv(w,'c-prodsel','Laptop');w.PHOTOS={};
-  const nc=E.sheets.Challans.getLastRow();click(w,'[data-act=saveChallan]');await sleep(40);ok(/Take all 4 photos first/.test($('toast').textContent)&&E.sheets.Challans.getLastRow()===nc,'challan without photos is blocked');
+  const nc=E.sheets.Challans.getLastRow();click(w,'[data-act=saveChallan]');await sleep(40);ok(E.sheets.Challans.getLastRow()===nc+1,'challan without photos is allowed (optional)');
   w.PHOTOS={front:jp,back:jp,left:jp,right:jp};click(w,'[data-act=saveChallan]');await sleep(150);
-  ok(E.sheets.Challans.getLastRow()===nc+1&&E.sheets.Challans.d[nc].some(x=>/folders\//.test(String(x))),'challan saved with photo folder');
+  ok(E.sheets.Challans.getLastRow()===nc+2&&E.sheets.Challans.d[nc+1].some(x=>/folders\//.test(String(x))),'challan saved with photo folder');
   w.__noph=false;click(w,'[data-act=close]');
   click(w,'#logoutBtn');setv(w,'codeInput','techcode11');click(w,'#loginBtn');await sleep(80);
   { click(w,'[data-act=close]');click(w,'#logoutBtn');setv(w,'codeInput','staffcode1');click(w,'#loginBtn');await sleep(80);

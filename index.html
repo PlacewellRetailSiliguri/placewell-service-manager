@@ -408,7 +408,7 @@ var KNOWN_TECHS = ['Rohan'];       // starting suggestions. Add your technicians
 var KNOWN_VENDORS = [];            // same for vendors
 
 /* ---- product lists. Add names here; anything else can be typed through "Other". ---- */
-var APP_VERSION = 'v11.1 2026-12-25';
+var APP_VERSION = 'v11.4 2026-12-25';
 var STUCK_DAYS = 7, REMIND_EVERY = 7, SCRAP_DAYS = 25;
 var GST_RATE = 0.18;               // added to online payments only. Must match GST_RATE in Code.gs.
 var DESKTOP = 'Desktop / All in One';
@@ -864,8 +864,14 @@ function exportCSV(type) {
 /* =====================================================================
    MODALS
    ===================================================================== */
-function openModal(html) { $('mc').innerHTML = html; $('ov').classList.add('on'); $('ov').firstElementChild.scrollTop = 0; hydrateIcons($('mc')); }
-function closeModal() { $('ov').classList.remove('on'); }
+var MODAL_DIRTY = false;   // true once the user has typed or picked something in the open form
+function hasForm() { return !!$('mc').querySelector('input,textarea,select'); }
+function askClose() {      // Cancel button / Esc: never lose typed work silently
+  if (MODAL_DIRTY && !confirm('Discard what you have entered? It will be lost.')) return;
+  closeModal();
+}
+function openModal(html) { MODAL_DIRTY = false; $('mc').innerHTML = html; $('ov').classList.add('on'); $('ov').firstElementChild.scrollTop = 0; hydrateIcons($('mc')); }
+function closeModal() { MODAL_DIRTY = false; $('ov').classList.remove('on'); }
 function kv(l, v, cls, full) { return '<div' + (full ? ' class="full"' : '') + '><div class="dl">' + esc(l) + '</div><div class="dv ' + (cls || '') + '">' + esc(v || '—') + '</div></div>'; }
 function sec(t, inner) { return '<div class="ds"><div class="dt">' + esc(t) + '</div><div class="dg">' + inner + '</div></div>'; }
 function fg(label, id, attrs, value) { return '<div class="fg"><label class="fl" for="' + id + '">' + esc(label) + '</label><input class="fi" id="' + id + '" value="' + esc(value || '') + '" ' + (attrs || '') + '></div>'; }
@@ -1070,11 +1076,12 @@ function saveParts(btn, id) {
 }
 
 /* ---- intake photos (front / back / left / right): compulsory for a new job ---- */
+var PHOTOS_REQUIRED = false;   // photos are optional for now. Set true (and in Code.gs) to make all 4 compulsory
 var PHOTO_SIDES = [['front', 'Front'], ['back', 'Back'], ['left', 'Left side'], ['right', 'Right side']];
 var PHOTOS = {};
 function photoTiles() {
   PHOTOS = {};
-  return '<div class="fg"><label class="fl">Product photos (all 4 compulsory)</label><div class="pgrid">' + PHOTO_SIDES.map(function (p) {
+  return '<div class="fg"><label class="fl">Product photos (optional, front / back / left / right)</label><div class="pgrid">' + PHOTO_SIDES.map(function (p) {
     return '<label class="ptile" id="pt-' + p[0] + '"><input type="file" accept="image/*" capture="environment" data-side="' + p[0] + '" class="phin"><b>' + p[1] + '</b><small>Tap to take photo</small></label>';
   }).join('') + '</div></div>';
 }
@@ -1108,6 +1115,7 @@ function onPhotoPicked(inp) {
   }).catch(function (e) { toast(e.message || 'Photo failed. Try again'); });
 }
 function photosReady() {
+  if (!PHOTOS_REQUIRED) return true;
   var miss = PHOTO_SIDES.filter(function (p) { return !PHOTOS[p[0]]; }).map(function (p) { return p[1]; });
   if (miss.length) { toast('Take all 4 photos first. Missing: ' + miss.join(', ')); var t = $('pt-' + PHOTO_SIDES.filter(function (p) { return !PHOTOS[p[0]]; })[0][0]); if (t && t.scrollIntoView) t.scrollIntoView({ block: 'center' }); return false; }
   return true;
@@ -1167,11 +1175,12 @@ function saveJob(btn) {
   if (!photosReady()) return;
   if (!identityOk(data)) return;
   remStore(data.Store);
-  if (LIVE) data.Photos = { front: PHOTOS.front, back: PHOTOS.back, left: PHOTOS.left, right: PHOTOS.right };
-  busy(btn, addRec('jobs', data), LIVE ? 'Saving photos… please wait' : 0).then(function (rec) {
+  var hasPh = PHOTO_SIDES.some(function (p) { return PHOTOS[p[0]]; });
+  if (LIVE && hasPh) { data.Photos = {}; PHOTO_SIDES.forEach(function (p) { if (PHOTOS[p[0]]) data.Photos[p[0]] = PHOTOS[p[0]]; }); }
+  busy(btn, addRec('jobs', data), LIVE && hasPh ? 'Saving photos… please wait' : 0).then(function (rec) {
     PHOTOS = {};
     replaceLocal('jobs', rec); closeModal(); renderAll(); toast('Saved ' + rec.JobID);
-    openJob(rec.JobID); checkBackend(rec); if (LIVE && rec.PhotoFolder === undefined) toast('WARNING: photos NOT saved. ' + OLD_BACKEND);
+    openJob(rec.JobID); checkBackend(rec); if (LIVE && hasPh && rec.PhotoFolder === undefined) toast('WARNING: photos NOT saved. ' + OLD_BACKEND);
   }).catch(explain);
 }
 
@@ -1188,7 +1197,7 @@ function openJob(id) {
     sec('Product', kv('Product', j.Product) + kv('Brand', j.Brand) + kv('Model', j.Model) + kv(j.IDType === 'IMEI' ? 'IMEI' : 'Serial no.', j.Serial, 'mono') + kv('Warranty', j.Warranty) + (j.PurchaseBillNo ? kv('Purchase bill', j.PurchaseBillNo) + kv('Purchase date', j.PurchaseDate) : '') + kv('Technician', j.Technician || 'Unassigned') + kv('Problem', j.Problem, '', true) + (j.Remarks ? kv('Remarks', j.Remarks, '', true) : '')) +
     sec('Dates & money', kv('Received', j.Date, 'mono') + kv('Due', j.DueDate, 'mono') + kv('Diagnosis amount (cash only)', money(j.Estimate), 'mono') + kv('Final amount', money(j.FinalAmount), 'mono') + kv('Payment', j.Payment) + kv('Payment mode', j.PaymentMode) + kv('GST (18%)', j.GST ? money(j.GST) : '', 'mono') + kv('Total', j.FinalAmount ? money(totalOf(j)) : '', 'mono') + kv('Delivered', j.DeliveryDate, 'mono')) +
     (j.PartCheck ? sec('Part check', parseParts(j.PartCheck).map(function (r) { return kv(r.n, r.s + (r.t ? ' - ' + r.t : '')); }).join('')) : '') +
-    (j.PhotoFolder ? '<div class="ds"><div class="dt">Intake photos</div><div class="ab"><button class="as" data-act="photos" data-id="' + esc(id) + '">View 4 photos</button>' + (ROLE === 'owner' ? '<a class="ag" data-act="noop" target="_blank" rel="noopener" href="' + esc(j.PhotoFolder) + '">Open in Drive</a>' : '') + '</div></div>' : sec('Intake photos', kv('Photos', 'None (job created before photos were added)'))) +
+    (j.PhotoFolder ? '<div class="ds"><div class="dt">Intake photos</div><div class="ab"><button class="as" data-act="photos" data-id="' + esc(id) + '">View photos</button>' + (ROLE === 'owner' ? '<a class="ag" data-act="noop" target="_blank" rel="noopener" href="' + esc(j.PhotoFolder) + '">Open in Drive</a>' : '') + '</div></div>' : sec('Intake photos', kv('Photos', 'None'))) +
     othersSec(j) +
     '<div class="ab">' + (telHref(j.Phone) ? '<a class="ag" data-act="noop" href="' + esc(telHref(j.Phone)) + '">' + ic('phone') + ' Call customer</a>' : '') +
     '<button class="ap" data-act="statusMenu" data-id="' + esc(id) + '">Update status</button>' +
@@ -1286,14 +1295,15 @@ function saveChallan(btn) {
   if (!photosReady()) return;
   if (!identityOk(data)) return;
   remStore(data.Store);
-  if (LIVE) data.Photos = { front: PHOTOS.front, back: PHOTOS.back, left: PHOTOS.left, right: PHOTOS.right };
-  busy(btn, addRec('challans', data), LIVE ? 'Saving photos\u2026 please wait' : 0).then(function (rec) { PHOTOS = {}; replaceLocal('challans', rec); closeModal(); renderAll(); toast('Saved ' + rec.ChallanID); checkBackend(rec); if (LIVE && rec.PhotoFolder === undefined) toast('WARNING: photos NOT saved. ' + OLD_BACKEND); }).catch(explain);
+  var hasPh = PHOTO_SIDES.some(function (p) { return PHOTOS[p[0]]; });
+  if (LIVE && hasPh) { data.Photos = {}; PHOTO_SIDES.forEach(function (p) { if (PHOTOS[p[0]]) data.Photos[p[0]] = PHOTOS[p[0]]; }); }
+  busy(btn, addRec('challans', data), LIVE && hasPh ? 'Saving photos\u2026 please wait' : 0).then(function (rec) { PHOTOS = {}; replaceLocal('challans', rec); closeModal(); renderAll(); toast('Saved ' + rec.ChallanID); checkBackend(rec); if (LIVE && hasPh && rec.PhotoFolder === undefined) toast('WARNING: photos NOT saved. ' + OLD_BACKEND); }).catch(explain);
 }
 function openChallan(id) {
   var c = byId(challans, 'ChallanID', id); if (!c) return;
   openModal('<div class="mh"><div class="mt">' + esc(c.ChallanID) + '</div></div>' +
     sec('Challan', kv('Customer', c.Customer) + kv('Phone', c.Phone, 'mono') + kv('Product', c.Product) + kv('Linked job', c.JobNo, 'mono') + kv('Call type', c.CallType) + kv('Service type', c.ServiceType) + kv('Diagnosis amount (cash only)', money(c.Estimate), 'mono')) +
-    (c.PhotoFolder ? '<div class="ds"><div class="dt">Intake photos</div><div class="ab"><button class="as" data-act="photos" data-type="challans" data-id="' + esc(id) + '">View 4 photos</button>' + (ROLE === 'owner' ? '<a class="ag" data-act="noop" target="_blank" rel="noopener" href="' + esc(c.PhotoFolder) + '">Open in Drive</a>' : '') + '</div></div>' : sec('Intake photos', kv('Photos', 'None (challan created before photos were added)'))) +
+    (c.PhotoFolder ? '<div class="ds"><div class="dt">Intake photos</div><div class="ab"><button class="as" data-act="photos" data-type="challans" data-id="' + esc(id) + '">View photos</button>' + (ROLE === 'owner' ? '<a class="ag" data-act="noop" target="_blank" rel="noopener" href="' + esc(c.PhotoFolder) + '">Open in Drive</a>' : '') + '</div></div>' : sec('Intake photos', kv('Photos', 'None'))) +
     '<div class="ds"><div class="dt">Actions</div>' + pItem('pChallanRec', id, 'Print challan', 'A4, ready to print') +
     '<div class="ab"><button class="as" data-act="wa" data-type="challans" data-id="' + esc(id) + '">WhatsApp</button>' + (can('del') ? '<button class="ad" data-act="del" data-type="challans" data-id="' + esc(id) + '">Delete</button>' : '') + '</div></div><button class="no" data-act="close">Close</button>');
 }
@@ -1653,7 +1663,11 @@ function gterms(charge, inw) {
     ['Hidden Faults', 'Other faults may appear during repair, especially in water-damaged or repaired items. You will be informed.'],
     ['Delivery Time', 'Delivery dates are approximate and may be delayed if parts are unavailable.']
   ];
-  return '<div class="tc"><h4>TERMS AND CONDITIONS</h4>' + t.map(function (x, i) { return '<div class="tr' + (i === 3 ? ' key' : '') + '"><i>' + (i + 1) + '.</i><b>' + esc(x[0]) + '</b><span>' + esc(x[1]).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>') + '</span></div>'; }).join('') + '</div>';
+  return gtc('TERMS AND CONDITIONS', t, 3);
+}
+// numbered terms table used by every document (keyIdx = the row shown in bold)
+function gtc(title, t, keyIdx) {
+  return '<div class="tc"><h4>' + esc(title) + '</h4>' + t.map(function (x, i) { return '<div class="tr' + (i === keyIdx ? ' key' : '') + '"><i>' + (i + 1) + '.</i><b>' + esc(x[0]) + '</b><span>' + esc(x[1]).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>') + '</span></div>'; }).join('') + '</div>';
 }
 var PW_SIGN = 'For ' + COMPANY.legal.toUpperCase().replace(/\.$/, '');
 function gDoc(o) {
@@ -1681,51 +1695,106 @@ function challanDoc(c) {
     (qr ? '<div style="flex:.55"><div class="qr"><div>Scan for store<br>contact details</div>' + qr + '</div></div>' : '') +
     '<div style="text-align:center"><h4>' + esc(PW_SIGN) + '</h4><div class="sig">(Authorised Signatory)</div></div></div>' }));
 }
+// ---- shared building blocks so every document looks like the challan ----
+function warrCell(j) {
+  return j.Warranty === 'In Warranty' ? H(esc(j.Warranty) + '<div style="font-size:10.5px;font-weight:400;line-height:1.35;margin-top:3px">Bill No. ' + esc(j.PurchaseBillNo || '-') + '<br>Dated ' + esc(j.PurchaseDate || '-') + '</div>') : (j.Warranty || '');
+}
+function gItem(item, serial, warrOrCond, lastHead) {
+  return gtab(['Sl', 'Product Description', 'Serial / IMEI', 'Qty', lastHead || 'Warranty'], [['1', item, serial || '', '1', warrOrCond]], ['6%', '', '24%', '8%', '20%'], 'gi', 6);
+}
+function gHx(no, noteHtml) {
+  var bc = code39(no);
+  return bc ? '<div class="hx"><div class="bc">' + bc + '<div>' + esc(no) + '</div></div><div class="hn">' + noteHtml + '</div></div>' : '';
+}
+function gAcc(label) { return '<div class="acc"><b>' + esc(label) + ' :</b><i></i>Charger / adapter<i></i>Battery<i></i>Bag / case<i></i>SIM / memory card<i></i>Box<i></i>None</div>'; }
+function gParts(j) {
+  if (!j.PartCheck) return '';
+  var rows = parseParts(j.PartCheck).map(function (r) { return '<span style="white-space:nowrap;margin-right:12px"><b>' + esc(r.n) + '</b>: ' + esc(r.s) + (r.t ? ' (' + esc(r.t) + ')' : '') + '</span>'; });
+  return '<div class="rmk"><h4>Part Check :</h4><div style="font-size:11px;line-height:1.7">' + rows.join(' ') + '</div></div>';
+}
+// QR box in the middle of the signature row
+function gSigQr(store, no) {
+  var qr = qrSvg(challanQrText({ Store: store, no: no }));
+  return qr ? '<div style="flex:.55"><div class="qr"><div>Scan for store<br>contact details</div>' + qr + '</div></div>' : '';
+}
+function gSig3(leftH, leftP, mid) {
+  return '<div class="gb s"><div><h4>' + esc(leftH) + '</h4><p>' + esc(leftP) + '</p><div class="sig">' + esc(leftH) + ' signature' + (leftH === 'Customer' ? ' with seal' : '') + '</div></div>' + (mid || '') +
+    '<div style="text-align:center"><h4>' + esc(PW_SIGN) + '</h4><div class="sig">(Authorised Signatory)</div></div></div>';
+}
+function withPhotos(type, rec, cb) {   // cb(photos or null); intake photos are read from Drive just before printing
+  if (!LIVE || !rec.PhotoFolder) { cb(null); return; }
+  toast('Loading photos for the print\u2026');
+  api('getPhotos', { type: type, id: rec[idCol(type)] }).then(function (r) { cb(r.photos); })
+    .catch(function () { toast('Photos could not be loaded. Printing without them.'); cb(null); });
+}
+function jobItem(j) { return [j.Product, brandModel(j)].filter(Boolean).join(' - '); }
+
 function pJobCard(id) {
   var j = byId(jobs, 'JobID', id); if (!j) return;
-  var parts = j.PartCheck ? gtab(['Part', 'Condition', 'Note'], parseParts(j.PartCheck).map(function (r) { return [r.n, r.s, r.t]; }), ['34%', '22%', ''], 'sm') : '';
-  printHTML(gDoc({ title: 'Job Card', no: j.JobID, store: j.Store, variant: 'grey', copies: ['Workshop Copy', 'Office Copy'], foot: 'Internal workshop copy',
-    meta: [['Job No.', j.JobID], ['Received', j.Date], ['Due date', j.DueDate], ['Store', j.Store], ['Technician', j.Technician], ['Status', statusLabel(effStatus(j))]], body:
-    gr(gk('Customer Details', [['Name', j.Customer], ['Mobile', j.Phone]]), gk('Product Details', [['Product', j.Product], ['Brand / model', brandModel(j)], ['Serial / IMEI', j.Serial], ['Warranty', j.Warranty]].concat(j.Warranty === 'In Warranty' ? [['Purchase bill', j.PurchaseBillNo], ['Purchase date', j.PurchaseDate]] : []))) +
-    gr('<div><h4>Problem Reported :</h4><div class="tx">' + esc(j.Problem || '') + '</div></div>', '<div><h4>Remarks :</h4><div class="tx">' + esc(j.Remarks || '') + '</div></div>') +
-    (parts ? '<div class="rmk" style="padding:0"><div style="padding:7px 12px 4px"><h4 style="margin:0">Part Check :</h4></div>' + parts + '</div>' : '') +
-    gdiag('', j.Estimate || diagFor(j.Product), j.Warranty === 'In Warranty') +
-    '<div class="rmk" style="padding:0"><div style="padding:7px 12px 4px"><h4 style="margin:0">Work Done (technician to fill) :</h4></div>' + gtab(['#', 'Action taken', 'Parts used', 'Time'], [['1', '', '', ''], ['2', '', '', ''], ['3', '', '', '']], ['6%', '', '28%', '14%'], 'bl') + '</div>' +
-    gr('<div><h4>Final amount (Rs.) :</h4><div style="height:20px"></div></div>', '<div><h4>Rectified (Yes / No) :</h4><div style="height:20px"></div></div>', '<div><h4>Call closed (Yes / No) :</h4><div style="height:20px"></div></div>') +
-    gbot([{ h: 'Technician', sig: 'Signature & date' }, { h: 'QC check', sig: 'Signature & date' }, { h: 'Approved by', sig: 'Signature & date' }], true) }));
+  withPhotos('jobs', j, function (photos) {
+    var inw = j.Warranty === 'In Warranty', charge = j.Estimate || diagFor(j.Product);
+    printHTML(gDoc({ title: 'Job Card', no: j.JobID, store: j.Store, variant: 'grey', copies: ['Workshop Copy', 'Office Copy'],
+      meta: [['Job No.', j.JobID], ['Received', j.Date], ['Due date', j.DueDate || '-'], ['Store', j.Store], ['Technician', j.Technician], ['Status', statusLabel(effStatus(j))]],
+      headExtra: gHx(j.JobID, 'Workshop copy. Keep this card with the product. Job No. <b>' + esc(j.JobID) + '</b>'), body:
+      gr0(gk('Customer Details', [['Name', j.Customer], ['Mobile', j.Phone], ['Email', gem(j.Email)], ['Address', fullAddr(j)]]), gtx(j.Problem, 'Problem Reported', gphotos(photos))) +
+      gItem(jobItem(j), j.Serial, warrCell(j)) +
+      gdiag('1', charge, inw) + '<div class="aw"><b>Amount in words :</b> ' + esc(inw ? 'No Charge (In Warranty)' : rupeesInWords(charge)) + '</div>' +
+      gParts(j) +
+      gbox('Remarks', glines(j.Remarks || '', 2) + gAcc('Accessories received')) +
+      '<div class="rmk" style="padding:0"><div style="padding:7px 12px 4px"><h4 style="margin:0">Work Done (technician to fill) :</h4></div>' + gtab(['#', 'Action taken', 'Parts used', 'Time'], [['1', '', '', ''], ['2', '', '', '']], ['6%', '', '28%', '14%'], 'bl') + '</div>' +
+      gr('<div><h4>Final amount (Rs.) :</h4><div style="height:18px"></div></div>', '<div><h4>Rectified (Yes / No) :</h4><div style="height:18px"></div></div>', '<div><h4>Call closed (Yes / No) :</h4><div style="height:18px"></div></div>') +
+      gbot([{ h: 'Technician', sig: 'Signature & date' }, { h: 'QC check', sig: 'Signature & date' }, { h: 'Approved by', sig: 'Signature & date' }], true) }));
+  });
 }
 function pDelivery(id) {
   var j = byId(jobs, 'JobID', id); if (!j) return;
-  printHTML(gDoc({ title: 'Delivery Receipt', no: j.JobID + '-DR', store: j.Store, variant: 'outline', copies: ['Original for Customer', 'Duplicate for Office'],
-    meta: [['Receipt No.', j.JobID + '-DR'], ['Job No.', j.JobID], ['Received', j.Date], ['Delivered', j.DeliveryDate || td()], ['Store', j.Store]], body:
-    gr0(gk('Customer Details', [['Name', j.Customer], ['Mobile', j.Phone], ['Email', gem(j.Email)], ['Address', fullAddr(j)]]), gk('Product Details', [['Product', j.Product], ['Brand / model', brandModel(j)], ['Serial / IMEI', j.Serial], ['Warranty', j.Warranty]])) +
-    gr(gtx(j.Problem)) +
-    gbox('Work Done', glines('', 2)) +
-    gr(gk('Payment', [['Payment status', j.Payment], ['Payment mode', j.PaymentMode], ['Sheet returned', j.JobSheet === 'Yes' ? 'Yes' : '']]),
-       gk('Amount', [['Diagnosis (cash)', ''], ['Final amount', j.FinalAmount ? money(j.FinalAmount) : ''], ['GST (18%)', j.GST ? money(j.GST) : ''], ['Total', j.FinalAmount ? money(totalOf(j)) : '']])) +
-    '<div class="aw"><b>Amount in words :</b> ' + esc(j.FinalAmount !== '' && j.FinalAmount != null ? (totalOf(j) === 0 && j.Warranty === 'In Warranty' ? 'No Charge (In Warranty)' : rupeesInWords(totalOf(j))) : '') + '</div>' +
-    '<div class="fl"><b>No Job Sheet, No Return.</b> I confirm receipt of the above product in satisfactory condition after service by ' + esc(COMPANY.legal.replace(/\.$/, '')) + '.</div>' +
-    gbot([{ h: 'Handed over by', sig: 'Signature & date' }, { h: 'Customer', p: ['Received in good condition.'], sig: 'Customer signature & date' }, { h: PW_SIGN, sig: '(Authorised Signatory)' }]) }));
+  withPhotos('jobs', j, function (photos) {
+    var inw = j.Warranty === 'In Warranty', has = j.FinalAmount !== '' && j.FinalAmount != null;
+    printHTML(gDoc({ title: 'Delivery Receipt', no: j.JobID + '-DR', store: j.Store, variant: 'outline', copies: ['Original for Customer', 'Duplicate for Office'],
+      meta: [['Receipt No.', j.JobID + '-DR'], ['Job No.', j.JobID], ['Received', j.Date], ['Delivered', j.DeliveryDate || td()], ['Store', j.Store], ['Technician', j.Technician]],
+      headExtra: gHx(j.JobID + '-DR', 'For service queries call <b>Service No. 9333117200</b> and quote Job No. <b>' + esc(j.JobID) + '</b>'), body:
+      gr0(gk('Customer Details', [['Name', j.Customer], ['Mobile', j.Phone], ['Email', gem(j.Email)], ['Address', fullAddr(j)]]), gtx(j.Problem, 'Problem Reported', gphotos(photos))) +
+      gItem(jobItem(j), j.Serial, warrCell(j)) +
+      gr(gk('Payment', [['Payment status', j.Payment], ['Payment mode', j.PaymentMode], ['Job sheet returned', j.JobSheet === 'Yes' ? 'Yes' : '']]),
+         gk('Amount', [['Diagnosis (cash)', inw ? 'NO CHARGE' : ''], ['Final amount', j.FinalAmount ? money(j.FinalAmount) : ''], ['GST (18%)', j.GST ? money(j.GST) : ''], ['Total', has ? money(totalOf(j)) : '']])) +
+      '<div class="aw"><b>Amount in words :</b> ' + esc(has ? (totalOf(j) === 0 && inw ? 'No Charge (In Warranty)' : rupeesInWords(totalOf(j))) : '') + '</div>' +
+      gbox('Work Done', glines('', 2) + gAcc('Accessories returned')) +
+      gtc('DELIVERY TERMS', [
+        ['Receipt', 'I have received the above product in satisfactory condition after service.'],
+        ['No Job Sheet, No Return', 'This receipt is issued against the job sheet returned by the customer.'],
+        ['Post Repair Warranty', 'No warranty is given on products once repaired and delivered to the customer.']], 1) +
+      gSig3('Customer', 'I confirm receipt of the above item(s) in good condition.', gSigQr(j.Store, j.JobID)) }));
+  });
 }
 function pVDispatch(id) {
   var v = byId(vendors, 'VendorJobID', id); if (!v) return;
-  printHTML(gDoc({ title: 'Vendor Dispatch Slip', no: v.VendorJobID, store: v.Store, variant: 'stripe', copies: ['Original for Vendor', 'Duplicate for Office'], foot: 'Material sent for job work',
-    meta: [['Vendor job', v.VendorJobID], ['Service job', v.JobNo], ['Dispatch date', v.SentDate], ['Expected back', v.ExpectedReturn], ['Receipt no.', v.ReceiptNo]], body:
+  var item = [v.Product, v.Brand].filter(Boolean).join(' - ');
+  printHTML(gDoc({ title: 'Vendor Dispatch Slip', no: v.VendorJobID, store: v.Store, variant: 'stripe', copies: ['Original for Vendor', 'Duplicate for Office'],
+    meta: [['Vendor job', v.VendorJobID], ['Service job', v.JobNo], ['Dispatch date', v.SentDate], ['Due back', v.ExpectedReturn || '-'], ['Receipt no.', v.ReceiptNo]],
+    headExtra: gHx(v.VendorJobID, 'Please quote Vendor Job No. <b>' + esc(v.VendorJobID) + '</b> in all correspondence and on your service report'), body:
     '<div class="fl"><b>FROM :</b> ' + esc(COMPANY.legal) + ' &nbsp;&rarr;&nbsp; <b>TO :</b> ' + esc(v.VendorName) + '</div>' +
-    gr(gk('Vendor Details', [['Name', v.VendorName], ['Phone', v.VendorContact]]), gk('Material Details', [['Customer', v.Customer], ['Product', v.Product], ['Brand / model', v.Brand], ['Serial no.', v.Serial]])) +
-    gr(gtx(v.Problem)) +
-    gtab(['#', 'Item', 'Qty', 'Condition', 'Remarks'], [['1', v.Product, '1', '', ''], ['2', '', '', '', ''], ['3', '', '', '', '']], ['6%', '34%', '8%', '22%', ''], 'bl') +
-    '<div class="fl">Please return by <b>' + esc(v.ExpectedReturn || '-') + '</b> with your service report attached.</div>' +
-    gbot([{ h: 'Dispatched by (Placewell)', sig: 'Signature & date' }, { h: 'Received by (Vendor)', sig: 'Signature & seal' }, { h: PW_SIGN, sig: '(Authorised Signatory)' }]) }));
+    gr0(gk('Vendor Details', [['Name', v.VendorName], ['Phone', v.VendorContact]]), gtx(v.Problem, 'Problem Reported')) +
+    gItem(item, v.Serial, '', 'Condition on dispatch') +
+    gbox('Remarks', glines('', 2) + gAcc('Accessories sent')) +
+    gtc('TERMS FOR JOB WORK', [
+      ['Return Date', 'Please return the material by **' + (v.ExpectedReturn || '______') + '** with your service report attached.'],
+      ['Custody', 'The material is in the vendor\u2019s care until returned. Loss or damage is the vendor\u2019s responsibility.'],
+      ['Approved Work', 'Please do only the work described above. Quote any extra charge before you start.']], 0) +
+    gbot([{ h: 'Dispatched by (Placewell)', sig: 'Signature & date' }, { h: 'Received by (Vendor)', sig: 'Signature & seal' }, { h: PW_SIGN, sig: '(Authorised Signatory)' }], true) }));
 }
 function pVReceipt(id) {
   var v = byId(vendors, 'VendorJobID', id); if (!v) return;
-  printHTML(gDoc({ title: 'Vendor Return Receipt', no: v.VendorJobID + '-RN', store: v.Store, variant: 'dash', copies: ['Original for Office', 'Duplicate for Vendor'], foot: 'Material received back from vendor',
-    meta: [['Vendor job', v.VendorJobID], ['Receipt no.', v.ReceiptNo], ['Sent', v.SentDate], ['Returned', v.ActualReturn || td()], ['Status', v.Status]], body:
-    gr(gk('Vendor Details', [['Name', v.VendorName], ['Customer', v.Customer], ['Vendor charge', v.VendorCharge ? money(v.VendorCharge) : '']]), gk('Material Details', [['Product', v.Product], ['Brand / model', v.Brand], ['Serial no.', v.Serial]])) +
-    gbox('Work Done by Vendor', glines(v.WorkDone, 2)) +
-    gtab(['#', 'Item', 'Qty', 'Condition', 'QC OK?'], [['1', v.Product, '1', '', ''], ['2', '', '', '', '']], ['6%', '34%', '8%', '26%', ''], 'bl') +
-    gbot([{ h: 'Received by (Placewell)', sig: 'Signature & date' }, { h: 'QC check by', sig: 'Signature & date' }, { h: 'Vendor representative', sig: 'Signature' }]) }));
+  var item = [v.Product, v.Brand].filter(Boolean).join(' - ');
+  printHTML(gDoc({ title: 'Vendor Return Receipt', no: v.VendorJobID + '-RN', store: v.Store, variant: 'dash', copies: ['Original for Office', 'Duplicate for Vendor'],
+    meta: [['Vendor job', v.VendorJobID], ['Receipt no.', v.ReceiptNo], ['Sent', v.SentDate], ['Returned', v.ActualReturn || td()], ['Status', v.Status]],
+    headExtra: gHx(v.VendorJobID + '-RN', 'Material received back from vendor. Vendor Job No. <b>' + esc(v.VendorJobID) + '</b>'), body:
+    gr0(gk('Vendor Details', [['Name', v.VendorName], ['Phone', v.VendorContact], ['Customer', v.Customer]]), gtx(v.Problem, 'Problem Reported')) +
+    gItem(item, v.Serial, '', 'Condition on return') +
+    gdiag('1', v.VendorCharge, false).replace('Diagnosis charge (ONLY CASH PAYMENT) : Rs.', 'Vendor charge : Rs.') +
+    '<div class="aw"><b>Amount in words :</b> ' + esc(v.VendorCharge ? rupeesInWords(v.VendorCharge) : '') + '</div>' +
+    gbox('Work Done by Vendor', glines(v.WorkDone || '', 2)) +
+    gbox('QC Remarks', glines('', 1) + '<div class="acc"><b>QC result :</b><i></i>Passed<i></i>Failed, return to vendor<i></i>Accepted with note</div>') +
+    gbot([{ h: 'Received by (Placewell)', sig: 'Signature & date' }, { h: 'QC check by', sig: 'Signature & date' }, { h: 'Vendor representative', sig: 'Signature' }], true) }));
 }
 function pReport() {
   var L = jobs.filter(inStore), st = storeFilter !== 'All' ? storeFilter : '';
@@ -1737,12 +1806,7 @@ function pReport() {
     gtab(['Job', 'Date', 'Customer', 'Product', 'Tech', 'Diag.', 'Status', 'Due'], rows, null, 'sm') }));
 }
 // Prints the challan with the 4 intake photos under "Problem reported" (photos are fetched from Drive just before printing).
-function challanWithPhotos(type, rec, doc) {
-  if (!LIVE || !rec.PhotoFolder) { challanDoc(doc); return; }
-  toast('Loading photos for the print\u2026');
-  api('getPhotos', { type: type, id: rec[idCol(type)] }).then(function (r) { doc.photos = r.photos; challanDoc(doc); })
-    .catch(function () { toast('Photos could not be loaded. Printing without them.'); challanDoc(doc); });
-}
+function challanWithPhotos(type, rec, doc) { withPhotos(type, rec, function (p) { doc.photos = p; challanDoc(doc); }); }
 function pChallan(id) {
   var j = byId(jobs, 'JobID', id); if (!j) return;
   var ch = null; challans.forEach(function (c) { if (c.JobNo === id && !ch) ch = c; }); ch = ch || {};
@@ -1851,10 +1915,12 @@ var ACTS = {
   sf: function (d) { sFilter = d.val; renderJobs(); }, vf: function (d) { vFilter = d.val; renderVendors(); },
   parts: function (d) { openParts(d.id); }, saveParts: function (d, el) { saveParts(el, d.id); },
   addPart: function () { $('pcList').insertAdjacentHTML('beforeend', partRow({})); }, delPart: function (d, el) { el.parentNode.remove(); },
-  connect: connect, close: closeModal
+  connect: connect, close: askClose
 };
+['input', 'change'].forEach(function (t) { document.addEventListener(t, function (e) { if (e.target && e.target.closest && e.target.closest('#mc')) MODAL_DIRTY = true; }); });
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $('ov').classList.contains('on')) askClose(); });
 document.addEventListener('click', function (e) {
-  if (e.target === $('ov')) return closeModal();
+  if (e.target === $('ov')) { if (hasForm()) return; return closeModal(); }   // tapping outside a form does nothing
   var el = e.target.closest('[data-act]'); if (!el) return;
   var fn = ACTS[el.dataset.act]; if (fn) fn(el.dataset, el);
 });

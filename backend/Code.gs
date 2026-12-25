@@ -18,9 +18,10 @@
  */
 
 var TZ = 'Asia/Kolkata';
-var BACKEND_VERSION = 'v11 warranty-bill 2026-12-25';   // open your /exec link in a browser: it should show this
+var BACKEND_VERSION = 'v11.1 photos-optional 2026-12-25';   // open your /exec link in a browser: it should show this
 var MAX_BODY = 20000;                 // characters; rejects oversized requests (normal requests)
 var MAX_BODY_PHOTO = 4000000;         // a new job with its 4 intake photos
+var PHOTOS_REQUIRED = false;    // false = photos optional (any of the 4 may be sent). Set true to make all 4 compulsory again
 var PHOTO_FOLDER = 'Placewell Service Photos';   // created next to the Sheet
 var PHOTO_SIDES = ['front', 'back', 'left', 'right'];
 var MAX_PHOTO_CHARS = 900000;         // per photo, base64 text
@@ -441,7 +442,7 @@ function doPost(e) {
     if (raw.length > MAX_BODY_PHOTO) throw user_('Request too large');
     var req;
     try { req = JSON.parse(raw); } catch (x) { throw user_('Bad request'); }
-    if (raw.length > MAX_BODY && !(req && req.action === 'add' && (req.type === 'jobs' || req.type === 'challans'))) throw user_('Request too large');
+    if (raw.length > MAX_BODY && !(req && req.action === 'add' && (req.type === 'jobs' || req.type === 'challans') && req.data && req.data.Photos)) throw user_('Request too large');
     out = handle_(req || {});
   } catch (err) {
     out = fail_(err);
@@ -656,16 +657,24 @@ function checkIdentity_(name, phone, email, skipId, force) {
 // in the same Drive folder as this Sheet.
 // ----------------------------------------------------------------------------
 function checkPhotos_(p) {
-  if (!p || typeof p !== 'object') throw user_('Photos are compulsory: take front, back, left and right photos of the product');
-  var out = {};
+  if (!p || typeof p !== 'object') {
+    if (PHOTOS_REQUIRED) throw user_('Photos are compulsory: take front, back, left and right photos of the product');
+    return null;
+  }
+  var out = {}, n = 0;
   PHOTO_SIDES.forEach(function (side) {
     var v = p[side];
-    if (typeof v !== 'string' || !v) throw user_('Photo missing: ' + side + ' side. All 4 photos are compulsory');
+    if (typeof v !== 'string' || !v) {
+      if (PHOTOS_REQUIRED) throw user_('Photo missing: ' + side + ' side. All 4 photos are compulsory');
+      return;
+    }
+    n++;
     var m = /^data:image\/jpeg;base64,([A-Za-z0-9+\/=]+)$/.exec(v);
     if (!m) throw user_('The ' + side + ' photo is not a valid picture. Retake it');
     if (m[1].length > MAX_PHOTO_CHARS) throw user_('The ' + side + ' photo is too large. Retake it');
     out[side] = m[1];
   });
+  if (!n) { if (PHOTOS_REQUIRED) throw user_('Photos are compulsory: take front, back, left and right photos of the product'); return null; }
   return out;
 }
 
@@ -681,6 +690,7 @@ function savePhotos_(id, photos) {
   var top = it.hasNext() ? it.next() : root.createFolder(PHOTO_FOLDER);
   var dir = top.createFolder(id);
   PHOTO_SIDES.forEach(function (side) {
+    if (!photos[side]) return;
     var bytes = Utilities.base64Decode(photos[side]);
     if (!(bytes[0] === -1 && bytes[1] === -40)) throw user_('The ' + side + ' photo is not a valid picture. Retake it');   // JPEG starts FF D8
     dir.createFile(Utilities.newBlob(bytes, 'image/jpeg', id + '_' + side + '.jpg'));
