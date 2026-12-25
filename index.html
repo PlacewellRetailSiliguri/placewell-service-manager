@@ -408,7 +408,7 @@ var KNOWN_TECHS = ['Rohan'];       // starting suggestions. Add your technicians
 var KNOWN_VENDORS = [];            // same for vendors
 
 /* ---- product lists. Add names here; anything else can be typed through "Other". ---- */
-var APP_VERSION = 'v11 2026-12-25';
+var APP_VERSION = 'v11.1 2026-12-25';
 var STUCK_DAYS = 7, REMIND_EVERY = 7, SCRAP_DAYS = 25;
 var GST_RATE = 0.18;               // added to online payments only. Must match GST_RATE in Code.gs.
 var DESKTOP = 'Desktop / All in One';
@@ -1592,8 +1592,8 @@ var GCSS = '.g{border:1px solid #000;font-size:12.5px;color:#000;line-height:1.4
   '.g .aw{padding:7px 12px;border-bottom:1px solid #000;font-size:12.5px}.g .aw b{font-weight:700}' +
   '.g .rmk{padding:8px 12px;border-bottom:1px solid #000}.g .rm{min-height:40px;padding:1px 0;font-size:13px;line-height:22px;font-weight:600;background:repeating-linear-gradient(to bottom,transparent 0,transparent 21px,#bbb 21px,#bbb 22px)}' +
   '.g .acc{margin-top:7px;font-size:12px;line-height:1.8}.g .acc i{width:10px;height:10px;margin:0 4px -1px 12px}.g .acc i:first-of-type{margin-left:6px}' +
-  '.g .qr{margin-top:6px;display:flex;justify-content:flex-end;align-items:center;gap:8px;font-size:9.5px;text-align:right;line-height:1.35}.g .qr svg{width:72px;height:72px;flex:none}.g .bc{margin-top:8px}.g .bc svg{display:block;max-width:100%;height:30px}.g .bc div{font-size:9.5px;letter-spacing:3px;margin-top:2px}' +
-  '.g .gb{display:flex;border-bottom:1px solid #000}.g .gb>div{flex:1;padding:8px 12px;min-height:112px;position:relative;min-width:0}.g .gb>div+div{border-left:1px solid #000}.g .gb.s>div{min-height:118px}.g .gb p{margin:2px 0;font-size:11px;line-height:1.5}.g .gb p.em b{font-weight:700}' +
+  '.g .qr{margin-top:6px;display:flex;justify-content:flex-end;align-items:center;gap:8px;font-size:9.5px;text-align:right;line-height:1.35}.g .qr svg{width:72px;height:72px;flex:none}.g .hx{display:flex;align-items:center;gap:16px;margin-top:9px}.g .hx .bc{margin:0;flex:none;width:170px}.g .hx .hn{font-size:10px;line-height:1.45}.g .bc{margin-top:8px}.g .bc svg{display:block;max-width:100%;height:30px}.g .bc div{font-size:9.5px;letter-spacing:3px;margin-top:2px}' +
+  '.g .gb{display:flex;border-bottom:1px solid #000}.g .gb>div{flex:1;padding:8px 12px;min-height:112px;position:relative;min-width:0}.g .gb>div+div{border-left:1px solid #000}.g .gb.s>div{min-height:108px}.g .gb p{margin:2px 0;font-size:11px;line-height:1.5}.g .gb p.em b{font-weight:700}' +
   '.g .gb .sig{position:absolute;left:12px;right:12px;bottom:8px;text-align:center;font-size:10.5px;border-top:1px solid #000;padding-top:3px}' +
   '.g .fl{padding:7px 12px;border-bottom:1px solid #000;font-size:12.5px}.g .sm th,.g .sm td{padding:4px 7px;font-size:11.5px}' +
   '.g .tc{border-bottom:1px solid #000;padding-bottom:2px}.g .tc h4{margin:0 0 2px;padding:4px 12px;text-align:center;letter-spacing:1.5px;font-size:11.5px;background:#f3f3f3;border-bottom:1px solid #000}' +
@@ -1660,7 +1660,7 @@ function gDoc(o) {
   var L = storeLines(o.store).map(esc), cps = (o.copies || []).map(function (x) { return '<span><i></i>' + esc(x) + '</span>'; }).join('');
   return '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>' + esc(o.title + ' ' + o.no) + '</title><style>@page{size:A4;margin:0.5in}*{box-sizing:border-box}body{font-family:Arial,Helvetica,sans-serif;margin:0}' + GCSS + '</style></head><body>' +
     '<div class="g"><div class="gt v-' + (o.variant || 'solid') + '">' + esc(o.title) + (cps ? '<div class="cp">' + cps + '</div>' : '') + '</div>' +
-    '<div class="gc"><div class="gl"><img src="' + PRINT_LOGO + '" alt=""><div><b>' + esc(COMPANY.legal.toUpperCase().replace(/\.$/, '')) + '</b><div>' + L.join('<br>') + '</div><div>' + esc(COMPANY.taxLine) + '</div></div></div>' +
+    '<div class="gc"><div class="gl"><img src="' + PRINT_LOGO + '" alt=""><div><b>' + esc(COMPANY.legal.toUpperCase().replace(/\.$/, '')) + '</b><div>' + L.join('<br>') + '</div><div>' + esc(COMPANY.taxLine) + '</div>' + (o.headExtra || '') + '</div></div>' +
     '<div class="gm">' + gk('', o.meta || [], o.metaExtra) + '</div></div>' +
     o.body + '<div class="ftr">This is a computer-generated document.</div></div></body></html>';
 }
@@ -1671,7 +1671,7 @@ function challanDoc(c) {
   var warr = inw ? H(esc(c.Warranty) + '<div style="font-size:10.5px;font-weight:400;line-height:1.35;margin-top:3px">Bill No. ' + esc(c.PurchaseBillNo || '-') + '<br>Dated ' + esc(c.PurchaseDate || '-') + '</div>') : (c.Warranty || '');
   printHTML(gDoc({ title: 'Service Challan', no: c.no, store: c.Store, variant: 'solid', copies: ['Original for Customer', 'Duplicate for Workshop', 'Triplicate for Office', 'Extra Copy'], foot: 'Service challan',
     meta: [['Challan No.', c.no], ['Date', c.Date], ['Due date', (j ? j.DueDate : c.Due) || '-'], ['Job No.', c.JobNo || c.no], ['Store', c.Store], ['Call type', c.CallType || 'Regular Sales'], ['Service type', c.ServiceType || 'Repair']],
-    metaExtra: bc ? '<div class="bc">' + bc + '<div>' + esc(c.no) + '</div></div>' : '', body:
+    headExtra: bc ? '<div class="hx"><div class="bc">' + bc + '<div>' + esc(c.no) + '</div></div><div class="hn">For repair status call <b>Service No. 9333117200</b> and quote your Job No. <b>' + esc(c.no) + '</b></div></div>' : '', body:
     gr0(gk('Customer Details', [['Name', c.Customer], ['Mobile', c.Phone], ['Email', gem(c.Email)], ['Address', c.Address]]), gtx(c.Problem, 'Problem Reported', gphotos(c.photos))) +
     gtab(['Sl', 'Product Description', 'Serial / IMEI', 'Qty', 'Warranty'], [['1', item, c.Serial || '', '1', warr]], ['6%', '', '24%', '8%', '20%'], 'gi', 6) +
     gdiag('1', charge, inw) + '<div class="aw"><b>Amount in words :</b> ' + esc(inw ? 'No Charge (In Warranty)' : rupeesInWords(charge)) + '</div>' +
