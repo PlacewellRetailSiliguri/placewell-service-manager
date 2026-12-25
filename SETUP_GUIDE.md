@@ -97,3 +97,16 @@ What it does
 
 ## v10.2: photos on the printed challan
 The 4 intake photos (Front, Back, Left, Right) now print on the Service Challan under "Problem Reported". They are loaded from Drive just before printing. No backend change is needed (backend stays v10.1). Fully reload the app so the bottom of Home says `App v10.2`.
+
+## Upgrade to v11 (warranty bill, no charge in warranty, amount in words)
+
+1. Run `backupNow`, paste the new `Code.gs`, run `setupSheets` (adds `PurchaseBillNo` and `PurchaseDate` to ServiceJobs).
+2. Deploy > Manage deployments > pencil > New version. Check that `/exec` shows `"version":"v11 warranty-bill 2026-12-25"`.
+3. Fully reload the app. The bottom of Home must say `App v11`.
+
+What it does
+- Warranty = **In Warranty** needs the Purchase Bill No. and Purchase Date (job cannot be saved without them).
+- The challan then shows the bill no. and date, **NO CHARGE (In Warranty)** as the diagnosis charge, and "No Charge (In Warranty)" in the amount in words.
+- **Out of Warranty** gets the product's diagnosis charge, and the amount in words is printed automatically.
+- Term 5 is now "Post Repair Warranty Check": no warranty is given on products once repaired and delivered.
+- The Delivery Receipt also prints the total amount in words.

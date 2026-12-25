@@ -18,7 +18,7 @@
  */
 
 var TZ = 'Asia/Kolkata';
-var BACKEND_VERSION = 'v10.1 photos-challan 2026-12-24';   // open your /exec link in a browser: it should show this
+var BACKEND_VERSION = 'v11 warranty-bill 2026-12-25';   // open your /exec link in a browser: it should show this
 var MAX_BODY = 20000;                 // characters; rejects oversized requests (normal requests)
 var MAX_BODY_PHOTO = 4000000;         // a new job with its 4 intake photos
 var PHOTO_FOLDER = 'Placewell Service Photos';   // created next to the Sheet
@@ -40,15 +40,16 @@ var CFG = {
       'Brand', 'Serial', 'Problem', 'Technician', 'Estimate', 'FinalAmount', 'Payment',
       'Status', 'DeliveryDate', 'ChallanNo', 'Remarks', 'CreatedByRole', 'CreatedAt', 'UpdatedAt', 'Store',
       'Model', 'IDType', 'Warranty', 'PartCheck', 'JobSheet', 'PaymentMode', 'GST',
-      'Landmark', 'City', 'District', 'State', 'Pincode', 'Email', 'ReadyDate', 'LastReminder', 'PhotoFolder'],
+      'Landmark', 'City', 'District', 'State', 'Pincode', 'Email', 'ReadyDate', 'LastReminder', 'PhotoFolder',
+      'PurchaseBillNo', 'PurchaseDate'],
     photos: true,
     add: ['Date', 'DueDate', 'Customer', 'Phone', 'Address', 'Product', 'Brand', 'Serial',
       'Problem', 'Technician', 'Estimate', 'Remarks', 'Store', 'Model', 'IDType', 'Warranty',
-      'Landmark', 'City', 'District', 'State', 'Pincode', 'Email'],
+      'Landmark', 'City', 'District', 'State', 'Pincode', 'Email', 'PurchaseBillNo', 'PurchaseDate'],
     update: ['DueDate', 'Customer', 'Phone', 'Address', 'Product', 'Brand', 'Serial', 'Problem',
       'Technician', 'Estimate', 'FinalAmount', 'Payment', 'Status', 'DeliveryDate', 'Remarks', 'Store',
       'Model', 'IDType', 'Warranty', 'PartCheck', 'JobSheet', 'PaymentMode',
-      'Landmark', 'City', 'District', 'State', 'Pincode', 'Email', 'ReadyDate', 'LastReminder'],
+      'Landmark', 'City', 'District', 'State', 'Pincode', 'Email', 'ReadyDate', 'LastReminder', 'PurchaseBillNo', 'PurchaseDate'],
     required: ['Customer', 'Phone', 'Product'],
     enums: { Status: ['Pending', 'In Progress', 'Delivered'], Payment: ['Due', 'Advance', 'Paid'], Store: STORES,
       IDType: ['IMEI', 'Serial'], Warranty: ['In Warranty', 'Out of Warranty'], JobSheet: ['Yes'], PaymentMode: ['Offline', 'Online'] },
@@ -101,7 +102,7 @@ var LOG_HEADERS = ['Timestamp', 'Role', 'Action', 'Type', 'RecordID', 'Details']
 
 var FIELD_TYPE = {
   Date: 'date', DueDate: 'date', DeliveryDate: 'date', SentDate: 'date',
-  ExpectedReturn: 'date', ActualReturn: 'date', ReadyDate: 'date', LastReminder: 'date',
+  ExpectedReturn: 'date', ActualReturn: 'date', ReadyDate: 'date', LastReminder: 'date', PurchaseDate: 'date',
   Phone: 'phone', VendorContact: 'phone', Serial: 'serial', Pincode: 'pin', Email: 'email',
   Estimate: 'num', FinalAmount: 'num', Advance: 'num', VendorCharge: 'num'
 };
@@ -503,6 +504,7 @@ function add_(role, type, data) {
   if (type === 'jobs' || type === 'challans') {
     checkIdentity_(rec.Customer, rec.Phone, rec.Email, null, role === 'owner' && data.ForceShared === 'Yes');
   }
+  if (type === 'jobs' && rec.Warranty === 'In Warranty' && (!rec.PurchaseBillNo || !rec.PurchaseDate)) throw user_('In Warranty: enter the Purchase Bill No. and Purchase Date');
   var photos = cfg.photos ? checkPhotos_(data.Photos) : null;
   var d = cfg.defaults();
   Object.keys(d).forEach(function (k) { if (rec[k] === undefined || rec[k] === '') rec[k] = d[k]; });
@@ -559,6 +561,12 @@ function update_(role, type, id, data) {
     var curv = function (k) { return k in clean ? clean[k] : oldv(k); };
     var changed = ('Phone' in clean && clean.Phone !== oldv('Phone')) || ('Email' in clean && String(clean.Email).toLowerCase() !== String(oldv('Email')).toLowerCase());
     if (changed) checkIdentity_(curv('Customer'), curv('Phone'), curv('Email'), id, role === 'owner' && data.ForceShared === 'Yes');   // unchanged numbers are never re-checked
+  }
+  if (type === 'jobs' && 'Warranty' in clean && clean.Warranty === 'In Warranty') {
+    var oldw = function (k) { return sh.getRange(rowIdx, cfg.headers.indexOf(k) + 1).getDisplayValues()[0][0]; };
+    var bill = 'PurchaseBillNo' in clean ? clean.PurchaseBillNo : oldw('PurchaseBillNo');
+    var pdt = 'PurchaseDate' in clean ? clean.PurchaseDate : oldw('PurchaseDate');
+    if (!bill || !pdt) throw user_('In Warranty: enter the Purchase Bill No. and Purchase Date');
   }
   // GST is always worked out here, never taken from the phone.
   if (type === 'jobs' && ('FinalAmount' in clean || 'PaymentMode' in clean)) {

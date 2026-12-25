@@ -408,7 +408,7 @@ var KNOWN_TECHS = ['Rohan'];       // starting suggestions. Add your technicians
 var KNOWN_VENDORS = [];            // same for vendors
 
 /* ---- product lists. Add names here; anything else can be typed through "Other". ---- */
-var APP_VERSION = 'v10.9 2026-12-25';
+var APP_VERSION = 'v11 2026-12-25';
 var STUCK_DAYS = 7, REMIND_EVERY = 7, SCRAP_DAYS = 25;
 var GST_RATE = 0.18;               // added to online payments only. Must match GST_RATE in Code.gs.
 var DESKTOP = 'Desktop / All in One';
@@ -920,7 +920,7 @@ function syncPick(p, changed) {
   var prod = $(p + '-prodsel').value, bs = $(p + '-brandsel');
   var est = (p === 'f' || p === 'c') && $(p + '-est');
   if (changed === p + '-prodsel' && est && (!est.value || est.value === est.getAttribute('data-auto'))) {   // never overwrite a typed amount
-    est.value = String(diagFor(prod)); est.setAttribute('data-auto', est.value);
+    est.value = (p === 'f' && v$('f-war') === 'In Warranty') ? '' : String(diagFor(prod)); est.setAttribute('data-auto', est.value);
   }
   if (changed === p + '-prodsel') {
     var list = brandList(prod), keep = matchIn(list, bs.value);
@@ -955,7 +955,28 @@ function readPick(p, oldSerial) {
   if (sn.err) { fieldErr(p + '-serial', sn.err); return null; }
   out.Serial = sn.v; return out;
 }
-function warrantySel(id, cur) { return '<div class="fg"><label class="fl" for="' + id + '">Warranty</label><select class="fi" id="' + id + '">' + options(['In Warranty', 'Out of Warranty'], cur, '-- select --') + '</select></div>'; }
+function warrantySel(id, cur, j) {
+  var p = id.charAt(0);
+  return '<div class="fg"><label class="fl" for="' + id + '">Warranty</label><select class="fi" id="' + id + '" data-war="' + p + '">' + options(['In Warranty', 'Out of Warranty'], cur, '-- select --') + '</select></div>' +
+    '<div class="f2" id="' + p + '-pbox"' + (cur === 'In Warranty' ? '' : ' hidden') + '>' + fg('Purchase bill no.', p + '-bill', 'maxlength="40"', j && j.PurchaseBillNo) + fg('Purchase date', p + '-pdate', 'type="date"', j && j.PurchaseDate ? toISO(j.PurchaseDate) : '') + '</div>' +
+    '<div class="hint" id="' + p + '-whint"' + (cur === 'In Warranty' ? '' : ' hidden') + '>In warranty: NO diagnosis charge. Bill no. and date are printed on the challan.</div>';
+}
+// in warranty = no charge; out of warranty = the product's diagnosis charge (a typed amount is never overwritten)
+function syncWarranty(p) {
+  var inw = v$(p + '-war') === 'In Warranty';
+  $(p + '-pbox').hidden = !inw; $(p + '-whint').hidden = !inw;
+  var est = $(p + '-est'), prod = $(p + '-prodsel') ? $(p + '-prodsel').value : '';
+  if (p === 'f' && est && (!est.value || est.value === est.getAttribute('data-auto'))) { est.value = inw ? '' : String(diagFor(prod)); est.setAttribute('data-auto', est.value); }
+}
+function readWarranty(p) {
+  var w = v$(p + '-war'), out = { Warranty: w, PurchaseBillNo: '', PurchaseDate: '' };
+  if (w === 'In Warranty') {
+    out.PurchaseBillNo = v$(p + '-bill').trim(); out.PurchaseDate = v$(p + '-pdate');
+    if (!out.PurchaseBillNo) { fieldErr(p + '-bill', 'In warranty: enter the purchase bill number'); return null; }
+    if (!out.PurchaseDate) { fieldErr(p + '-pdate', 'In warranty: enter the purchase date'); return null; }
+  }
+  return out;
+}
 function modeSel(id, cur) {
   return '<div class="fg"><label class="fl" for="' + id + '">Payment mode</label><select class="fi" id="' + id + '" data-gst="1"><option value="">-- select --</option>' +
     '<option value="Offline"' + (cur === 'Offline' ? ' selected' : '') + '>Offline (cash), no extra charge</option>' +
@@ -1127,7 +1148,7 @@ function openNewJob() {
   openModal('<div class="mh"><div class="mt">+ New Service Job</div></div>' +
     '<div class="f2">' + fg('Received', 'f-date', 'type="date"', toISO(td())) + fg('Promise / due date', 'f-due', 'type="date"') + '</div>' + storeSel('f-store') +
     fg('Customer name', 'f-cust', 'autocomplete="off"') + fg('Mobile number', 'f-phone', 'type="tel" inputmode="numeric" maxlength="16" autocomplete="off" placeholder="10-digit mobile"') + '<div class="hist" id="f-hist" hidden></div>' + addrBlock('f') +
-    picker('f') + warrantySel('f-war') + '<div class="fg"><label class="fl" for="f-prob">Problem</label><textarea class="fi" id="f-prob" rows="2"></textarea></div>' + photoTiles() +
+    picker('f') + warrantySel('f-war', '') + '<div class="fg"><label class="fl" for="f-prob">Problem</label><textarea class="fi" id="f-prob" rows="2"></textarea></div>' + photoTiles() +
     '<div class="f2">' + fg('Technician', 'f-tech', 'list="techs"') + fg('Diagnosis amount (Rs.)', 'f-est', 'type="number" inputmode="decimal" min="0"') + '</div>' + '<div class="hint">ONLY CASH PAYMENT</div>' + dl('techs', techNames()) +
     '<button class="go" data-act="saveJob">Save job</button><button class="no" data-act="close">Cancel</button>');
   setPick('f', '', '');
@@ -1138,7 +1159,9 @@ function saveJob(btn) {
   var ph = normPhone(v$('f-phone'), true); if (ph.err) return fieldErr('f-phone', ph.err);
   var dup = openSerialDup(pk.Serial);
   if (dup && !confirm('This serial number is already in ' + dup.JobID + ' (' + dup.Customer + ', ' + dup.Status + '). Save another job anyway?')) return;
-  var data = { Date: v$('f-date'), DueDate: v$('f-due'), Customer: v$('f-cust'), Phone: ph.v, Product: pk.Product, Brand: pk.Brand, Model: pk.Model, IDType: pk.IDType, Serial: pk.Serial, Warranty: v$('f-war'), Problem: v$('f-prob'), Technician: v$('f-tech').trim(), Estimate: v$('f-est'), Store: v$('f-store') };
+  var data = { Date: v$('f-date'), DueDate: v$('f-due'), Customer: v$('f-cust'), Phone: ph.v, Product: pk.Product, Brand: pk.Brand, Model: pk.Model, IDType: pk.IDType, Serial: pk.Serial, Problem: v$('f-prob'), Technician: v$('f-tech').trim(), Estimate: v$('f-est'), Store: v$('f-store') };
+  var wr = readWarranty('f'); if (!wr) return;
+  Object.keys(wr).forEach(function (k) { data[k] = wr[k]; });
   var ad = readAddr('f'); if (!ad) return;
   Object.keys(ad).forEach(function (k) { data[k] = ad[k]; });
   if (!photosReady()) return;
@@ -1162,7 +1185,7 @@ function openJob(id) {
   var write = can('write');
   openModal('<div class="mh"><div class="mt">' + esc(j.JobID) + '</div>' + badge(k) + '</div>' +
     sec('Customer', kv('Store', j.Store || '-') + kv('Name', j.Customer) + kv('Phone', j.Phone, 'mono') + (fullAddr(j) ? kv('Address', fullAddr(j), '', true) : '') + (j.Email ? kv('Email', j.Email) : '')) +
-    sec('Product', kv('Product', j.Product) + kv('Brand', j.Brand) + kv('Model', j.Model) + kv(j.IDType === 'IMEI' ? 'IMEI' : 'Serial no.', j.Serial, 'mono') + kv('Warranty', j.Warranty) + kv('Technician', j.Technician || 'Unassigned') + kv('Problem', j.Problem, '', true) + (j.Remarks ? kv('Remarks', j.Remarks, '', true) : '')) +
+    sec('Product', kv('Product', j.Product) + kv('Brand', j.Brand) + kv('Model', j.Model) + kv(j.IDType === 'IMEI' ? 'IMEI' : 'Serial no.', j.Serial, 'mono') + kv('Warranty', j.Warranty) + (j.PurchaseBillNo ? kv('Purchase bill', j.PurchaseBillNo) + kv('Purchase date', j.PurchaseDate) : '') + kv('Technician', j.Technician || 'Unassigned') + kv('Problem', j.Problem, '', true) + (j.Remarks ? kv('Remarks', j.Remarks, '', true) : '')) +
     sec('Dates & money', kv('Received', j.Date, 'mono') + kv('Due', j.DueDate, 'mono') + kv('Diagnosis amount (cash only)', money(j.Estimate), 'mono') + kv('Final amount', money(j.FinalAmount), 'mono') + kv('Payment', j.Payment) + kv('Payment mode', j.PaymentMode) + kv('GST (18%)', j.GST ? money(j.GST) : '', 'mono') + kv('Total', j.FinalAmount ? money(totalOf(j)) : '', 'mono') + kv('Delivered', j.DeliveryDate, 'mono')) +
     (j.PartCheck ? sec('Part check', parseParts(j.PartCheck).map(function (r) { return kv(r.n, r.s + (r.t ? ' - ' + r.t : '')); }).join('')) : '') +
     (j.PhotoFolder ? '<div class="ds"><div class="dt">Intake photos</div><div class="ab"><button class="as" data-act="photos" data-id="' + esc(id) + '">View 4 photos</button>' + (ROLE === 'owner' ? '<a class="ag" data-act="noop" target="_blank" rel="noopener" href="' + esc(j.PhotoFolder) + '">Open in Drive</a>' : '') + '</div></div>' : sec('Intake photos', kv('Photos', 'None (job created before photos were added)'))) +
@@ -1216,7 +1239,7 @@ function openEditJob(id) {
   openModal('<div class="mh"><div class="mt">Edit ' + esc(id) + '</div></div>' +
     fg('Customer name', 'e-cust', 'maxlength="80"', j.Customer) + storeSel('e-store', j.Store) + fg('Technician', 'e-tech', 'list="techs"', j.Technician) + dl('techs', techNames()) +
     '<div class="f2">' + fg('Due date', 'e-due', 'type="date"', toISO(j.DueDate)) + fg('Mobile number', 'e-phone', 'type="tel" inputmode="numeric" maxlength="16"', j.Phone) + '</div>' +
-    addrBlock('e', j) + picker('e', j) + warrantySel('e-war', j.Warranty) + '<div class="f2">' + fg('Diagnosis amount (Rs.)', 'e-est', 'type="number" min="0"', j.Estimate) + fg('Final amount (Rs.)', 'e-final', 'type="number" min="0"', j.FinalAmount) + '</div>' + '<div class="hint">Diagnosis amount: ONLY CASH PAYMENT</div>' +
+    addrBlock('e', j) + picker('e', j) + warrantySel('e-war', j.Warranty, j) + '<div class="f2">' + fg('Diagnosis amount (Rs.)', 'e-est', 'type="number" min="0"', j.Estimate) + fg('Final amount (Rs.)', 'e-final', 'type="number" min="0"', j.FinalAmount) + '</div>' + '<div class="hint">Diagnosis amount: ONLY CASH PAYMENT</div>' +
     sel('Payment', 'e-pay', j.Payment === 'Advance' ? ['Due', 'Advance', 'Paid'] : ['Due', 'Paid'], j.Payment) + modeSel('e-mode', j.PaymentMode) + '<div class="hint" id="gsthint"></div>' +
     '<div class="fg"><label class="fl" for="e-rem">Remarks</label><textarea class="fi" id="e-rem" rows="2">' + esc(j.Remarks) + '</textarea></div>' +
     '<button class="go" data-act="saveEdit" data-id="' + esc(id) + '">Save changes</button><button class="no" data-act="close">Cancel</button>');
@@ -1227,7 +1250,9 @@ function saveEdit(btn, id) {
   var j = byId(jobs, 'JobID', id); if (!j) return;
   var nm = v$('e-cust').trim(); if (!nm) return fieldErr('e-cust', 'Customer name is required');
   var pk = readPick('e', j.Serial || ''); if (!pk) return;
-  var data = { Customer: nm, Technician: v$('e-tech'), DueDate: v$('e-due'), Phone: ph.v, Estimate: v$('e-est'), FinalAmount: v$('e-final'), Payment: v$('e-pay'), PaymentMode: v$('e-mode'), Warranty: v$('e-war'), Remarks: v$('e-rem'), Store: v$('e-store') };
+  var data = { Customer: nm, Technician: v$('e-tech'), DueDate: v$('e-due'), Phone: ph.v, Estimate: v$('e-est'), FinalAmount: v$('e-final'), Payment: v$('e-pay'), PaymentMode: v$('e-mode'), Remarks: v$('e-rem'), Store: v$('e-store') };
+  var wr = readWarranty('e'); if (!wr) return;
+  Object.keys(wr).forEach(function (k) { data[k] = wr[k]; });
   var ad = readAddr('e'); if (!ad) return;
   Object.keys(ad).forEach(function (k) { data[k] = ad[k]; });
   Object.keys(pk).forEach(function (k) { data[k] = pk[k]; });
@@ -1572,7 +1597,7 @@ var GCSS = '.g{border:1px solid #000;font-size:12.5px;color:#000;line-height:1.4
   '.g .gb .sig{position:absolute;left:12px;right:12px;bottom:8px;text-align:center;font-size:10.5px;border-top:1px solid #000;padding-top:3px}' +
   '.g .fl{padding:7px 12px;border-bottom:1px solid #000;font-size:12.5px}.g .sm th,.g .sm td{padding:4px 7px;font-size:11.5px}' +
   '.g .tc{border-bottom:1px solid #000;padding-bottom:2px}.g .tc h4{margin:0 0 2px;padding:4px 12px;text-align:center;letter-spacing:1.5px;font-size:11.5px;background:#f3f3f3;border-bottom:1px solid #000}' +
-  '.g .tr{display:flex;padding:1px 12px;font-size:9.5px;line-height:1.4;white-space:nowrap}.g .tr+.tr{border-top:1px solid #ddd}.g .tr.key{font-weight:700;background:#f3f3f3}.g .tr.key b{font-weight:700}.g .tr i{font-style:normal;width:20px;flex:none}.g .tr b{width:128px;flex:none;padding-right:8px}.g .tr span{flex:1;min-width:0;overflow:hidden}' +
+  '.g .tr{display:flex;padding:1px 12px;font-size:9.5px;line-height:1.4;white-space:nowrap}.g .tr+.tr{border-top:1px solid #ddd}.g .tr.key{font-weight:700;background:#f3f3f3}.g .tr.key b{font-weight:700}.g .tr i{font-style:normal;width:20px;flex:none}.g .tr b{width:150px;flex:none;padding-right:8px}.g .tr span{flex:1;min-width:0;overflow:hidden}' +
   '.g .ftr{padding:4px 12px;font-size:10px;text-align:center;font-style:italic}';
 function H(x) { return { h: x }; }
 function gv(x) { return x && x.h !== undefined ? x.h : esc(x == null ? '' : x); }
@@ -1584,6 +1609,19 @@ function gem(e) { if (!e) return ''; var n = String(e).length; return H('<span c
 function gbox(title, inner) { return '<div class="rmk"><h4>' + esc(title) + ' :</h4>' + inner + '</div>'; }
 function glines(text, n) { return '<div class="rm" style="min-height:' + (n || 2) * 22 + 'px">' + esc(text || '') + '</div>'; }
 function gtx(text, title, extra) { return '<div><h4>' + esc(title || 'Problem reported') + ' :</h4><div class="tx">' + esc(text || '') + '</div>' + (extra || '') + '</div>'; }
+var NW1 = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
+var NW10 = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+function nw99(n) { return n < 20 ? NW1[n] : NW10[Math.floor(n / 10)] + (n % 10 ? '-' + NW1[n % 10] : ''); }
+function nw999(n) { var h = Math.floor(n / 100), r = n % 100; return (h ? NW1[h] + ' Hundred' + (r ? ' ' : '') : '') + (r ? nw99(r) : ''); }
+// Indian system (Thousand, Lakh, Crore): 1000 -> "Rupees One Thousand Only"
+function rupeesInWords(v) {
+  var n = Number(v); if (v === '' || v == null || !isFinite(n) || n < 0 || n >= 1e10) return '';
+  var r = Math.floor(n), p = Math.round((n - r) * 100); if (p === 100) { r += 1; p = 0; }
+  if (!r && !p) return 'Zero Rupees Only';
+  var parts = [[Math.floor(r / 1e7), 'Crore'], [Math.floor(r % 1e7 / 1e5), 'Lakh'], [Math.floor(r % 1e5 / 1e3), 'Thousand'], [r % 1000, '']], w = [];
+  parts.forEach(function (x) { if (x[0]) w.push(nw999(x[0]) + (x[1] ? ' ' + x[1] : '')); });
+  return 'Rupees ' + (w.join(' ') || 'Zero') + (p ? ' and ' + nw99(p) + ' Paise' : '') + ' Only';
+}
 function gphotos(p) {
   if (!p) return '';
   return '<h4 class="pht">Click Photographs :</h4><div class="phs">' + PHOTO_SIDES.map(function (x) { return p[x[0]] ? '<div><img src="' + p[x[0]] + '" alt=""><span>' + esc(x[1].replace(' side', '')) + '</span></div>' : ''; }).join('') + '</div>';
@@ -1593,22 +1631,23 @@ function gtab(heads, rows, widths, cls, fill) {
     rows.map(function (r) { return '<tr>' + r.map(function (c) { return '<td>' + gv(c) + '</td>'; }).join('') + '</tr>'; }).join('') +
     (fill ? '<tr class="fill">' + heads.map(function () { return '<td style="height:' + fill + 'px"></td>'; }).join('') + '</tr>' : '') + '</tbody></table>';
 }
-function gdiag(qty, amount) {
-  return '<table class="gd"><tr>' + (qty ? '<td style="width:24%">Total Qty : ' + esc(qty) + '</td>' : '') + '<td style="text-align:right">Diagnosis charge (ONLY CASH PAYMENT) : Rs.</td><td style="width:30%">' + (amount ? esc(Number(amount).toLocaleString('en-IN')) : '') + '</td></tr></table>';
+function gdiag(qty, amount, nocharge) {
+  return '<table class="gd"><tr>' + (qty ? '<td style="width:24%">Total Qty : ' + esc(qty) + '</td>' : '') + '<td style="text-align:right">Diagnosis charge' + (nocharge ? '' : ' (ONLY CASH PAYMENT) : Rs.') + '</td><td style="width:30%">' + (nocharge ? '<b>NO CHARGE</b> (In Warranty)' : amount ? esc(Number(amount).toLocaleString('en-IN')) : '') + '</td></tr></table>';
 }
 function gbot(cols, small) {
   return '<div class="gb' + (small ? ' s' : '') + '">' + cols.map(function (c) {
     return '<div' + (c.flex ? ' style="flex:' + c.flex + '"' : '') + '><h4>' + esc(c.h) + '</h4>' + (c.p || []).map(function (t) { return '<p' + (t.em ? ' class="em"' : '') + '>' + (t.em ? t.em : esc(t)) + '</p>'; }).join('') + (c.sig ? '<div class="sig">' + esc(c.sig) + '</div>' : '') + '</div>';
   }).join('') + '</div>';
 }
-function gterms(charge) {
+function gterms(charge, inw) {
   var t = [
     ['Warranty Exclusion', 'No warranty on physically damaged or tampered goods.'],
     ['Collection Period', 'Please collect goods within **25 days** of receipt; uncollected goods may be scrapped.'],
     ['Accessories', 'Please do not hand over accessories with the goods; if given, Placewell will not be held responsible.'],
     ['No Job Sheet, No Return', 'Please keep this job sheet safe and bring it to collect your item.'],
-    ['No Guarantee of Repair', 'We will make every effort, but we cannot guarantee that every item can be repaired.'],
-    ['Inspection Charge', 'A minimum inspection charge of **\u20B9' + (charge ? Number(charge).toLocaleString('en-IN') : '______') + '** is payable even if the item is not repaired.'],
+    ['Post Repair Warranty Check', 'Warranty is checked only for items in warranty. No warranty is given on products once repaired and delivered.'],
+    inw ? ['Inspection Charge', '**No inspection charge** for items in valid warranty. If the warranty is found void, **\u20B9' + (charge ? Number(charge).toLocaleString('en-IN') : '______') + '** is payable.']
+        : ['Inspection Charge', 'A minimum inspection charge of **\u20B9' + (charge ? Number(charge).toLocaleString('en-IN') : '______') + '** is payable even if the item is not repaired.'],
     ['Estimate Approval', 'The estimate may change after inspection. Extra work will be done only with your approval.'],
     ['Data Backup', 'Please back up your data. We are not responsible for any data loss.'],
     ['Hidden Faults', 'Other faults may appear during repair, especially in water-damaged or repaired items. You will be informed.'],
@@ -1628,15 +1667,16 @@ function gDoc(o) {
 function challanDoc(c) {
   var j = c.JobNo ? byId(jobs, 'JobID', c.JobNo) : null;
   var item = [c.Product, brandModel(c)].filter(Boolean).join(' - ');
-  var qr = qrSvg(challanQrText(c)), bc = code39(c.no), charge = c.Estimate || diagFor(c.Product);
+  var qr = qrSvg(challanQrText(c)), bc = code39(c.no), inw = c.Warranty === 'In Warranty', charge = c.Estimate || diagFor(c.Product);
+  var warr = inw ? H(esc(c.Warranty) + '<div style="font-size:10.5px;font-weight:400;line-height:1.35;margin-top:3px">Bill No. ' + esc(c.PurchaseBillNo || '-') + '<br>Dated ' + esc(c.PurchaseDate || '-') + '</div>') : (c.Warranty || '');
   printHTML(gDoc({ title: 'Service Challan', no: c.no, store: c.Store, variant: 'solid', copies: ['Original for Customer', 'Duplicate for Workshop', 'Triplicate for Office', 'Extra Copy'], foot: 'Service challan',
     meta: [['Challan No.', c.no], ['Date', c.Date], ['Due date', (j ? j.DueDate : c.Due) || '-'], ['Job No.', c.JobNo || c.no], ['Store', c.Store], ['Call type', c.CallType || 'Regular Sales'], ['Service type', c.ServiceType || 'Repair']],
     metaExtra: bc ? '<div class="bc">' + bc + '<div>' + esc(c.no) + '</div></div>' : '', body:
     gr0(gk('Customer Details', [['Name', c.Customer], ['Mobile', c.Phone], ['Email', gem(c.Email)], ['Address', c.Address]]), gtx(c.Problem, 'Problem Reported', gphotos(c.photos))) +
-    gtab(['Sl', 'Product Description', 'Serial / IMEI', 'Qty', 'Warranty'], [['1', item, c.Serial || '', '1', c.Warranty || '']], ['6%', '', '24%', '8%', '20%'], 'gi', 6) +
-    gdiag('1', charge) + '<div class="aw"><b>Amount in words :</b></div>' +
-    gbox('Remarks', glines(c.Remarks || (j && j.Remarks) || '', 1) + '<div class="acc"><b>Accessories received :</b><i></i>Charger / adapter<i></i>Battery<i></i>Bag / case<i></i>SIM / memory card<i></i>Box<i></i>None</div>') +
-    gterms(charge) +
+    gtab(['Sl', 'Product Description', 'Serial / IMEI', 'Qty', 'Warranty'], [['1', item, c.Serial || '', '1', warr]], ['6%', '', '24%', '8%', '20%'], 'gi', 6) +
+    gdiag('1', charge, inw) + '<div class="aw"><b>Amount in words :</b> ' + esc(inw ? 'No Charge (In Warranty)' : rupeesInWords(charge)) + '</div>' +
+    gbox('Remarks', glines(c.Remarks || (j && j.Remarks) || '', 2) + '<div class="acc"><b>Accessories received :</b><i></i>Charger / adapter<i></i>Battery<i></i>Bag / case<i></i>SIM / memory card<i></i>Box<i></i>None</div>') +
+    gterms(charge, inw) +
     '<div class="gb s"><div><h4>Customer</h4><p>I have handed over the above item(s) for service on the terms stated.</p><div class="sig">Customer signature with seal</div></div>' +
     (qr ? '<div style="flex:.55"><div class="qr"><div>Scan for store<br>contact details</div>' + qr + '</div></div>' : '') +
     '<div style="text-align:center"><h4>' + esc(PW_SIGN) + '</h4><div class="sig">(Authorised Signatory)</div></div></div>' }));
@@ -1646,10 +1686,10 @@ function pJobCard(id) {
   var parts = j.PartCheck ? gtab(['Part', 'Condition', 'Note'], parseParts(j.PartCheck).map(function (r) { return [r.n, r.s, r.t]; }), ['34%', '22%', ''], 'sm') : '';
   printHTML(gDoc({ title: 'Job Card', no: j.JobID, store: j.Store, variant: 'grey', copies: ['Workshop Copy', 'Office Copy'], foot: 'Internal workshop copy',
     meta: [['Job No.', j.JobID], ['Received', j.Date], ['Due date', j.DueDate], ['Store', j.Store], ['Technician', j.Technician], ['Status', statusLabel(effStatus(j))]], body:
-    gr(gk('Customer Details', [['Name', j.Customer], ['Mobile', j.Phone]]), gk('Product Details', [['Product', j.Product], ['Brand / model', brandModel(j)], ['Serial / IMEI', j.Serial], ['Warranty', j.Warranty]])) +
+    gr(gk('Customer Details', [['Name', j.Customer], ['Mobile', j.Phone]]), gk('Product Details', [['Product', j.Product], ['Brand / model', brandModel(j)], ['Serial / IMEI', j.Serial], ['Warranty', j.Warranty]].concat(j.Warranty === 'In Warranty' ? [['Purchase bill', j.PurchaseBillNo], ['Purchase date', j.PurchaseDate]] : []))) +
     gr('<div><h4>Problem Reported :</h4><div class="tx">' + esc(j.Problem || '') + '</div></div>', '<div><h4>Remarks :</h4><div class="tx">' + esc(j.Remarks || '') + '</div></div>') +
     (parts ? '<div class="rmk" style="padding:0"><div style="padding:7px 12px 4px"><h4 style="margin:0">Part Check :</h4></div>' + parts + '</div>' : '') +
-    gdiag('', j.Estimate || diagFor(j.Product)) +
+    gdiag('', j.Estimate || diagFor(j.Product), j.Warranty === 'In Warranty') +
     '<div class="rmk" style="padding:0"><div style="padding:7px 12px 4px"><h4 style="margin:0">Work Done (technician to fill) :</h4></div>' + gtab(['#', 'Action taken', 'Parts used', 'Time'], [['1', '', '', ''], ['2', '', '', ''], ['3', '', '', '']], ['6%', '', '28%', '14%'], 'bl') + '</div>' +
     gr('<div><h4>Final amount (Rs.) :</h4><div style="height:20px"></div></div>', '<div><h4>Rectified (Yes / No) :</h4><div style="height:20px"></div></div>', '<div><h4>Call closed (Yes / No) :</h4><div style="height:20px"></div></div>') +
     gbot([{ h: 'Technician', sig: 'Signature & date' }, { h: 'QC check', sig: 'Signature & date' }, { h: 'Approved by', sig: 'Signature & date' }], true) }));
@@ -1663,6 +1703,7 @@ function pDelivery(id) {
     gbox('Work Done', glines('', 2)) +
     gr(gk('Payment', [['Payment status', j.Payment], ['Payment mode', j.PaymentMode], ['Sheet returned', j.JobSheet === 'Yes' ? 'Yes' : '']]),
        gk('Amount', [['Diagnosis (cash)', ''], ['Final amount', j.FinalAmount ? money(j.FinalAmount) : ''], ['GST (18%)', j.GST ? money(j.GST) : ''], ['Total', j.FinalAmount ? money(totalOf(j)) : '']])) +
+    '<div class="aw"><b>Amount in words :</b> ' + esc(j.FinalAmount !== '' && j.FinalAmount != null ? (totalOf(j) === 0 && j.Warranty === 'In Warranty' ? 'No Charge (In Warranty)' : rupeesInWords(totalOf(j))) : '') + '</div>' +
     '<div class="fl"><b>No Job Sheet, No Return.</b> I confirm receipt of the above product in satisfactory condition after service by ' + esc(COMPANY.legal.replace(/\.$/, '')) + '.</div>' +
     gbot([{ h: 'Handed over by', sig: 'Signature & date' }, { h: 'Customer', p: ['Received in good condition.'], sig: 'Customer signature & date' }, { h: PW_SIGN, sig: '(Authorised Signatory)' }]) }));
 }
@@ -1705,7 +1746,7 @@ function challanWithPhotos(type, rec, doc) {
 function pChallan(id) {
   var j = byId(jobs, 'JobID', id); if (!j) return;
   var ch = null; challans.forEach(function (c) { if (c.JobNo === id && !ch) ch = c; }); ch = ch || {};
-  challanWithPhotos('jobs', j, { Store: j.Store, no: j.JobID, Customer: j.Customer, Phone: j.Phone, Address: fullAddr(j) || fullAddr(ch), Email: j.Email || ch.Email, Date: j.Date, JobNo: j.JobID, Due: j.DueDate, Product: j.Product, Brand: j.Brand, Model: j.Model, Warranty: j.Warranty, Serial: j.Serial, Problem: j.Problem, ServiceType: ch.ServiceType, CallType: ch.CallType, Estimate: j.Estimate});
+  challanWithPhotos('jobs', j, { Store: j.Store, no: j.JobID, Customer: j.Customer, Phone: j.Phone, Address: fullAddr(j) || fullAddr(ch), Email: j.Email || ch.Email, Date: j.Date, JobNo: j.JobID, Due: j.DueDate, Product: j.Product, Brand: j.Brand, Model: j.Model, Warranty: j.Warranty, PurchaseBillNo: j.PurchaseBillNo, PurchaseDate: j.PurchaseDate, Serial: j.Serial, Problem: j.Problem, ServiceType: ch.ServiceType, CallType: ch.CallType, Estimate: j.Estimate});
 }
 function pChallanRec(id) { var c = byId(challans, 'ChallanID', id); if (c) challanWithPhotos('challans', c, { Store: c.Store, no: c.JobNo || c.ChallanID, Customer: c.Customer, Phone: c.Phone, Address: fullAddr(c), Email: c.Email, Date: c.Date, JobNo: c.JobNo, Product: c.Product, Brand: c.Brand, Model: c.Model, Serial: c.Serial, Problem: c.Problem, ServiceType: c.ServiceType, CallType: c.CallType, Estimate: c.Estimate}); }
 
@@ -1829,6 +1870,7 @@ document.addEventListener('change', function (e) {
   var t = e.target.id;
   if (e.target.getAttribute('data-pick')) syncPick(e.target.getAttribute('data-pick'), t);
   if (e.target.getAttribute('data-gst')) gstHint();
+  if (e.target.getAttribute('data-war')) syncWarranty(e.target.getAttribute('data-war'));
   if (t === 'c-job') { var j = byId(jobs, 'JobID', e.target.value); if (j) { setIf('c-cust', j.Customer); setIf('c-phone', j.Phone); setIf('c-addr', j.Address); setIf('c-land', j.Landmark); setIf('c-city', j.City); setIf('c-dist', j.District); if (j.State) $('c-state').value = j.State; setIf('c-pin', j.Pincode); setIf('c-mail', j.Email); if (!v$('c-prodsel')) { if (j.IDType) $('c-idtype').value = j.IDType; setIf('c-serial', j.Serial); $('c-na').checked = v$('c-serial') === 'N/A'; setPick('c', j.Product, j.Brand, j.Model); } setIf('c-prob', j.Problem); setIf('c-est', j.Estimate); } }
   if (t === 'v-job') { var k = byId(jobs, 'JobID', e.target.value); if (k) { setIf('v-cust', k.Customer); setIf('v-prod', k.Product); setIf('v-brand', brandModel(k)); setIf('v-serial', k.Serial); setIf('v-prob', k.Problem); } }
 });

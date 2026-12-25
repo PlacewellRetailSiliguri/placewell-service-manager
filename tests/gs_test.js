@@ -20,7 +20,7 @@ const E=withCodes('ownercode1','staffcode1','techcode11');
 E.ctx.setAccessCodes();E.ctx.setupSheets();
 ok(Object.keys(E.props).every(k=>!/ownercode1|staffcode1|techcode11/.test(E.props[k])),'plain codes not stored');
 ok(!!E.sheets.ServiceJobs&&!!E.sheets.Challans&&!!E.sheets.VendorJobs&&!!E.sheets.ActivityLog,'4 tabs created');
-ok(E.sheets.ServiceJobs.d[0][0]==='JobID'&&E.sheets.ServiceJobs.d[0].length===38&&E.sheets.ServiceJobs.d[0][21]==='Store'&&E.sheets.ServiceJobs.d[0][28]==='GST'&&E.sheets.ServiceJobs.d[0][34]==='Email'&&E.sheets.ServiceJobs.d[0][36]==='LastReminder','job headers (new columns come after Store)');
+ok(E.sheets.ServiceJobs.d[0][0]==='JobID'&&E.sheets.ServiceJobs.d[0].length===40&&E.sheets.ServiceJobs.d[0][21]==='Store'&&E.sheets.ServiceJobs.d[0][28]==='GST'&&E.sheets.ServiceJobs.d[0][34]==='Email'&&E.sheets.ServiceJobs.d[0][36]==='LastReminder','job headers (new columns come after Store)');
 const PH=()=>{const j='data:image/jpeg;base64,'+Buffer.from([255,216,255,224,0,16,74,70,73,70]).toString('base64');return{front:j,back:j,left:j,right:j}};
 let _n=0;
 const P=(o)=>{ if(typeof o!=='string'&&o.action==='add'&&(o.type==='jobs'||o.type==='challans')&&o.data&&!o.strict){o=JSON.parse(JSON.stringify(o)); if(!o.data.Photos)o.data.Photos=PH(); if(!o.data.Email&&!o.data.Phone)o.data.Phone=o.data.Phone; o.data.ForceShared="Yes"; o.code=O;}
@@ -185,6 +185,15 @@ r=P({code:S,action:'add',type:'vendors',data:{VendorName:'V3',Product:'Mobile',S
   u=PS({code:S,action:'update',type:'jobs',id:other,data:{Customer:'Unique Two Fixed'}});ok(u.ok,'fixing only the name is allowed');
   u=PS({code:O,action:'add',type:'jobs',data:{Customer:'Sharer',Phone:'9811100001',Product:'Phone',Photos:ph,ForceShared:'Yes'}});const shid=u.record.JobID;
   u=PS({code:S,action:'update',type:'jobs',id:shid,data:{Phone:'9811100001',Problem:'edit keeps an already shared number'}});ok(u.ok,'editing other fields never re-checks an unchanged shared number');
+  u=PS({code:S,action:'add',type:'jobs',data:{Customer:'Warranty One',Phone:'9811100021',Product:'Laptop',Warranty:'In Warranty',Photos:ph}});ok(!u.ok&&/Purchase Bill No/.test(u.error),'in warranty needs bill no and date');
+  u=PS({code:S,action:'add',type:'jobs',data:{Customer:'Warranty One',Phone:'9811100021',Product:'Laptop',Warranty:'In Warranty',PurchaseBillNo:'B-55',Photos:ph}});ok(!u.ok,'bill no without date refused');
+  u=PS({code:S,action:'add',type:'jobs',data:{Customer:'Warranty One',Phone:'9811100021',Product:'Laptop',Warranty:'In Warranty',PurchaseBillNo:'B-55',PurchaseDate:'2026-11-20',Photos:ph}});ok(u.ok&&u.record.PurchaseBillNo==='B-55'&&/20\/11\/26|2026/.test(u.record.PurchaseDate),'in warranty job saved with bill no and date');
+  const wid=u.record.JobID;
+  u=PS({code:S,action:'add',type:'jobs',data:{Customer:'Out W',Phone:'9811100022',Product:'Laptop',Warranty:'Out of Warranty',Photos:ph}});ok(u.ok,'out of warranty needs no bill');
+  const owid=u.record.JobID;
+  u=PS({code:S,action:'update',type:'jobs',id:owid,data:{Warranty:'In Warranty'}});ok(!u.ok&&/Purchase Bill No/.test(u.error),'switching to in-warranty needs the bill');
+  u=PS({code:S,action:'update',type:'jobs',id:owid,data:{Warranty:'In Warranty',PurchaseBillNo:'B-9',PurchaseDate:'2026-12-01'}});ok(u.ok,'switch to in-warranty with bill ok');
+  u=PS({code:S,action:'update',type:'jobs',id:wid,data:{Remarks:'x'}});ok(u.ok,'editing other fields of an in-warranty job is fine');
   const big=PS({code:S,action:'add',type:'jobs',data:{Customer:'x',Phone:'9811100009',Product:'p',Problem:'y'.repeat(30000)}});ok(!big.ok,'oversized normal request still rejected');
   // job photos survive a challan link: challans need no photos
   u=PS({code:S,action:'add',type:'challans',data:{Customer:'Challan Only',Phone:'9811100010',Product:'Laptop'}});ok(!u.ok&&/Photos are compulsory/.test(u.error),'challan without photos refused');

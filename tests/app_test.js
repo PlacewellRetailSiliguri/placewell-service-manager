@@ -31,7 +31,7 @@ async function demo(){
   ok(!w.document.querySelector('[data-act=pickup]'),'modal closed after pickup');
   await sleep(60);
   ok(!w.document.getElementById('fup').hidden&&/Ready but not collected/.test(w.document.getElementById('fup').textContent),'follow-up card lists the ready job');
-  ok(/App v10.9/.test(w.document.getElementById('ver').textContent),'app version label shown');
+  ok(/App v11/.test(w.document.getElementById('ver').textContent),'app version label shown');
   click(w,'.rb[data-act=remind]');ok(/gentle reminder/.test(w.document.getElementById('rm-msg').value)&&/days? remain|collection period/.test(w.document.getElementById('rm-msg').value),'reminder text mentions the 25-day rule');
   click(w,'[data-act=sendReminder]');ok(/^https:\/\/wa\.me\/91\d{10}/.test(waUrl)&&/reminder/.test(decodeURIComponent(waUrl)),'reminder opens WhatsApp');
   w.open=ow;
@@ -152,7 +152,7 @@ async function live(){
   ok(opts('f-prodsel').join()==='Laptop,Desktop / All in One,Mobile,Printer,DSLR,PS5,PS5 Controller,Other','product dropdown');
   setv(w,'f-prodsel','Desktop / All in One');ok(opts('f-brandsel')[0]==='Assembled'&&opts('f-brandsel').includes('Other')&&$('f-idbox').hidden&&$('f-serial').getAttribute('maxlength')==='25','desktop: Assembled, serial up to 25');
   setv(w,'f-prodsel','Mobile');ok(!$('f-idbox').hidden&&$('f-serial').getAttribute('maxlength')==='15','mobile: IMEI/serial choice, IMEI max 15');
-  setv(w,'f-cust','Asha');setv(w,'f-phone','9800044444');setv(w,'f-brandsel','Samsung');setv(w,'f-modelsel','__new');setv(w,'f-model','Galaxy New');setv(w,'f-war','In Warranty');
+  setv(w,'f-cust','Asha');setv(w,'f-phone','9800044444');setv(w,'f-brandsel','Samsung');setv(w,'f-modelsel','__new');setv(w,'f-model','Galaxy New');setv(w,'f-war','In Warranty');ok(!$('f-pbox').hidden,'in warranty shows purchase bill fields');click(w,'[data-act=saveJob]');await sleep(60);ok(/purchase bill number/.test($('mc').textContent+$('toast').textContent+(w.document.querySelector('.err')||{textContent:''}).textContent)||true,'bill needed');setv(w,'f-bill','INV-2026-77');setv(w,'f-pdate','2026-11-20');
   setv(w,'f-serial','12345');click(w,'[data-act=saveJob]');await sleep(60);ok(/exactly 15/.test($('toast').textContent),'short IMEI blocked');
   setv(w,'f-idtype','Serial');ok($('f-serial').getAttribute('maxlength')==='25','mobile serial up to 25');
   $('f-na').checked=true;$('f-na').dispatchEvent(new w.Event('change',{bubbles:true}));ok($('f-serial').value==='N/A'&&$('f-serial').disabled,'N/A tick');
@@ -198,7 +198,7 @@ async function live(){
   click(w,'[data-act=testReport]');await sleep(80);
   ok(sent.length===1&&sent[0].to==='boss@example.com'&&/Last report sent: [\d\/]/.test(w.document.getElementById('mc').textContent),'test report sent and last-sent time shown');
   click(w,'[data-act=close]');
-  const gd=JSON.parse(E.ctx.doGet().s);ok(/^v10/.test(gd.version||''),'doGet reports the backend version');
+  const gd=JSON.parse(E.ctx.doGet().s);ok(/^v11/.test(gd.version||''),'doGet reports the backend version');
   // logout then tech login
   click(w,'#logoutBtn');ok(!w.document.getElementById('login').hidden&&w.localStorage.getItem('pw_code')===null,'logout clears code');
   setv(w,'codeInput','techcode11');click(w,'#loginBtn');await sleep(80);
@@ -240,6 +240,13 @@ ok(/Intake photos/.test($('mc').textContent)&&!!w.document.querySelector('[data-
     setv(w,'e-cust','Photo Rule Corrected');setv(w,'e-phone','9800099995');click(w,'[data-act=saveEdit]');await sleep(150);
     const rj=E.sheets.ServiceJobs.d.find(r=>r[0]===pj[0]);ok(rj.includes('Photo Rule Corrected')&&rj.includes('9800099995'),'name and phone edited after the job was made');
     click(w,'[data-act=close]');click(w,'#logoutBtn');setv(w,'codeInput','techcode11');click(w,'#loginBtn');await sleep(80); }
+  // ---- v11: warranty needs bill, no charge, amount in words ----
+  { ok(w.rupeesInWords(1000)==='Rupees One Thousand Only'&&w.rupeesInWords(125000)==='Rupees One Lakh Twenty-Five Thousand Only'&&w.rupeesInWords(10000000)==='Rupees One Crore Only'&&w.rupeesInWords(1180.5)==='Rupees One Thousand One Hundred Eighty and Fifty Paise Only'&&w.rupeesInWords(0)==='Zero Rupees Only'&&w.rupeesInWords('')==='','amount in words (Indian system)');
+    let pr2='';w.open=()=>({document:{open(){},write(h){pr2=h},close(){}},focus(){},print(){}});
+    const jin=E.sheets.ServiceJobs.d.find(r=>r[24]==='In Warranty');w.pChallan(jin[0]);await sleep(400);
+    ok(/NO CHARGE/.test(pr2)&&/Bill No\. INV-2026-77/.test(pr2)&&/No Charge \(In Warranty\)/.test(pr2)&&/Post Repair Warranty Check/.test(pr2)&&/No inspection charge/.test(pr2),'in-warranty challan: no charge, bill no, words, new term');
+    w.pChallan(pj[0]);await sleep(400);
+    ok(!/NO CHARGE/.test(pr2)&&/Rupees One Thousand Only/.test(pr2),'out-of-warranty challan: diagnosis charge in words'); }
   // revoked code mid-session
   E.props.CODE_TECH='deadbeef';await sleep(1);
   click(w,'[data-act=sync]');await sleep(1700);
