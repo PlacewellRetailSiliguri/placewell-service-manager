@@ -31,7 +31,7 @@ async function demo(){
   ok(!w.document.querySelector('[data-act=pickup]'),'modal closed after pickup');
   await sleep(60);
   ok(!w.document.getElementById('fup').hidden&&/Ready but not collected/.test(w.document.getElementById('fup').textContent),'follow-up card lists the ready job');
-  ok(/App v10.2/.test(w.document.getElementById('ver').textContent),'app version label shown');
+  ok(/App v10.7/.test(w.document.getElementById('ver').textContent),'app version label shown');
   click(w,'.rb[data-act=remind]');ok(/gentle reminder/.test(w.document.getElementById('rm-msg').value)&&/days? remain|collection period/.test(w.document.getElementById('rm-msg').value),'reminder text mentions the 25-day rule');
   click(w,'[data-act=sendReminder]');ok(/^https:\/\/wa\.me\/91\d{10}/.test(waUrl)&&/reminder/.test(decodeURIComponent(waUrl)),'reminder opens WhatsApp');
   w.open=ow;
@@ -53,7 +53,7 @@ async function demo(){
   // print doc
   let printed='';w.open=()=>({document:{open(){},write(h){printed=h},close(){}},focus(){},print(){}});
   click(w,'[data-act=job][data-id=PW-0004]');click(w,'[data-act=pChallan]');
-  ok(/0353-2571291/.test(printed)&&/Shop No. B-18/.test(printed)&&/placewellretail@gmail.com/.test(printed),'City Centre job prints City Centre address and phone');
+  ok(/9333117200/.test(printed)&&/9333693337/.test(printed)&&!/0353-/.test(printed)&&/Shop No. B-18/.test(printed)&&/placewellretail@gmail.com/.test(printed),'City Centre job prints City Centre address and phone');
   ok(!/Moullick Complex/.test(printed),'City Centre print does not show the other store address');
   ok(/size:A4;margin:0.5in/.test(printed)&&/Service Challan/.test(printed),'print: challan is A4 with 0.5in margin');
   ok(!/0333|placewell@gmail/.test(printed),'old wrong details absent');
@@ -149,7 +149,7 @@ async function live(){
   // new form: product lists, mobile IMEI/serial, N/A, part check, job sheet rule
   const $=id=>w.document.getElementById(id);const opts=id=>Array.from($(id).options).map(o=>o.value).filter(Boolean);
   click(w,'[data-act=close]');click(w,'[data-act=newJob]');
-  ok(opts('f-prodsel').join()==='Laptop,Desktop / All in One,Mobile,PS5,PS5 Controller,Other','product dropdown');
+  ok(opts('f-prodsel').join()==='Laptop,Desktop / All in One,Mobile,Printer,DSLR,PS5,PS5 Controller,Other','product dropdown');
   setv(w,'f-prodsel','Desktop / All in One');ok(opts('f-brandsel')[0]==='Assembled'&&opts('f-brandsel').includes('Other')&&$('f-idbox').hidden&&$('f-serial').getAttribute('maxlength')==='25','desktop: Assembled, serial up to 25');
   setv(w,'f-prodsel','Mobile');ok(!$('f-idbox').hidden&&$('f-serial').getAttribute('maxlength')==='15','mobile: IMEI/serial choice, IMEI max 15');
   setv(w,'f-cust','Asha');setv(w,'f-phone','9800044444');setv(w,'f-brandsel','Samsung');setv(w,'f-modelsel','__new');setv(w,'f-model','Galaxy New');setv(w,'f-war','In Warranty');
