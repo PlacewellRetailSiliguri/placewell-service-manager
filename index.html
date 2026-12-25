@@ -408,13 +408,14 @@ var KNOWN_TECHS = ['Rohan'];       // starting suggestions. Add your technicians
 var KNOWN_VENDORS = [];            // same for vendors
 
 /* ---- product lists. Add names here; anything else can be typed through "Other". ---- */
-var APP_VERSION = 'v11.4 2026-12-25';
+var APP_VERSION = 'v11.6 2026-12-25';
 var STUCK_DAYS = 7, REMIND_EVERY = 7, SCRAP_DAYS = 25;
 var GST_RATE = 0.18;               // added to online payments only. Must match GST_RATE in Code.gs.
 var DESKTOP = 'Desktop / All in One';
 var PRODUCTS = ['Laptop', DESKTOP, 'Mobile', 'Printer', 'DSLR', 'PS5', 'PS5 Controller'];
-// Diagnosis / inspection charge (Rs., cash). Filled into new forms and printed on the challan. Others are left blank.
-var DIAG_CHARGES = { laptop: 1000, desktop: 800, mobile: 500, printer: 500, dslr: 1500 };
+// Diagnosis / inspection charge (Rs., cash) is now entered for each job (no fixed default).
+// To bring back automatic defaults, list them here, e.g. { laptop: 1000, mobile: 500 }.
+var DIAG_CHARGES = {};
 function diagFor(product) {
   var n = String(product || '').toLowerCase();
   var k = Object.keys(DIAG_CHARGES).filter(function (x) { return n.indexOf(x) >= 0; })[0];
@@ -884,7 +885,11 @@ function jobOptions(cur) { return '<option value="">-- none --</option>' + jobs.
 function setIf(id, v) { var e = $(id); if (e && !e.value && v) e.value = v; }
 
 /* ---- product / brand / model / serial picker (prefix = form id prefix) ---- */
-function brandModel(r) { return [r.Brand, r.Model].filter(function (x) { return x; }).join(' '); }
+function brandModel(r) {
+  var m = String(r.Model || ''), b = String(r.Brand || '');
+  if (b && m.toLowerCase().indexOf(b.toLowerCase() + ' ') === 0) m = m.slice(b.length + 1);   // never print the brand twice
+  return [b, m].filter(function (x) { return x; }).join(' ');
+}
 function gstOn(amount, mode) { var n = Number(amount) || 0; return mode === 'Online' ? Math.round(n * GST_RATE * 100) / 100 : 0; }
 function totalOf(j) { return (Number(j.FinalAmount) || 0) + (Number(j.GST) || 0); }
 function legacyProd(v) { var k = String(v || '').toLowerCase(); return (k === 'desktop' || k === 'all in one' || k === 'all-in-one' || k === 'aio') ? DESKTOP : v; }
@@ -954,7 +959,9 @@ function idType(p) { return v$(p + '-prodsel') === 'Mobile' ? v$(p + '-idtype') 
 function readPick(p, oldSerial) {
   var prod = picked(p + '-prod');
   if (!prod) { fieldErr($(p + '-prodsel').value === 'Other' ? p + '-prod' : p + '-prodsel', 'Product is required'); return null; }
-  var out = { Product: prod, Brand: picked(p + '-brand'), Model: pickedModel(p), IDType: idType(p) };
+  var bnd = picked(p + '-brand'), mdl = pickedModel(p);
+  if (bnd && mdl && mdl.toLowerCase().indexOf(bnd.toLowerCase() + ' ') === 0) mdl = mdl.slice(bnd.length + 1).trim();   // brand is stored once: 'HP Pavilion' becomes model 'Pavilion'
+  var out = { Product: prod, Brand: bnd, Model: mdl, IDType: idType(p) };
   var raw = v$(p + '-serial');
   if (oldSerial !== undefined && raw === oldSerial) return out;
   var sn = normSerial(raw, out.IDType);
@@ -1157,7 +1164,7 @@ function openNewJob() {
     '<div class="f2">' + fg('Received', 'f-date', 'type="date"', toISO(td())) + fg('Promise / due date', 'f-due', 'type="date"') + '</div>' + storeSel('f-store') +
     fg('Customer name', 'f-cust', 'autocomplete="off"') + fg('Mobile number', 'f-phone', 'type="tel" inputmode="numeric" maxlength="16" autocomplete="off" placeholder="10-digit mobile"') + '<div class="hist" id="f-hist" hidden></div>' + addrBlock('f') +
     picker('f') + warrantySel('f-war', '') + '<div class="fg"><label class="fl" for="f-prob">Problem</label><textarea class="fi" id="f-prob" rows="2"></textarea></div>' + photoTiles() +
-    '<div class="f2">' + fg('Technician', 'f-tech', 'list="techs"') + fg('Diagnosis amount (Rs.)', 'f-est', 'type="number" inputmode="decimal" min="0"') + '</div>' + '<div class="hint">ONLY CASH PAYMENT</div>' + dl('techs', techNames()) +
+    '<div class="f2">' + fg('Technician', 'f-tech', 'list="techs"') + fg('Diagnosis amount (Rs.) - enter for this job', 'f-est', 'type="number" inputmode="decimal" min="0"') + '</div>' + '<div class="hint">ONLY CASH PAYMENT</div>' + dl('techs', techNames()) +
     '<button class="go" data-act="saveJob">Save job</button><button class="no" data-act="close">Cancel</button>');
   setPick('f', '', '');
 }
@@ -1248,7 +1255,7 @@ function openEditJob(id) {
   openModal('<div class="mh"><div class="mt">Edit ' + esc(id) + '</div></div>' +
     fg('Customer name', 'e-cust', 'maxlength="80"', j.Customer) + storeSel('e-store', j.Store) + fg('Technician', 'e-tech', 'list="techs"', j.Technician) + dl('techs', techNames()) +
     '<div class="f2">' + fg('Due date', 'e-due', 'type="date"', toISO(j.DueDate)) + fg('Mobile number', 'e-phone', 'type="tel" inputmode="numeric" maxlength="16"', j.Phone) + '</div>' +
-    addrBlock('e', j) + picker('e', j) + warrantySel('e-war', j.Warranty, j) + '<div class="f2">' + fg('Diagnosis amount (Rs.)', 'e-est', 'type="number" min="0"', j.Estimate) + fg('Final amount (Rs.)', 'e-final', 'type="number" min="0"', j.FinalAmount) + '</div>' + '<div class="hint">Diagnosis amount: ONLY CASH PAYMENT</div>' +
+    addrBlock('e', j) + picker('e', j) + warrantySel('e-war', j.Warranty, j) + '<div class="f2">' + fg('Diagnosis amount (Rs.) - enter for this job', 'e-est', 'type="number" min="0"', j.Estimate) + fg('Final amount (Rs.)', 'e-final', 'type="number" min="0"', j.FinalAmount) + '</div>' + '<div class="hint">Diagnosis amount: ONLY CASH PAYMENT</div>' +
     sel('Payment', 'e-pay', j.Payment === 'Advance' ? ['Due', 'Advance', 'Paid'] : ['Due', 'Paid'], j.Payment) + modeSel('e-mode', j.PaymentMode) + '<div class="hint" id="gsthint"></div>' +
     '<div class="fg"><label class="fl" for="e-rem">Remarks</label><textarea class="fi" id="e-rem" rows="2">' + esc(j.Remarks) + '</textarea></div>' +
     '<button class="go" data-act="saveEdit" data-id="' + esc(id) + '">Save changes</button><button class="no" data-act="close">Cancel</button>');
@@ -1281,7 +1288,7 @@ function openNewChallan() {
     fg('Customer name', 'c-cust') + '<div class="f2">' + fg('Mobile number', 'c-phone', 'type="tel" inputmode="numeric" maxlength="16" placeholder="10-digit mobile"') + '</div><div class="hist" id="c-hist" hidden></div>' + addrBlock('c') +
     picker('c') + fg('Problem', 'c-prob') + photoTiles() +
     sel('Service type', 'c-svc', ['Repair', 'Replace', 'Demo', 'Installation', 'AMC'], 'Repair') +
-    '<div class="f2">' + fg('Diagnosis amount (Rs.)', 'c-est', 'type="number" min="0"') + '</div><div class="hint">ONLY CASH PAYMENT</div>' +
+    '<div class="f2">' + fg('Diagnosis amount (Rs.) - enter for this job', 'c-est', 'type="number" min="0"') + '</div><div class="hint">ONLY CASH PAYMENT</div>' +
     '<button class="go" data-act="saveChallan">Save challan</button><button class="no" data-act="close">Cancel</button>');
   setPick('c', '', '');
 }

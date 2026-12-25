@@ -31,7 +31,7 @@ async function demo(){
   ok(!w.document.querySelector('[data-act=pickup]'),'modal closed after pickup');
   await sleep(60);
   ok(!w.document.getElementById('fup').hidden&&/Ready but not collected/.test(w.document.getElementById('fup').textContent),'follow-up card lists the ready job');
-  ok(/App v11.4/.test(w.document.getElementById('ver').textContent),'app version label shown');
+  ok(/App v11.6/.test(w.document.getElementById('ver').textContent),'app version label shown');
   click(w,'.rb[data-act=remind]');ok(/gentle reminder/.test(w.document.getElementById('rm-msg').value)&&/days? remain|collection period/.test(w.document.getElementById('rm-msg').value),'reminder text mentions the 25-day rule');
   click(w,'[data-act=sendReminder]');ok(/^https:\/\/wa\.me\/91\d{10}/.test(waUrl)&&/reminder/.test(decodeURIComponent(waUrl)),'reminder opens WhatsApp');
   w.open=ow;
@@ -233,6 +233,7 @@ ok(/Intake photos/.test($('mc').textContent)&&!!w.document.querySelector('[data-
     ok(ov.classList.contains('on')&&w.__confirms.length===1&&w.document.getElementById('f-cust').value==='Typed Name','Cancel asks first and "No" keeps the form');
     w.__cans=true;click(w,'[data-act=close]');ok(!ov.classList.contains('on'),'Cancel then "Yes" closes the form'); }
   click(w,'[data-act=newJob]');w.__confirms.length=0;click(w,'[data-act=close]');ok(w.__confirms.length===0&&!w.document.getElementById('ov').classList.contains('on'),'Cancel on an untouched form closes without asking');
+  ok(w.brandModel({Brand:'HP',Model:'HP Pavilion'})==='HP Pavilion'&&w.brandModel({Brand:'HP',Model:'Pavilion'})==='HP Pavilion'&&w.brandModel({Brand:'HP',Model:'Hpx'})==='HP Hpx','brand is never printed twice (HP + HP Pavilion = HP Pavilion)');
   // photos are optional: a job with no photos saves, and a job with only 2 photos saves
   click(w,'[data-act=newJob]');setv(w,'f-cust','No Photo Man');setv(w,'f-phone','9800077771');setv(w,'f-prodsel','Laptop');
   { const n=E.sheets.ServiceJobs.getLastRow();w.__noph=true;w.PHOTOS={};click(w,'[data-act=saveJob]');await sleep(150);w.__noph=false;
@@ -263,7 +264,9 @@ ok(/Intake photos/.test($('mc').textContent)&&!!w.document.querySelector('[data-
     const jin=E.sheets.ServiceJobs.d.find(r=>r[24]==='In Warranty');w.pChallan(jin[0]);await sleep(400);
     ok(/NO CHARGE/.test(pr2)&&/Bill No\. INV-2026-77/.test(pr2)&&/No Charge \(In Warranty\)/.test(pr2)&&/Post Repair Warranty Check/.test(pr2)&&/No inspection charge/.test(pr2),'in-warranty challan: no charge, bill no, words, new term');
     w.pChallan(pj[0]);await sleep(400);
-    ok(!/NO CHARGE/.test(pr2)&&/Rupees One Thousand Only/.test(pr2),'out-of-warranty challan: diagnosis charge in words'); }
+    ok(!/NO CHARGE/.test(pr2)&&!/Rupees One Thousand Only/.test(pr2)&&w.diagFor('Laptop')==='','no fixed default charge: blank when not entered');
+    w.jobs.find(x=>x.JobID===pj[0]).Estimate='1250';w.pChallan(pj[0]);await sleep(400);
+    ok(!/NO CHARGE/.test(pr2)&&/Rupees One Thousand Two Hundred Fifty Only/.test(pr2),'out-of-warranty challan: entered diagnosis charge in words'); }
   // revoked code mid-session
   E.props.CODE_TECH='deadbeef';await sleep(1);
   click(w,'[data-act=sync]');await sleep(1700);
