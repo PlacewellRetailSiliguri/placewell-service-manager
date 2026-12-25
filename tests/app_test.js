@@ -31,7 +31,7 @@ async function demo(){
   ok(!w.document.querySelector('[data-act=pickup]'),'modal closed after pickup');
   await sleep(60);
   ok(!w.document.getElementById('fup').hidden&&/Ready but not collected/.test(w.document.getElementById('fup').textContent),'follow-up card lists the ready job');
-  ok(/App v10.7/.test(w.document.getElementById('ver').textContent),'app version label shown');
+  ok(/App v10.8/.test(w.document.getElementById('ver').textContent),'app version label shown');
   click(w,'.rb[data-act=remind]');ok(/gentle reminder/.test(w.document.getElementById('rm-msg').value)&&/days? remain|collection period/.test(w.document.getElementById('rm-msg').value),'reminder text mentions the 25-day rule');
   click(w,'[data-act=sendReminder]');ok(/^https:\/\/wa\.me\/91\d{10}/.test(waUrl)&&/reminder/.test(decodeURIComponent(waUrl)),'reminder opens WhatsApp');
   w.open=ow;
@@ -235,6 +235,11 @@ ok(/Intake photos/.test($('mc').textContent)&&!!w.document.querySelector('[data-
   ok(E.sheets.Challans.getLastRow()===nc+1&&E.sheets.Challans.d[nc].some(x=>/folders\//.test(String(x))),'challan saved with photo folder');
   w.__noph=false;click(w,'[data-act=close]');
   click(w,'#logoutBtn');setv(w,'codeInput','techcode11');click(w,'#loginBtn');await sleep(80);
+  { click(w,'[data-act=close]');click(w,'#logoutBtn');setv(w,'codeInput','staffcode1');click(w,'#loginBtn');await sleep(80);
+    w.openEditJob(pj[0]);ok(!!w.document.getElementById('e-cust')&&w.document.getElementById('e-cust').value==='Photo Rule','edit form has the customer name field');
+    setv(w,'e-cust','Photo Rule Corrected');setv(w,'e-phone','9800099995');click(w,'[data-act=saveEdit]');await sleep(150);
+    const rj=E.sheets.ServiceJobs.d.find(r=>r[0]===pj[0]);ok(rj.includes('Photo Rule Corrected')&&rj.includes('9800099995'),'name and phone edited after the job was made');
+    click(w,'[data-act=close]');click(w,'#logoutBtn');setv(w,'codeInput','techcode11');click(w,'#loginBtn');await sleep(80); }
   // revoked code mid-session
   E.props.CODE_TECH='deadbeef';await sleep(1);
   click(w,'[data-act=sync]');await sleep(1700);

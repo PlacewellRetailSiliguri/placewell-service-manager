@@ -408,7 +408,7 @@ var KNOWN_TECHS = ['Rohan'];       // starting suggestions. Add your technicians
 var KNOWN_VENDORS = [];            // same for vendors
 
 /* ---- product lists. Add names here; anything else can be typed through "Other". ---- */
-var APP_VERSION = 'v10.7 2026-12-25';
+var APP_VERSION = 'v10.8 2026-12-25';
 var STUCK_DAYS = 7, REMIND_EVERY = 7, SCRAP_DAYS = 25;
 var GST_RATE = 0.18;               // added to online payments only. Must match GST_RATE in Code.gs.
 var DESKTOP = 'Desktop / All in One';
@@ -1214,7 +1214,7 @@ function saveDeliver(btn, id) {
 function openEditJob(id) {
   var j = byId(jobs, 'JobID', id); if (!j) return;
   openModal('<div class="mh"><div class="mt">Edit ' + esc(id) + '</div></div>' +
-    storeSel('e-store', j.Store) + fg('Technician', 'e-tech', 'list="techs"', j.Technician) + dl('techs', techNames()) +
+    fg('Customer name', 'e-cust', 'maxlength="80"', j.Customer) + storeSel('e-store', j.Store) + fg('Technician', 'e-tech', 'list="techs"', j.Technician) + dl('techs', techNames()) +
     '<div class="f2">' + fg('Due date', 'e-due', 'type="date"', toISO(j.DueDate)) + fg('Mobile number', 'e-phone', 'type="tel" inputmode="numeric" maxlength="16"', j.Phone) + '</div>' +
     addrBlock('e', j) + picker('e', j) + warrantySel('e-war', j.Warranty) + '<div class="f2">' + fg('Diagnosis amount (Rs.)', 'e-est', 'type="number" min="0"', j.Estimate) + fg('Final amount (Rs.)', 'e-final', 'type="number" min="0"', j.FinalAmount) + '</div>' + '<div class="hint">Diagnosis amount: ONLY CASH PAYMENT</div>' +
     sel('Payment', 'e-pay', j.Payment === 'Advance' ? ['Due', 'Advance', 'Paid'] : ['Due', 'Paid'], j.Payment) + modeSel('e-mode', j.PaymentMode) + '<div class="hint" id="gsthint"></div>' +
@@ -1225,55 +1225,17 @@ function openEditJob(id) {
 function saveEdit(btn, id) {
   var ph = normPhone(v$('e-phone'), true); if (ph.err) return fieldErr('e-phone', ph.err);
   var j = byId(jobs, 'JobID', id); if (!j) return;
+  var nm = v$('e-cust').trim(); if (!nm) return fieldErr('e-cust', 'Customer name is required');
   var pk = readPick('e', j.Serial || ''); if (!pk) return;
-  var data = { Technician: v$('e-tech'), DueDate: v$('e-due'), Phone: ph.v, Estimate: v$('e-est'), FinalAmount: v$('e-final'), Payment: v$('e-pay'), PaymentMode: v$('e-mode'), Warranty: v$('e-war'), Remarks: v$('e-rem'), Store: v$('e-store') };
+  var data = { Customer: nm, Technician: v$('e-tech'), DueDate: v$('e-due'), Phone: ph.v, Estimate: v$('e-est'), FinalAmount: v$('e-final'), Payment: v$('e-pay'), PaymentMode: v$('e-mode'), Warranty: v$('e-war'), Remarks: v$('e-rem'), Store: v$('e-store') };
   var ad = readAddr('e'); if (!ad) return;
   Object.keys(ad).forEach(function (k) { data[k] = ad[k]; });
   Object.keys(pk).forEach(function (k) { data[k] = pk[k]; });
   if (data.Phone !== j.Phone || String(data.Email || '').toLowerCase() !== String(j.Email || '').toLowerCase()) {
-    var t = { Customer: j.Customer, Phone: data.Phone, Email: data.Email };
+    var t = { Customer: nm, Phone: data.Phone, Email: data.Email };
     if (!identityOk(t, id)) return;
     if (t.ForceShared) data.ForceShared = 'Yes';
   }
-  busy(btn, updRec('jobs', id, data)).then(function (rec) { replaceLocal('jobs', rec); closeModal(); renderAll(); toast(id + ' updated'); }).catch(explain);
-}
-
-function deliverMenu(id) {
-  var j = byId(jobs, 'JobID', id); if (!j) return;
-  openModal('<div class="mh"><div class="mt">Deliver ' + esc(id) + '</div></div><p style="color:var(--ink3);font-size:12px;margin-bottom:12px">' + esc(j.Customer) + ' · ' + esc(j.Product) + '</p>' +
-    fg('Final amount (Rs.)', 'd-final', 'type="number" inputmode="decimal" min="0"', j.FinalAmount || j.Estimate) + sel('Payment', 'd-pay', ['Paid', 'Due'], j.Payment === 'Due' ? 'Paid' : j.Payment) +
-    modeSel('d-pay-mode', j.PaymentMode) + '<div class="hint" id="gsthint"></div>' +
-    '<label class="chk"><input type="checkbox" id="d-sheet"> Customer has returned the job sheet (No Job Sheet, No Return)</label>' +
-    '<button class="go" data-act="saveDeliver" data-id="' + esc(id) + '">Mark delivered</button><button class="no" data-act="close">Cancel</button>');
-  gstHint();
-}
-function saveDeliver(btn, id) {
-  if (!$('d-sheet').checked) return fieldErr('d-sheet', 'No Job Sheet, No Return. Collect the job sheet first.');
-  if (v$('d-pay') !== 'Due' && !v$('d-pay-mode')) return fieldErr('d-pay-mode', 'Choose Offline or Online payment');
-  busy(btn, updRec('jobs', id, { Status: 'Delivered', FinalAmount: v$('d-final'), Payment: v$('d-pay'), PaymentMode: v$('d-pay-mode'), JobSheet: 'Yes' })).then(function (rec) { replaceLocal('jobs', rec); closeModal(); renderAll(); toast(id + ' delivered'); }).catch(explain);
-}
-
-function openEditJob(id) {
-  var j = byId(jobs, 'JobID', id); if (!j) return;
-  openModal('<div class="mh"><div class="mt">Edit ' + esc(id) + '</div></div>' +
-    storeSel('e-store', j.Store) + fg('Technician', 'e-tech', 'list="techs"', j.Technician) + dl('techs', techNames()) +
-    '<div class="f2">' + fg('Due date', 'e-due', 'type="date"', toISO(j.DueDate)) + fg('Mobile number', 'e-phone', 'type="tel" inputmode="numeric" maxlength="16"', j.Phone) + '</div>' +
-    addrBlock('e', j) + picker('e', j) + warrantySel('e-war', j.Warranty) + '<div class="f2">' + fg('Diagnosis amount (Rs.)', 'e-est', 'type="number" min="0"', j.Estimate) + fg('Final amount (Rs.)', 'e-final', 'type="number" min="0"', j.FinalAmount) + '</div>' + '<div class="hint">Diagnosis amount: ONLY CASH PAYMENT</div>' +
-    sel('Payment', 'e-pay', j.Payment === 'Advance' ? ['Due', 'Advance', 'Paid'] : ['Due', 'Paid'], j.Payment) + modeSel('e-mode', j.PaymentMode) + '<div class="hint" id="gsthint"></div>' +
-    '<div class="fg"><label class="fl" for="e-rem">Remarks</label><textarea class="fi" id="e-rem" rows="2">' + esc(j.Remarks) + '</textarea></div>' +
-    '<button class="go" data-act="saveEdit" data-id="' + esc(id) + '">Save changes</button><button class="no" data-act="close">Cancel</button>');
-  setPick('e', j.Product, j.Brand, j.Model); gstHint();
-}
-function saveEdit(btn, id) {
-  var ph = normPhone(v$('e-phone'), true); if (ph.err) return fieldErr('e-phone', ph.err);
-  var j = byId(jobs, 'JobID', id); if (!j) return;
-  var pk = readPick('e', j.Serial || ''); if (!pk) return;
-  var data = { Technician: v$('e-tech'), DueDate: v$('e-due'), Phone: ph.v, Estimate: v$('e-est'), FinalAmount: v$('e-final'), Payment: v$('e-pay'), PaymentMode: v$('e-mode'), Warranty: v$('e-war'), Remarks: v$('e-rem'), Store: v$('e-store') };
-  var ad = readAddr('e'); if (!ad) return;
-  Object.keys(ad).forEach(function (k) { data[k] = ad[k]; });
-  Object.keys(pk).forEach(function (k) { data[k] = pk[k]; });
-  if ((data.Phone !== j.Phone || String(data.Email || '').toLowerCase() !== String(j.Email || '').toLowerCase()) && !identityOk({ Customer: j.Customer, Phone: data.Phone, Email: data.Email }, id)) return;
-  if (ROLE === 'owner' && !data.ForceShared && identityClash(j.Customer, data.Phone, data.Email, id) && (data.Phone !== j.Phone || String(data.Email || '').toLowerCase() !== String(j.Email || '').toLowerCase())) data.ForceShared = 'Yes';
   busy(btn, updRec('jobs', id, data)).then(function (rec) { replaceLocal('jobs', rec); closeModal(); renderAll(); toast(id + ' updated'); }).catch(explain);
 }
 
