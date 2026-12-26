@@ -31,7 +31,7 @@ async function demo(){
   ok(!w.document.querySelector('[data-act=pickup]'),'modal closed after pickup');
   await sleep(60);
   ok(!w.document.getElementById('fup').hidden&&/Ready but not collected/.test(w.document.getElementById('fup').textContent),'follow-up card lists the ready job');
-  ok(/App v12.3 /.test(w.document.getElementById('ver').textContent),'app version label shown');
+  ok(/App v12.4 /.test(w.document.getElementById('ver').textContent),'app version label shown');
   click(w,'.rb[data-act=remind]');ok(/gentle reminder/.test(w.document.getElementById('rm-msg').value)&&/days? remain|collection period/.test(w.document.getElementById('rm-msg').value),'reminder text mentions the 25-day rule');
   click(w,'[data-act=sendReminder]');ok(/^https:\/\/wa\.me\/91\d{10}/.test(waUrl)&&/reminder/.test(decodeURIComponent(waUrl)),'reminder opens WhatsApp');
   w.open=ow;
@@ -252,6 +252,12 @@ ok(/Intake photos/.test($('mc').textContent)&&!!w.document.querySelector('[data-
     w.ROLE='staff'; w.renderDash(); ok(w.document.getElementById('money').hidden,'staff do not see money figures'); w.ROLE='owner';
     w.openModal('<div class="mt">T</div><input id="zz">'); 
     w.openModal('<div class="mt">Dlg</div>'); ok(w.document.getElementById('ov').firstElementChild.getAttribute('role')==='dialog'&&w.document.getElementById('ov').firstElementChild.getAttribute('aria-label')==='Dlg','dialogs are announced as dialogs'); w.closeModal(); }
+  // Month filter in registers, no CSV export
+  { const d=w.document; ok(!d.querySelector('[data-act=export]')&&!/Export CSV/.test(d.body.textContent),'CSV export buttons removed');
+    const ym=w.ymOf(w.td()); const inp=d.getElementById('mf-jobs'); inp.value=ym; inp.dispatchEvent(new w.Event('change',{bubbles:true}));
+    const n1=d.querySelectorAll('#jobList .item').length; ok(n1>0,'month filter shows this month ('+n1+' jobs)');
+    inp.value='2001-01'; inp.dispatchEvent(new w.Event('change',{bubbles:true})); ok(d.querySelectorAll('#jobList .item').length===0,'another month shows nothing');
+    click(w,'[data-act=mfClear][data-type=jobs]'); ok(d.querySelectorAll('#jobList .item').length>=n1&&d.getElementById('mf-jobs').value==='','All months restores the full register'); }
   // UPI payment QR
   { const j0={JobID:'PW-9999',Customer:'Qr Test',FinalAmount:'1000',Antivirus:'50',AMC:'',Payment:'Due',Warranty:'Out of Warranty',GST:''};
     w.UPI_ID='';ok(w.upiAmount(j0)===1239&&w.canPayQr(j0)===false,'UPI amount ok; no QR while UPI ID empty');

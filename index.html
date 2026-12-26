@@ -332,6 +332,7 @@ button.mt2{cursor:pointer}button.mt2:hover,.mt2.on{border-color:var(--amber);bac
 .mt2 .ms{font-size:12.5px;color:var(--ink2)}
 .dlg{font-size:12.5px;font-weight:700;color:var(--green)}.dlr{font-size:12.5px;font-weight:700;color:var(--red)}.dl0{font-size:12.5px;color:var(--ink3)}
 .mlist{margin-top:12px;max-height:50vh;overflow:auto;border-top:1px solid var(--bd)}
+.mfw{display:flex;align-items:center;gap:8px;margin-left:auto}.mf{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--ink2)}.mf .fi{min-height:40px;padding:6px 10px;width:auto}.sh{flex-wrap:wrap;gap:8px}
 .mnote{font-size:12.5px;color:var(--ink3);margin-top:12px}
 @media(min-width:720px){.mgrid{grid-template-columns:repeat(3,1fr)}}
 @media(min-width:1100px){.mgrid{grid-template-columns:repeat(6,1fr)}.mt2 b{font-size:20px}}
@@ -384,18 +385,18 @@ button.mt2{cursor:pointer}button.mt2:hover,.mt2.on{border-color:var(--amber);bac
       <div class="ver" id="ver"></div>
     </div>
     <div class="page" id="p-job">
-      <div class="sh"><div class="st">Service Register</div><button class="tb exp" data-act="importOpen"><span data-ic="download"></span> Import Excel</button><button class="tb exp" style="margin-left:8px" data-act="export" data-type="jobs"><span data-ic="download"></span> Export CSV</button><button class="tb exp" style="margin-left:8px" data-act="monthOpen"><span data-ic="download"></span> Monthly Excel</button></div>
+      <div class="sh"><div class="st">Service Register</div><div class="mfw"><label class="mf"><span>Month</span><input class="fi" type="month" id="mf-jobs" data-mf="jobs" aria-label="Show jobs of one month"></label><button class="tb" data-act="mfClear" data-type="jobs">All months</button></div><button class="tb exp" data-act="importOpen"><span data-ic="download"></span> Import Excel</button><button class="tb exp" style="margin-left:8px" data-act="monthOpen"><span data-ic="download"></span> Monthly Excel</button></div>
       <div class="sb"><span data-ic="search"></span><input id="sSearch" type="search" placeholder="Search job, customer, product, phone"></div>
       <div class="tabs" id="sTabs"></div>
       <div id="jobList"></div><div class="tbl-wrap" id="jobTable"></div>
     </div>
     <div class="page" id="p-chal">
-      <div class="sh"><div class="st">Challans</div><button class="tb exp" data-act="export" data-type="challans"><span data-ic="download"></span> Export CSV</button></div>
+      <div class="sh"><div class="st">Challans</div><div class="mfw"><label class="mf"><span>Month</span><input class="fi" type="month" id="mf-challans" data-mf="challans" aria-label="Show challans of one month"></label><button class="tb" data-act="mfClear" data-type="challans">All months</button></div></div>
       <div class="sb"><span data-ic="search"></span><input id="cSearch" type="search" placeholder="Search challan, customer, product"></div>
       <div id="chalList"></div><div class="tbl-wrap" id="chalTable"></div>
     </div>
     <div class="page" id="p-ven">
-      <div class="sh"><div class="st">Vendor Job Work</div><button class="tb exp" data-act="export" data-type="vendors"><span data-ic="download"></span> Export CSV</button></div>
+      <div class="sh"><div class="st">Vendor Job Work</div><div class="mfw"><label class="mf"><span>Month</span><input class="fi" type="month" id="mf-vendors" data-mf="vendors" aria-label="Show vendor jobs of one month"></label><button class="tb" data-act="mfClear" data-type="vendors">All months</button></div><button class="tb exp" data-act="monthOpen"><span data-ic="download"></span> Monthly Excel</button></div>
       <div class="tabs" id="vTabs"></div>
       <div id="venList"></div><div class="tbl-wrap" id="venTable"></div>
     </div>
@@ -451,7 +452,7 @@ var KNOWN_TECHS = ['Rohan'];       // starting suggestions. Add your technicians
 var KNOWN_VENDORS = [];            // same for vendors
 
 /* ---- product lists. Add names here; anything else can be typed through "Other". ---- */
-var APP_VERSION = 'v12.3 2026-12-26';
+var APP_VERSION = 'v12.4 2026-12-26';
 var STUCK_DAYS = 7, REMIND_EVERY = 7, SCRAP_DAYS = 25;
 var GST_RATE = 0.18;               // added to online payments only. Must match GST_RATE in Code.gs.
 var DESKTOP = 'Desktop / All in One';
@@ -766,6 +767,9 @@ function renderDashList(jobs_, vend_, S) {
 }
 /* ---- monthly money panel (owner): billed, collected, outstanding, add-ons, vendor fees; compared with the month before ---- */
 var monSel = '', monK = '';
+var monF = { jobs: '', challans: '', vendors: '' };   // month shown in each register ('YYYY-MM' or '' for all)
+var MF_DATE = { jobs: 'Date', challans: 'Date', vendors: 'SentDate' };
+function inMonthF(type, r) { return !monF[type] || ymOf(r[MF_DATE[type]]) === monF[type]; }
 function ymNow() { var d = new Date(); return d.getFullYear() + '-' + p2(d.getMonth() + 1); }
 function ymShift(ym, n) { var y = +ym.slice(0, 4), m = +ym.slice(5, 7) - 1 + n; var d = new Date(y, m, 1); return d.getFullYear() + '-' + p2(d.getMonth() + 1); }
 function ymOf(dmy) { var d = parseDMY(dmy); return d ? d.getFullYear() + '-' + p2(d.getMonth() + 1) : ''; }
@@ -889,6 +893,7 @@ function renderJobs() {
   $('sTabs').innerHTML = tabsHTML(['All', 'Pending', 'In Progress', 'Delivered', 'Overdue'], sFilter, 'sf');
   var q = $('sSearch').value.trim().toLowerCase();
   var f = jobs.filter(inStore).filter(function (j) {
+    if (!inMonthF('jobs', j)) return false;
     var st = statusLabel(effStatus(j));
     if (sFilter !== 'All' && st !== sFilter) return false;
     return !q || [j.JobID, j.Customer, j.Product, j.Phone, j.Brand, j.Model, j.Serial].join(' ').toLowerCase().indexOf(q) >= 0;
@@ -906,7 +911,7 @@ function renderJobs() {
 
 function renderChallans() {
   var q = $('cSearch').value.trim().toLowerCase();
-  var f = challans.filter(inStore).filter(function (c) { return !q || [c.ChallanID, c.Customer, c.Product, c.JobNo].join(' ').toLowerCase().indexOf(q) >= 0; });
+  var f = challans.filter(inStore).filter(function (c) { return inMonthF('challans', c) && (!q || [c.ChallanID, c.Customer, c.Product, c.JobNo].join(' ').toLowerCase().indexOf(q) >= 0); });
   $('chalList').innerHTML = f.length ? f.map(function (c) {
     return '<div class="item c-Progress" data-act="challan" data-id="' + esc(c.ChallanID) + '" tabindex="0" role="button">' +
       '<div class="it"><span class="id">' + esc(c.ChallanID) + '</span><span class="badge b-Progress">' + esc(c.CallType || '') + '</span></div>' +
@@ -918,7 +923,7 @@ function renderChallans() {
 
 function renderVendors() {
   $('vTabs').innerHTML = tabsHTML(['All', 'At Vendor', 'Received Back', 'Delivered'], vFilter, 'vf');
-  var f = vendors.filter(inStore).filter(function (v) { return vFilter === 'All' || v.Status === vFilter; });
+  var f = vendors.filter(inStore).filter(function (v) { return inMonthF('vendors', v) && (vFilter === 'All' || v.Status === vFilter); });
   var t = new Date(); t.setHours(0, 0, 0, 0);
   $('venList').innerHTML = f.length ? f.map(function (v) {
     var late = v.Status === 'At Vendor' && parseDMY(v.ExpectedReturn) && parseDMY(v.ExpectedReturn) < t;
@@ -1003,8 +1008,8 @@ function monthOpen() {
   if (!can('del')) return toast('Only the owner can export');
   var d = new Date(), cur = d.getFullYear() + '-' + p2(d.getMonth() + 1);
   openModal('<div class="mh"><div class="mt">Monthly Excel report</div></div>' +
-    fg('Month', 'm-month', 'type="month"', cur) +
-    '<p style="color:var(--ink3);font-size:12px;margin:6px 0 12px">Includes jobs, challans and vendor jobs received in that month for the store you have selected (' + esc(storeFilter) + '), with a summary sheet.</p>' +
+    fg('Month', 'm-month', 'type="month"', monF.jobs || monF.vendors || cur) +
+    '<p style="color:var(--ink3);font-size:12px;margin:6px 0 12px">One workbook: a Summary sheet, then the Service, Challan and Vendor registers for that month with the same columns as on screen and a total row. Store: ' + esc(storeFilter) + '.</p>' +
     '<div class="btns"><button class="no" data-act="close">Cancel</button><button class="go" data-act="monthGo">Download Excel</button></div>');
 }
 function monthGo() {
@@ -1014,6 +1019,22 @@ function monthGo() {
   var J = jobs.filter(inStore).filter(function (r) { return inM(r.Date); }), C = challans.filter(inStore).filter(function (r) { return inM(r.Date); }), V = vendors.filter(inStore).filter(function (r) { return inM(r.SentDate); });
   if (!J.length && !C.length && !V.length) return toast('No records in that month');
   loadXlsxLib().then(function () {
+    // same columns and headings as the on-screen registers
+    function regAoa(type, rows) {
+      var T = TBL[type], head = T.cols.map(function (c) { return c[1]; }), out = [head];
+      sortRows(type, rows).forEach(function (r) {
+        out.push(T.cols.map(function (c) {
+          var v = cellText(type, r, c[0]);
+          if (c[3] === 'prod') return [v, brandModel(r)].filter(Boolean).join(' ');
+          if (c[2] === 'num') { var n = numOf(v); return n === null ? '' : n; }
+          return v;
+        }));
+      });
+      var tot = ['TOTAL'], any = false;
+      T.cols.forEach(function (c, i) { if (i === 0) return; if (c[2] === 'num') { var t = 0; out.slice(1).forEach(function (x) { t += Number(x[i]) || 0; }); tot.push(t); any = true; } else tot.push(''); });
+      if (any) out.push(tot);
+      return out;
+    }
     function plain(r) { var o = {}; Object.keys(r).forEach(function (k) { if (k === 'PhotoFolder') return; var x = r[k]; o[k] = (x == null ? '' : (/^-?\d+(\.\d+)?$/.test(String(x)) && !/phone|pincode|serial|mobile|id$/i.test(k) && String(x).length < 12 ? Number(x) : String(x))); }); return o; }
     var fin = 0, add = 0, gst = 0, tot = 0, paid = 0, due = 0, deliv = 0, pend = 0, byStore = {}, byMode = {};
     J.forEach(function (r) { var f = numOf(r.FinalAmount) || 0, a = addonTotal(r), g = numOf(r.GST) || 0, t = f + a + g; fin += f; add += a; gst += g; tot += t;
@@ -1026,7 +1047,7 @@ function monthGo() {
     Object.keys(byMode).forEach(function (k) { S.push([k, byMode[k]]); });
     var wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(S), 'Summary');
-    [['Service Jobs', J], ['Challans', C], ['Vendor Jobs', V]].forEach(function (p) { if (p[1].length) XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(p[1].map(plain)), p[0]); });
+    [['Service Jobs', 'jobs', J], ['Challans', 'challans', C], ['Vendor Jobs', 'vendors', V]].forEach(function (p) { if (p[2].length) { var ws = XLSX.utils.aoa_to_sheet(regAoa(p[1], p[2])); ws['!cols'] = TBL[p[1]].cols.map(function (c) { return { wch: c[3] === 'wide' ? 34 : (c[3] === 'prod' ? 28 : 14) }; }); XLSX.utils.book_append_sheet(wb, ws, p[0]); } });
     XLSX.writeFile(wb, 'Placewell-Monthly-' + ym + '.xlsx');
     closeModal(); toast('Downloaded ' + mname + ' report');
   }).catch(function (e) { toast(e.message || 'Could not build the Excel file'); });
@@ -1035,19 +1056,6 @@ function csvCell(v) {
   var s = v == null ? '' : String(v);
   if (/^[=+\-@\t\r]/.test(s) && !/^-?\d+(\.\d+)?$/.test(s)) s = "'" + s;       // stop spreadsheet formulas
   return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
-}
-function exportCSV(type) {
-  if (!can('del')) return toast('Only the owner can export');
-  var rows = sortRows(type, listFor(type).filter(inStore));
-  if (!rows.length) return toast('Nothing to export');
-  var keys = Object.keys(rows[0]);
-  var lines = [keys.join(',')].concat(rows.map(function (r) { return keys.map(function (k) { return csvCell(r[k]); }).join(','); }));
-  var names = { jobs: 'Service-Register', challans: 'Challans', vendors: 'Vendor-Jobs' };
-  var iso = new Date(); var stamp = iso.getFullYear() + '-' + p2(iso.getMonth() + 1) + '-' + p2(iso.getDate());
-  var blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
-  var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'Placewell-' + names[type] + '-' + stamp + '.csv';
-  document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
-  toast('Exported ' + rows.length + ' records');
 }
 
 /* =====================================================================
@@ -2306,12 +2314,13 @@ var ACTS = {
   login: function (d, el) { doLogin(el); }, logout: function () { logout(); }, sync: function () { syncAll(false); },
   nav: function (d) { document.querySelectorAll('.page').forEach(function (p) { p.classList.remove('on'); }); $('p-' + d.page).classList.add('on'); document.querySelectorAll('.nav').forEach(function (n) { n.classList.toggle('on', n.dataset.page === d.page); }); setFab(d.page); if (LIVE) syncAll(true); },
   importOpen: function () { openImport(); }, monthOpen: monthOpen, monthGo: monthGo, impTemplate: impTemplate, impGo: function (d, el) { impGo(el); },
-  noop: function () {}, sort: function (d) { var st = sortState[d.type]; if (st.k === d.k) st.d = -st.d; else { st.k = d.k; st.d = 1; } if (d.type === 'jobs') renderJobs(); else if (d.type === 'challans') renderChallans(); else renderVendors(); }, export: function (d) { exportCSV(d.type); }, togglePw: function () {
+  noop: function () {}, sort: function (d) { var st = sortState[d.type]; if (st.k === d.k) st.d = -st.d; else { st.k = d.k; st.d = 1; } if (d.type === 'jobs') renderJobs(); else if (d.type === 'challans') renderChallans(); else renderVendors(); }, togglePw: function () {
     var i = $('codeInput'), b = $('eyeBtn'), show = i.type === 'password';
     i.type = show ? 'text' : 'password'; b.setAttribute('aria-pressed', show ? 'true' : 'false'); b.setAttribute('aria-label', show ? 'Hide access code' : 'Show access code');
     b.innerHTML = ic(show ? 'eyeoff' : 'eye'); i.focus();
   }, install: installFlow, hideInst: function () { store('local').set('pw_inst_hide', '1'); refreshInstallUI(); },
   dash: function (d) { dashSel = dashSel === d.k ? '' : d.k; renderDash(); if (dashSel) $('dashlist').scrollIntoView && $('dashlist').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); },
+  mfClear: function (d) { monF[d.type] = ''; var e = $('mf-' + d.type); if (e) e.value = ''; renderAll(); },
   monPrev: function () { monSel = ymShift(monSel || ymNow(), -1); monK = ''; renderDash(); }, monNext: function () { var n = ymShift(monSel || ymNow(), 1); monSel = n > ymNow() ? ymNow() : n; monK = ''; renderDash(); },
   monNow: function () { monSel = ''; monK = ''; renderDash(); }, monList: function (d) { monK = monK === d.k ? '' : d.k; renderDash(); },
   renMonth: function (d) { renSel = renSel === d.m ? '' : d.m; renderDash(); }, renewed: function (d) { markRenewed(d.id); }, payQr: function (d) { openPayQr(d.id); },
@@ -2354,6 +2363,7 @@ document.addEventListener('change', function (e) {
   var t = e.target.id;
   if (e.target.getAttribute('data-pick')) syncPick(e.target.getAttribute('data-pick'), t);
   if (/-ad-Antivirus$/.test(t || '')) { var avb = $(t.replace('-ad-Antivirus', '-avbox')); if (avb) { avb.hidden = !e.target.checked; if (e.target.checked && $(t.replace('-ad-Antivirus', '-avtech'))) $(t.replace('-ad-Antivirus', '-avtech')).focus(); } }
+  if (e.target.getAttribute('data-mf')) { monF[e.target.getAttribute('data-mf')] = /^\d{4}-\d{2}$/.test(e.target.value) ? e.target.value : ''; renderAll(); }
   if (e.target.getAttribute('data-gst')) gstHint();
   if (e.target.getAttribute('data-war')) syncWarranty(e.target.getAttribute('data-war'));
   if (t === 'c-job') { var j = byId(jobs, 'JobID', e.target.value); if (j) { setIf('c-cust', j.Customer); setIf('c-phone', j.Phone); setIf('c-addr', j.Address); setIf('c-land', j.Landmark); setIf('c-city', j.City); setIf('c-dist', j.District); if (j.State) $('c-state').value = j.State; setIf('c-pin', j.Pincode); setIf('c-mail', j.Email); if (!v$('c-prodsel')) { if (j.IDType) $('c-idtype').value = j.IDType; setIf('c-serial', j.Serial); $('c-na').checked = v$('c-serial') === 'N/A'; setPick('c', j.Product, j.Brand, j.Model); } setIf('c-prob', j.Problem); } }
