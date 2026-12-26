@@ -31,7 +31,7 @@ async function demo(){
   ok(!w.document.querySelector('[data-act=pickup]'),'modal closed after pickup');
   await sleep(60);
   ok(!w.document.getElementById('fup').hidden&&/Ready but not collected/.test(w.document.getElementById('fup').textContent),'follow-up card lists the ready job');
-  ok(/App v12.4 /.test(w.document.getElementById('ver').textContent),'app version label shown');
+  ok(/App v12.5 /.test(w.document.getElementById('ver').textContent),'app version label shown');
   click(w,'.rb[data-act=remind]');ok(/gentle reminder/.test(w.document.getElementById('rm-msg').value)&&/days? remain|collection period/.test(w.document.getElementById('rm-msg').value),'reminder text mentions the 25-day rule');
   click(w,'[data-act=sendReminder]');ok(/^https:\/\/wa\.me\/91\d{10}/.test(waUrl)&&/reminder/.test(decodeURIComponent(waUrl)),'reminder opens WhatsApp');
   w.open=ow;
@@ -252,6 +252,7 @@ ok(/Intake photos/.test($('mc').textContent)&&!!w.document.querySelector('[data-
     w.ROLE='staff'; w.renderDash(); ok(w.document.getElementById('money').hidden,'staff do not see money figures'); w.ROLE='owner';
     w.openModal('<div class="mt">T</div><input id="zz">'); 
     w.openModal('<div class="mt">Dlg</div>'); ok(w.document.getElementById('ov').firstElementChild.getAttribute('role')==='dialog'&&w.document.getElementById('ov').firstElementChild.getAttribute('aria-label')==='Dlg','dialogs are announced as dialogs'); w.closeModal(); }
+  ok(w.document.getElementById('navChal').hidden===true,'Challan tab is hidden (New Job prints the customer challan)');
   // Month filter in registers, no CSV export
   { const d=w.document; ok(!d.querySelector('[data-act=export]')&&!/Export CSV/.test(d.body.textContent),'CSV export buttons removed');
     const ym=w.ymOf(w.td()); const inp=d.getElementById('mf-jobs'); inp.value=ym; inp.dispatchEvent(new w.Event('change',{bubbles:true}));

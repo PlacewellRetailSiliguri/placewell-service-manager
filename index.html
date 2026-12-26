@@ -406,7 +406,7 @@ button.mt2{cursor:pointer}button.mt2:hover,.mt2.on{border-color:var(--amber);bac
     <img class="sidelogo" src="assets/logo.jpg" alt="Placewell Retail"><div class="sidecap">Service Management</div>
     <button class="nav on" data-act="nav" data-page="dash"><i data-ic="home"></i><span>Home</span></button>
     <button class="nav" data-act="nav" data-page="job"><i data-ic="wrench"></i><span>Service</span></button>
-    <button class="nav" data-act="nav" data-page="chal"><i data-ic="clipboard"></i><span>Challan</span></button>
+    <button class="nav" id="navChal" data-act="nav" data-page="chal" hidden><i data-ic="clipboard"></i><span>Challan</span></button>
     <button class="nav" data-act="nav" data-page="ven"><i data-ic="truck"></i><span>Vendor</span></button>
   </div>
 </div>
@@ -427,6 +427,8 @@ var SHEET_API_FIXED = 'https://script.google.com/macros/s/AKfycbzkmmlVCbZ4mCoWj6
 
 // UPI payment QR (works with PhonePe, Google Pay, Paytm, any UPI app). Fill your UPI ID (VPA) to switch it on.
 var UPI_ID = 'q85971618@ybl';       // PhonePe UPI ID
+// The Challans tab is hidden: New Job already prints the customer challan. Set true to show it again (old challans stay in the Sheet either way).
+var SHOW_CHALLANS = false;
 var UPI_NAME = 'PSS HEAD OFFICE';     // payee name shown in the customer's UPI app
 var COMPANY = {
   legal: 'Placewell Systems & Solutions Pvt. Ltd.',
@@ -452,7 +454,7 @@ var KNOWN_TECHS = ['Rohan'];       // starting suggestions. Add your technicians
 var KNOWN_VENDORS = [];            // same for vendors
 
 /* ---- product lists. Add names here; anything else can be typed through "Other". ---- */
-var APP_VERSION = 'v12.4 2026-12-26';
+var APP_VERSION = 'v12.5 2026-12-26';
 var STUCK_DAYS = 7, REMIND_EVERY = 7, SCRAP_DAYS = 25;
 var GST_RATE = 0.18;               // added to online payments only. Must match GST_RATE in Code.gs.
 var DESKTOP = 'Desktop / All in One';
@@ -2236,6 +2238,7 @@ function pChallanRec(id) { var c = byId(challans, 'ChallanID', id); if (c) chall
    LOGIN / SESSION
    ===================================================================== */
 function showApp() {
+  if ($('navChal')) $('navChal').hidden = !SHOW_CHALLANS;
   $('login').hidden = true; $('app').hidden = false;
   document.body.className = 'r-' + ROLE;
   $('roleChip').textContent = LIVE ? ROLE : 'demo';
