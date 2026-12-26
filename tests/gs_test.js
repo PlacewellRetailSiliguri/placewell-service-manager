@@ -20,7 +20,7 @@ const E=withCodes('ownercode1','staffcode1','techcode11');
 E.ctx.setAccessCodes();E.ctx.setupSheets();
 ok(Object.keys(E.props).every(k=>!/ownercode1|staffcode1|techcode11/.test(E.props[k])),'plain codes not stored');
 ok(!!E.sheets.ServiceJobs&&!!E.sheets.Challans&&!!E.sheets.VendorJobs&&!!E.sheets.ActivityLog,'4 tabs created');
-ok(E.sheets.ServiceJobs.d[0][0]==='JobID'&&E.sheets.ServiceJobs.d[0].length===40&&E.sheets.ServiceJobs.d[0][21]==='Store'&&E.sheets.ServiceJobs.d[0][28]==='GST'&&E.sheets.ServiceJobs.d[0][34]==='Email'&&E.sheets.ServiceJobs.d[0][36]==='LastReminder','job headers (new columns come after Store)');
+ok(E.sheets.ServiceJobs.d[0][0]==='JobID'&&E.sheets.ServiceJobs.d[0].length===44&&E.sheets.ServiceJobs.d[0][21]==='Store'&&E.sheets.ServiceJobs.d[0][28]==='GST'&&E.sheets.ServiceJobs.d[0][34]==='Email'&&E.sheets.ServiceJobs.d[0][36]==='LastReminder','job headers (new columns come after Store)');
 const PH=()=>{const j='data:image/jpeg;base64,'+Buffer.from([255,216,255,224,0,16,74,70,73,70]).toString('base64');return{front:j,back:j,left:j,right:j}};
 let _n=0;
 const P=(o)=>{ if(typeof o!=='string'&&o.action==='add'&&(o.type==='jobs'||o.type==='challans')&&o.data&&!o.strict){o=JSON.parse(JSON.stringify(o)); if(!o.data.Photos)o.data.Photos=PH(); if(!o.data.Email&&!o.data.Phone)o.data.Phone=o.data.Phone; o.data.ForceShared="Yes"; o.code=O;}
@@ -147,16 +147,47 @@ ok(mk({IDType:'Serial',Serial:'490154203237519'}).ok,'mobile serial is not IMEI-
   ok(!P({code:T,action:'update',type:'jobs',id:j0.JobID,data:{ReadyDate:'2026-12-02'}}).ok,'tech cannot set ReadyDate');
 }
 ok(!mk({Warranty:'Maybe'}).ok,'warranty enum');
+ok(!mk({Antivirus:'50'}).ok&&mk({Antivirus:'50',AVEngineer:'Rohan'}).ok,'new job: antivirus needs an engineer name');
+{ const vv=P({code:S,action:'add',type:'vendors',data:{VendorName:'Vend A',Product:'Laptop',VendorAddress:'Hill Cart Rd, Siliguri',VendorCharge:'650'}});
+  ok(vv.ok&&vv.record.VendorAddress==='Hill Cart Rd, Siliguri'&&vv.record.VendorCharge==='650'&&vv.record.ReceiptNo==='','vendor job saves address and fee at dispatch, receipt no. not needed'); }
 const gid=mk({}).record.JobID;const up=(d,c)=>P({code:c||S,action:'update',type:'jobs',id:gid,data:d});
 ok(up({FinalAmount:'1000',PaymentMode:'Online'}).record.GST==='180','online: 18% GST');
 ok(up({FinalAmount:'500'}).record.GST==='90','GST follows a changed amount');
 ok(up({PaymentMode:'Offline'}).record.GST==='','offline: no GST');
 ok(!up({GST:'0'}).ok,'client cannot set GST');
+for(const m of ['UPI','Credit Card','Debit Card'])ok(up({PaymentMode:m}).record.GST==='90',m+': 18% GST');
+ok(up({PaymentMode:'Cash'}).record.GST==='','cash: no GST');
+ok(up({PaymentMode:'UPI',Antivirus:'50',AMC:'100',AVEngineer:'Rohan'}).record.GST==='117','GST covers final amount + add-ons');
+ok(!up({Antivirus:'50',AVEngineer:''}).ok,'antivirus without an engineer name is refused on update');
+ok(up({Antivirus:'50',AVEngineer:'Rohan'}).record.AVEngineer==='Rohan','engineer saved with antivirus');
+ok(up({AMC:''}).record.GST==='99','removing an add-on recalculates GST');
+ok(up({RenewDate:'2028-01-15'}).record.RenewDate==='15/01/28','renewal date stored');
+ok(!up({Antivirus:'abc'}).ok&&!up({PaymentMode:'Cheque'}).ok,'bad add-on amount / payment option rejected');
+ok(!up({AMC:'100'},T).ok,'technician cannot change add-ons');
 ok(up({PartCheck:'Battery | Faulty | swollen'},T).record.PartCheck==='Battery | Faulty | swollen','technician can save part check');
 ok(!up({PaymentMode:'Online'},T).ok,'technician cannot change payment mode');
 // vendor job with a 15-digit serial that is not an IMEI (laptop): allowed when the app says it is a Serial
 r=P({code:S,action:'add',type:'vendors',data:{VendorName:'V2',Product:'Laptop',Serial:'123456789012345',IDType:'Serial'}});ok(r.ok&&r.record.Serial==='123456789012345','vendor job accepts a 15-digit non-IMEI serial when IDType is Serial');
 r=P({code:S,action:'add',type:'vendors',data:{VendorName:'V3',Product:'Mobile',Serial:'123456789012345',IDType:'IMEI'}});ok(!r.ok,'vendor job still checks the IMEI check digit when IDType is IMEI');
+// ---- import jobs from Excel (owner only) ----
+{ const rows=[{Date:'2026-11-30',Customer:'Imp One',Phone:'9811200001',Product:'Laptop',Brand:'Acer',Serial:'IMP111',Problem:'Dead',Technician:'Bimal',Estimate:'1500',FinalAmount:'1500',PaymentMode:'Offline',Payment:'Paid',Status:'Delivered',DeliveryDate:'2026-12-01',Remarks:'Register job 338'},
+  {Date:'2026-12-02',Customer:'Imp Two',Phone:'9811200002',Product:'Mobile',Status:'In Progress',ReadyDate:'2026-12-03'},
+  {Customer:'',Phone:'9811200003',Product:'Laptop'}];
+  ok(!PS({code:S,action:'importJobs',rows}).ok,'staff cannot import');
+  const r=PS({code:O,action:'importJobs',rows});ok(r.ok&&r.results[0].ok&&r.results[1].ok&&!r.results[2].ok,'import: 2 good rows added, bad row reported');
+  const all=P({code:S,action:'getAll'}).jobs;const j1=all.find(x=>x.JobID===r.results[0].id);
+  ok(j1&&j1.Status==='Delivered'&&/01\/12\/26/.test(j1.DeliveryDate)&&String(j1.FinalAmount)==='1500'&&j1.Payment==='Paid'&&/30\/11\/26/.test(j1.Date)&&j1.Remarks==='Register job 338','imported job keeps date, amounts, status, delivery date and remarks');
+  const j2=all.find(x=>x.JobID===r.results[1].id);ok(j2&&j2.Status==='In Progress'&&/03\/12\/26/.test(j2.ReadyDate),'imported job can be marked Ready');
+  const r2=PS({code:O,action:'importJobs',rows:rows.slice(0,1)});ok(r2.ok&&r2.results[0].skipped,'re-importing the same row is skipped, not duplicated');
+  ok(!PS({code:O,action:'importJobs',rows:Array(16).fill(rows[0])}).ok,'more than 15 rows per request refused'); }
+// ---- entry date: owner only on edit ----
+{ const id=P({code:S,action:'add',type:'jobs',data:{Customer:'Date Test',Phone:'9811100555',Product:'Laptop',Date:'2026-12-20'}}).record.JobID;
+  ok(!PS({code:S,action:'update',type:'jobs',id,data:{Date:'2026-12-01'}}).ok,'staff cannot change the entry date');
+  ok(!PS({code:T,action:'update',type:'jobs',id,data:{Date:'2026-12-01'}}).ok,'technician cannot change the entry date');
+  const r=PS({code:O,action:'update',type:'jobs',id,data:{Date:'2026-12-01'}});ok(r.ok&&/01\/12\/26|2026-12-01|01\/12\/2026/.test(r.record.Date),'owner can change the entry date: '+(r.record&&r.record.Date));
+  ok(!PS({code:O,action:'update',type:'jobs',id,data:{Date:''}}).ok,'entry date cannot be blank');
+  const c=P({code:S,action:'add',type:'challans',data:{Customer:'Date Challan',Phone:'9811100556',Product:'Laptop',Date:'2026-12-05'}});ok(c.ok&&/05\/12\/26|2026-12-05|05\/12\/2026/.test(c.record.Date),'challan can be created with an entry date');
+  ok(PS({code:O,action:'update',type:'challans',id:c.record.ChallanID,data:{Date:'2026-12-06'}}).ok,'owner can change a challan entry date'); }
 // ---- v10: intake photos + unique phone/email ----
 { const base={Customer:'Photo Person',Phone:'9811100001',Product:'Laptop',Email:'photo.person@x.in'};
   let r1=PS({code:S,action:'add',type:'jobs',data:base});ok(r1.ok&&!r1.record.PhotoFolder,'job without photos is saved (photos optional)');

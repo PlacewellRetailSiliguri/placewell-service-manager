@@ -110,3 +110,27 @@ What it does
 - **Out of Warranty** gets the product's diagnosis charge, and the amount in words is printed automatically.
 - Term 5 is now "Post Repair Warranty Check": no warranty is given on products once repaired and delivered.
 - The Delivery Receipt also prints the total amount in words.
+
+## Upgrade to v12 (payment options, Antivirus / AMC, renewals, clickable dashboard)
+
+Do the backend first, then publish the new app files.
+
+1. In Apps Script run `backupNow`.
+2. Paste the new `backend/Code.gs`, Save, run `setupSheets`. It adds `Antivirus`, `AMC` and `RenewDate` at the end of ServiceJobs and updates the Payment mode dropdown. This step is required: without it the Sheet rejects "Cash" and "UPI".
+3. Deploy > Manage deployments > pencil > New version. `/exec` must show `"version":"v12 payments-renewals 2026-12-26"`.
+4. Upload the app files to GitHub, then fully reload the app. The bottom of Home must say `App v12`.
+
+What it does
+- Tap any box on Home to see its jobs with dates; tap a row to open the job.
+- Payment option: Cash (no GST), UPI, Credit Card or Debit Card (+18% GST).
+- Optional add-ons: Antivirus Rs. 50 and AMC Rs. 100. They are added to the final amount, and GST applies to them too when paid by UPI or card.
+- Renewals month-wise: due one year after delivery. After the customer renews, open the job and tap **Mark renewed**.
+- The diagnosis amount is removed from the app and prints. Old values stay in the Sheet's `Estimate` column.
+
+
+## v12.3 (backend v12.3)
+1. Paste the new `Code.gs` (keep your access codes), run `backupNow`, then `setupSheets` (adds AVEngineer to ServiceJobs and VendorAddress to VendorJobs), then Deploy > Manage deployments > edit > New version.
+2. Antivirus now needs the engineer's name (who installed it). It is saved in the new AVEngineer column and printed on the bill.
+3. Vendor jobs: receipt number removed; vendor address and the vendor fee can be entered when sending.
+4. Dashboard (owner only): monthly money panel with last-month comparison and vendor fees.
+5. Payment QR: UPI ID and payee name are set at the top of index.html (UPI_ID, UPI_NAME).

@@ -18,7 +18,7 @@
  */
 
 var TZ = 'Asia/Kolkata';
-var BACKEND_VERSION = 'v11.1 photos-optional 2026-12-25';   // open your /exec link in a browser: it should show this
+var BACKEND_VERSION = 'v12.3 antivirus-engineer vendor-address 2026-12-26';   // open your /exec link in a browser: it should show this
 var MAX_BODY = 20000;                 // characters; rejects oversized requests (normal requests)
 var MAX_BODY_PHOTO = 4000000;         // a new job with its 4 intake photos
 var PHOTOS_REQUIRED = false;    // false = photos optional (any of the 4 may be sent). Set true to make all 4 compulsory again
@@ -42,18 +42,18 @@ var CFG = {
       'Status', 'DeliveryDate', 'ChallanNo', 'Remarks', 'CreatedByRole', 'CreatedAt', 'UpdatedAt', 'Store',
       'Model', 'IDType', 'Warranty', 'PartCheck', 'JobSheet', 'PaymentMode', 'GST',
       'Landmark', 'City', 'District', 'State', 'Pincode', 'Email', 'ReadyDate', 'LastReminder', 'PhotoFolder',
-      'PurchaseBillNo', 'PurchaseDate'],
+      'PurchaseBillNo', 'PurchaseDate', 'Antivirus', 'AMC', 'RenewDate', 'AVEngineer'],
     photos: true,
     add: ['Date', 'DueDate', 'Customer', 'Phone', 'Address', 'Product', 'Brand', 'Serial',
       'Problem', 'Technician', 'Estimate', 'Remarks', 'Store', 'Model', 'IDType', 'Warranty',
-      'Landmark', 'City', 'District', 'State', 'Pincode', 'Email', 'PurchaseBillNo', 'PurchaseDate'],
-    update: ['DueDate', 'Customer', 'Phone', 'Address', 'Product', 'Brand', 'Serial', 'Problem',
+      'Landmark', 'City', 'District', 'State', 'Pincode', 'Email', 'PurchaseBillNo', 'PurchaseDate', 'Antivirus', 'AMC', 'AVEngineer'],
+    update: ['Date', 'DueDate', 'Customer', 'Phone', 'Address', 'Product', 'Brand', 'Serial', 'Problem',
       'Technician', 'Estimate', 'FinalAmount', 'Payment', 'Status', 'DeliveryDate', 'Remarks', 'Store',
       'Model', 'IDType', 'Warranty', 'PartCheck', 'JobSheet', 'PaymentMode',
-      'Landmark', 'City', 'District', 'State', 'Pincode', 'Email', 'ReadyDate', 'LastReminder', 'PurchaseBillNo', 'PurchaseDate'],
+      'Landmark', 'City', 'District', 'State', 'Pincode', 'Email', 'ReadyDate', 'LastReminder', 'PurchaseBillNo', 'PurchaseDate', 'Antivirus', 'AMC', 'RenewDate', 'AVEngineer'],
     required: ['Customer', 'Phone', 'Product'],
     enums: { Status: ['Pending', 'In Progress', 'Delivered'], Payment: ['Due', 'Advance', 'Paid'], Store: STORES,
-      IDType: ['IMEI', 'Serial'], Warranty: ['In Warranty', 'Out of Warranty'], JobSheet: ['Yes'], PaymentMode: ['Offline', 'Online'] },
+      IDType: ['IMEI', 'Serial'], Warranty: ['In Warranty', 'Out of Warranty'], JobSheet: ['Yes'], PaymentMode: ['Cash', 'UPI', 'Credit Card', 'Debit Card', 'Offline', 'Online'] },
     fixed: { FinalAmount: '', Payment: 'Due', Status: 'Pending', DeliveryDate: '' },
     defaults: function () { return { Date: today_(), Store: STORES[0] }; },
     afterId: function (rec) { rec.ChallanNo = rec.JobID; }
@@ -68,7 +68,7 @@ var CFG = {
     add: ['Date', 'Customer', 'Phone', 'Address', 'Product', 'Brand', 'Serial', 'CallType',
       'Problem', 'ServiceType', 'JobNo', 'Estimate', 'Advance', 'Store', 'Model', 'IDType',
       'Landmark', 'City', 'District', 'State', 'Pincode', 'Email'],
-    update: ['Customer', 'Phone', 'Address', 'Product', 'Brand', 'Serial', 'CallType', 'Problem',
+    update: ['Date', 'Customer', 'Phone', 'Address', 'Product', 'Brand', 'Serial', 'CallType', 'Problem',
       'ServiceType', 'JobNo', 'Estimate', 'Advance', 'Store', 'Model', 'IDType',
       'Landmark', 'City', 'District', 'State', 'Pincode', 'Email'],
     required: ['Customer', 'Phone', 'Product'],
@@ -86,14 +86,14 @@ var CFG = {
     sheet: 'VendorJobs', idCol: 'VendorJobID', prefix: 'PW-V-', start: 1,
     headers: ['VendorJobID', 'JobNo', 'SentDate', 'Customer', 'Product', 'Brand', 'Serial',
       'Problem', 'VendorName', 'VendorContact', 'ReceiptNo', 'ExpectedReturn', 'ActualReturn',
-      'WorkDone', 'VendorCharge', 'Status', 'CreatedByRole', 'CreatedAt', 'UpdatedAt', 'Store'],
+      'WorkDone', 'VendorCharge', 'Status', 'CreatedByRole', 'CreatedAt', 'UpdatedAt', 'Store', 'VendorAddress'],
     add: ['JobNo', 'SentDate', 'Customer', 'Product', 'Brand', 'Serial', 'Problem', 'VendorName',
-      'VendorContact', 'ReceiptNo', 'ExpectedReturn', 'Store'],
+      'VendorContact', 'ReceiptNo', 'ExpectedReturn', 'Store', 'VendorAddress', 'VendorCharge'],
     update: ['ExpectedReturn', 'ReceiptNo', 'VendorContact', 'ActualReturn', 'WorkDone',
-      'VendorCharge', 'Status', 'Store'],
+      'VendorCharge', 'Status', 'Store', 'VendorAddress'],
     required: ['VendorName', 'Product'],
     enums: { Status: ['At Vendor', 'Received Back', 'Delivered'], Store: STORES },
-    fixed: { ActualReturn: '', WorkDone: '', VendorCharge: '', Status: 'At Vendor' },
+    fixed: { ActualReturn: '', WorkDone: '', Status: 'At Vendor' },
     defaults: function () { return { SentDate: today_(), Store: STORES[0] }; }
   }
 };
@@ -103,9 +103,9 @@ var LOG_HEADERS = ['Timestamp', 'Role', 'Action', 'Type', 'RecordID', 'Details']
 
 var FIELD_TYPE = {
   Date: 'date', DueDate: 'date', DeliveryDate: 'date', SentDate: 'date',
-  ExpectedReturn: 'date', ActualReturn: 'date', ReadyDate: 'date', LastReminder: 'date', PurchaseDate: 'date',
+  ExpectedReturn: 'date', ActualReturn: 'date', ReadyDate: 'date', LastReminder: 'date', PurchaseDate: 'date', RenewDate: 'date',
   Phone: 'phone', VendorContact: 'phone', Serial: 'serial', Pincode: 'pin', Email: 'email',
-  Estimate: 'num', FinalAmount: 'num', Advance: 'num', VendorCharge: 'num'
+  Estimate: 'num', FinalAmount: 'num', Advance: 'num', VendorCharge: 'num', Antivirus: 'num', AMC: 'num'
 };
 var LONG_FIELDS = { Problem: 1, Remarks: 1, Address: 1, WorkDone: 1 };   // 300 chars; others 120
 
@@ -342,7 +342,7 @@ function buildReport_() {
       name: name,
       received: J.filter(function (j) { return j.Date === today; }).length,
       delivered: delivered.length,
-      billed: delivered.reduce(function (a, j) { return a + (Number(j.FinalAmount) || 0) + (Number(j.GST) || 0); }, 0),
+      billed: delivered.reduce(function (a, j) { return a + (Number(j.FinalAmount) || 0) + (Number(j.Antivirus) || 0) + (Number(j.AMC) || 0) + (Number(j.GST) || 0); }, 0),
       open: open.length, overdue: over.length, readyOld: readyOld.length, stuck: stuck.length,
       payPending: J.filter(function (j) { return j.Status === 'Delivered' && j.Payment !== 'Paid'; }).length,
       challans: chal.filter(function (c) { return g(c) === name && c.Date === today; }).length,
@@ -477,6 +477,8 @@ function handle_(req) {
       return backupNow_(role);
     case 'getPhotos':
       return getPhotos_(req.type, req.id);
+    case 'importJobs':
+      return locked_(function () { return importJobs_(role, req.rows); });
     case 'add':
       return locked_(function () { return add_(role, req.type, req.data); });
     case 'update':
@@ -506,6 +508,7 @@ function add_(role, type, data) {
     checkIdentity_(rec.Customer, rec.Phone, rec.Email, null, role === 'owner' && data.ForceShared === 'Yes');
   }
   if (type === 'jobs' && rec.Warranty === 'In Warranty' && (!rec.PurchaseBillNo || !rec.PurchaseDate)) throw user_('In Warranty: enter the Purchase Bill No. and Purchase Date');
+  if (type === 'jobs' && (Number(rec.Antivirus) || 0) > 0 && !String(rec.AVEngineer || '').trim()) throw user_('Antivirus: enter the engineer who installed it');
   var photos = cfg.photos ? checkPhotos_(data.Photos) : null;
   var d = cfg.defaults();
   Object.keys(d).forEach(function (k) { if (rec[k] === undefined || rec[k] === '') rec[k] = d[k]; });
@@ -529,6 +532,47 @@ function add_(role, type, data) {
   return { ok: true, record: stringify_(cfg, rec) };
 }
 
+// Owner only: add many past jobs at once (from an Excel / CSV sheet). Each row goes through the same
+// checks as a normal New Job; a bad row is reported and the others still go in. Photos are not needed.
+function importJobs_(role, rows) {
+  if (role !== 'owner') throw user_('Only the owner can import');
+  if (!rows || !rows.length) throw user_('Nothing to import');
+  if (rows.length > 15) throw user_('Import at most 15 rows in one request');
+  var cfg = cfgFor_('jobs'), sh = sheetFor_(cfg), H = cfg.headers;
+  var ix = function (k) { return H.indexOf(k); };
+  var existing = {};
+  if (sh.getLastRow() >= 2) {
+    sh.getRange(2, 1, sh.getLastRow() - 1, H.length).getDisplayValues().forEach(function (r) {
+      existing[[r[ix('Phone')], String(r[ix('Product')]).toLowerCase(), String(r[ix('Serial')]).toLowerCase(), r[ix('Date')]].join('|')] = r[0];
+    });
+  }
+  var EXTRA = ['FinalAmount', 'Payment', 'PaymentMode', 'Status', 'DeliveryDate', 'ReadyDate'];
+  var out = [];
+  rows.forEach(function (row, i) {
+    var res = { n: i, ok: false };
+    try {
+      var addData = {}, extra = {};
+      Object.keys(row || {}).forEach(function (k) {
+        if (EXTRA.indexOf(k) >= 0) { if (String(row[k]) !== '') extra[k] = row[k]; }
+        else if (cfg.add.indexOf(k) >= 0) addData[k] = row[k];
+      });
+      var dupKey = [cleanField_(cfg, 'Phone', addData.Phone || ''), String(addData.Product || '').toLowerCase(), String(addData.Serial || '').toLowerCase(), cleanField_(cfg, 'Date', addData.Date || today_())].join('|');
+      if (existing[dupKey]) { res.skipped = true; res.error = 'Already in the Sheet as ' + existing[dupKey]; out.push(res); return; }
+      var added = add_(role, 'jobs', addData);
+      var id = added.record.JobID;
+      res.id = id; res.ok = true;
+      if (Object.keys(extra).length) {
+        try { update_(role, 'jobs', id, extra); }
+        catch (e2) { res.warn = 'Added, but payment / status not saved: ' + (e2.message || e2); }
+      }
+      existing[dupKey] = id;
+    } catch (e) { res.error = (e && e.message) || String(e); }
+    out.push(res);
+  });
+  log_(role, 'IMPORT', 'jobs', '', out.filter(function (x) { return x.ok; }).length + ' of ' + rows.length + ' rows');
+  return { ok: true, results: out };
+}
+
 function update_(role, type, id, data) {
   var cfg = cfgFor_(type);
   data = data || {};
@@ -542,6 +586,8 @@ function update_(role, type, id, data) {
   keys.forEach(function (k) {
     if (allowed.indexOf(k) < 0) throw user_('You cannot change ' + k);
   });
+  if ('Date' in data && role !== 'owner') throw user_('Only the owner can change the entry date');
+  if ('Date' in data && !String(data.Date).trim()) throw user_('Entry date cannot be empty');
   var clean = {};
   keys.forEach(function (k) { clean[k] = cleanField_(cfg, k, data[k], data.IDType); });
   cfg.required.forEach(function (k) {
@@ -569,10 +615,14 @@ function update_(role, type, id, data) {
     var pdt = 'PurchaseDate' in clean ? clean.PurchaseDate : oldw('PurchaseDate');
     if (!bill || !pdt) throw user_('In Warranty: enter the Purchase Bill No. and Purchase Date');
   }
+  if (type === 'jobs' && ('Antivirus' in clean || 'AVEngineer' in clean)) {
+    var avc = function (k) { return k in clean ? clean[k] : sh.getRange(rowIdx, cfg.headers.indexOf(k) + 1).getDisplayValues()[0][0]; };
+    if ((Number(avc('Antivirus')) || 0) > 0 && !String(avc('AVEngineer')).trim()) throw user_('Antivirus: enter the engineer who installed it');
+  }
   // GST is always worked out here, never taken from the phone.
-  if (type === 'jobs' && ('FinalAmount' in clean || 'PaymentMode' in clean)) {
+  if (type === 'jobs' && ['FinalAmount', 'PaymentMode', 'Antivirus', 'AMC'].some(function (k) { return k in clean; })) {
     var cur = function (k) { return k in clean ? clean[k] : sh.getRange(rowIdx, cfg.headers.indexOf(k) + 1).getDisplayValues()[0][0]; };
-    clean.GST = gstFor_(cur('FinalAmount'), cur('PaymentMode'));
+    clean.GST = gstFor_((Number(cur('FinalAmount')) || 0) + (Number(cur('Antivirus')) || 0) + (Number(cur('AMC')) || 0), cur('PaymentMode'));
   }
   clean.UpdatedAt = nowIso_();
   Object.keys(clean).forEach(function (k) {
@@ -740,7 +790,7 @@ function findRow_(sh, cfg, id) {
 
 function gstFor_(amount, mode) {
   var n = Number(amount) || 0;
-  return mode === 'Online' && n ? Math.round(n * GST_RATE * 100) / 100 : '';
+  return ['UPI', 'Credit Card', 'Debit Card', 'Online'].indexOf(mode) >= 0 && n ? Math.round(n * GST_RATE * 100) / 100 : '';
 }
 
 function cleanField_(cfg, key, val, idType) {

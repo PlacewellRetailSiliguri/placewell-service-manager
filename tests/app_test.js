@@ -20,7 +20,7 @@ async function demo(){
   ok(!w.document.querySelector('#jobList .nm b')&&/<b>Test<\/b>/.test(w.document.querySelector('#jobList .nm').textContent),'customer name HTML escaped in list');
   ok(/PW-0006/.test(w.document.getElementById('mc').textContent),'detail opens with new id');
   // deliver flow
-  click(w,'[data-act=deliver]');setv(w,'d-final','1200');setv(w,'d-pay','Paid');setv(w,'d-pay-mode','Offline');w.document.getElementById('d-sheet').checked=true;click(w,'[data-act=saveDeliver]');await sleep(30);
+  click(w,'[data-act=deliver]');setv(w,'d-final','1200');setv(w,'d-pay','Paid');setv(w,'d-pay-mode','Cash');w.document.getElementById('d-sheet').checked=true;click(w,'[data-act=saveDeliver]');await sleep(30);
   ok(w.document.querySelectorAll('#jobList .c-Delivered').length===2,'job delivered');
   // ready for pickup
   let waUrl='';const ow=w.open;w.open=(u)=>{waUrl=u;return null};
@@ -31,7 +31,7 @@ async function demo(){
   ok(!w.document.querySelector('[data-act=pickup]'),'modal closed after pickup');
   await sleep(60);
   ok(!w.document.getElementById('fup').hidden&&/Ready but not collected/.test(w.document.getElementById('fup').textContent),'follow-up card lists the ready job');
-  ok(/App v11.6/.test(w.document.getElementById('ver').textContent),'app version label shown');
+  ok(/App v12.3 /.test(w.document.getElementById('ver').textContent),'app version label shown');
   click(w,'.rb[data-act=remind]');ok(/gentle reminder/.test(w.document.getElementById('rm-msg').value)&&/days? remain|collection period/.test(w.document.getElementById('rm-msg').value),'reminder text mentions the 25-day rule');
   click(w,'[data-act=sendReminder]');ok(/^https:\/\/wa\.me\/91\d{10}/.test(waUrl)&&/reminder/.test(decodeURIComponent(waUrl)),'reminder opens WhatsApp');
   w.open=ow;
@@ -77,8 +77,8 @@ async function demo(){
   click(w,'[data-act=close]');
   // desktop register tables
   const tr=w.document.querySelectorAll('#jobTable tbody tr');ok(tr.length===w.document.querySelectorAll('#jobList .item').length&&tr.length>=5,'job table has a row per job');
-  ok(w.document.querySelectorAll('#jobTable thead th').length===18,'job table shows 18 columns');
-  ok(/Diagnosis total/.test(w.document.querySelector('#jobTable .tbl-sum').textContent),'table summary shows totals');
+  ok(w.document.querySelectorAll('#jobTable thead th').length===19,'job table shows 19 columns');
+  ok(/Final billed.*Add-ons/.test(w.document.querySelector('#jobTable .tbl-sum').textContent),'table summary shows totals');
   click(w,'#jobTable th[data-k=Customer]');const asc=w.document.querySelector('#jobTable tbody tr').dataset.id;click(w,'#jobTable th[data-k=Customer]');const desc=w.document.querySelector('#jobTable tbody tr').dataset.id;
   ok(asc!==desc&&w.document.querySelector('#jobTable th[data-k=Customer]').getAttribute('aria-sort')==='descending','column sort toggles');
   ok(!w.document.querySelector('#jobTable tbody script,#jobTable tbody img'),'table cells escaped');
@@ -143,7 +143,7 @@ async function live(){
   // deliver
   click(w,'[data-act=job]');
   w.document.querySelector('.item[data-id=PW-0001]')&&click(w,'.item[data-id=PW-0001]');
-  click(w,'[data-act=deliver]');setv(w,'d-pay-mode','Online');w.document.getElementById('d-sheet').checked=true;click(w,'[data-act=saveDeliver]');await sleep(80);
+  click(w,'[data-act=deliver]');setv(w,'d-pay-mode','UPI');w.document.getElementById('d-sheet').checked=true;click(w,'[data-act=saveDeliver]');await sleep(80);
   ok(E.sheets.ServiceJobs.d[1][14]==='Delivered'&&E.sheets.ServiceJobs.d[1][15].length===8,'delivered w/ server date');
   ok(E.sheets.ServiceJobs.d[1][28]=='179.82','18% GST stored for online payment: '+E.sheets.ServiceJobs.d[1][28]);
   // new form: product lists, mobile IMEI/serial, N/A, part check, job sheet rule
@@ -174,7 +174,7 @@ async function live(){
   setv(w,'f-phone','9800066666');ok(!$('f-hist').hidden&&/Returning customer: 1 earlier job/.test($('f-hist').textContent),'history shows an earlier job for the same phone');
   ok($('f-cust').value==='Addr Person'&&$('f-city').value==='Siliguri'&&$('f-dist').value==='Darjeeling','name and address auto-filled from history');
   click(w,'[data-act=close]');click(w,'[data-act=newJob]');setv(w,'f-prodsel','Laptop');ok(opts('f-modelsel').includes('Test Book 14')&&opts('f-modelsel').includes('__new'),'a model typed once appears in the dropdown next time');
-  click(w,'[data-act=close]');click(w,'.item[data-id=PW-0002]');click(w,'[data-act=deliver]');setv(w,'d-final','1000');setv(w,'d-pay-mode','Online');
+  click(w,'[data-act=close]');click(w,'.item[data-id=PW-0002]');click(w,'[data-act=deliver]');setv(w,'d-final','1000');setv(w,'d-pay-mode','UPI');
   ok(/1,180/.test($('gsthint').textContent),'GST total shown: '+$('gsthint').textContent);
   click(w,'[data-act=saveDeliver]');await sleep(60);ok(/No Job Sheet/.test($('toast').textContent)&&E.sheets.ServiceJobs.d[2][14]==='Pending','cannot deliver without job sheet');
   let doc='';const ow2=w.open;w.open=()=>({document:{open(){},write(h){doc=h},close(){}},focus(){},print(){}});
@@ -198,7 +198,7 @@ async function live(){
   click(w,'[data-act=testReport]');await sleep(80);
   ok(sent.length===1&&sent[0].to==='boss@example.com'&&/Last report sent: [\d\/]/.test(w.document.getElementById('mc').textContent),'test report sent and last-sent time shown');
   click(w,'[data-act=close]');
-  const gd=JSON.parse(E.ctx.doGet().s);ok(/^v11/.test(gd.version||''),'doGet reports the backend version');
+  const gd=JSON.parse(E.ctx.doGet().s);ok(/^v12/.test(gd.version||''),'doGet reports the backend version');
   // logout then tech login
   click(w,'#logoutBtn');ok(!w.document.getElementById('login').hidden&&w.localStorage.getItem('pw_code')===null,'logout clears code');
   setv(w,'codeInput','techcode11');click(w,'#loginBtn');await sleep(80);
@@ -234,6 +234,40 @@ ok(/Intake photos/.test($('mc').textContent)&&!!w.document.querySelector('[data-
     w.__cans=true;click(w,'[data-act=close]');ok(!ov.classList.contains('on'),'Cancel then "Yes" closes the form'); }
   click(w,'[data-act=newJob]');w.__confirms.length=0;click(w,'[data-act=close]');ok(w.__confirms.length===0&&!w.document.getElementById('ov').classList.contains('on'),'Cancel on an untouched form closes without asking');
   ok(w.brandModel({Brand:'HP',Model:'HP Pavilion'})==='HP Pavilion'&&w.brandModel({Brand:'HP',Model:'Pavilion'})==='HP Pavilion'&&w.brandModel({Brand:'HP',Model:'Hpx'})==='HP Hpx','brand is never printed twice (HP + HP Pavilion = HP Pavilion)');
+  // entry date: owner sees it on Edit, challan form has it
+  { const r0=w.ROLE;w.closeModal();w.openEditJob('PW-0002');ok(!w.document.getElementById('e-date'),'staff does not see the entry date field on Edit'); w.closeModal();w.ROLE='owner';w.openEditJob('PW-0002');ok(!!w.document.getElementById('e-date')&&w.document.getElementById('e-date').type==='date','owner sees the entry date field on Edit'); w.closeModal();w.ROLE=r0;
+    w.openNewChallan();ok(!!w.document.getElementById('c-date')&&/^\d{4}-\d{2}-\d{2}$/.test(w.document.getElementById('c-date').value),'New Challan has an entry date, defaulting to today');w.closeModal(); }
+  // Monthly Excel report
+  { w.ROLE='owner'; let wrote=null; w.XLSX={utils:{book_new:()=>({s:[]}),aoa_to_sheet:x=>x,json_to_sheet:x=>x,book_append_sheet:(wb,sh,n)=>wb.s.push([n,sh])},writeFile:(wb,f)=>{wrote={wb,f};}};
+    w.monthOpen(); const inp=w.document.getElementById('m-month'); ok(!!inp,'monthly export asks for a month');
+    const now=new Date(); inp.value=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0'); w.monthGo();
+    await new Promise(r=>setTimeout(r,50));
+    ok(wrote&&/^Placewell-Monthly-\d{4}-\d{2}\.xlsx$/.test(wrote.f)&&wrote.wb.s[0][0]==='Summary','monthly workbook is written with a Summary sheet first (sheets: '+(wrote?wrote.wb.s.map(x=>x[0]).join(','):'none')+')'); }
+  // Dashboard money panel
+  { w.ROLE='owner'; w.renderDash(); const m=w.document.getElementById('money');
+    ok(m&&!m.hidden&&/Billed \(delivered\)/.test(m.textContent)&&/Vendor fees/.test(m.textContent)&&/Last month/.test(m.textContent),'owner sees monthly billed and last-month vendor fees');
+    const before=m.querySelector('.ct').textContent; click(w,'[data-act=monPrev]');
+    ok(m.querySelector('.ct').textContent!==before,'month arrows change the month');
+    click(w,'[data-act=monNow]'); click(w,'[data-act=monList][data-k=vend]'); ok(!!m.querySelector('.mlist'),'vendor fees tile opens its list');
+    w.ROLE='staff'; w.renderDash(); ok(w.document.getElementById('money').hidden,'staff do not see money figures'); w.ROLE='owner';
+    w.openModal('<div class="mt">T</div><input id="zz">'); 
+    w.openModal('<div class="mt">Dlg</div>'); ok(w.document.getElementById('ov').firstElementChild.getAttribute('role')==='dialog'&&w.document.getElementById('ov').firstElementChild.getAttribute('aria-label')==='Dlg','dialogs are announced as dialogs'); w.closeModal(); }
+  // UPI payment QR
+  { const j0={JobID:'PW-9999',Customer:'Qr Test',FinalAmount:'1000',Antivirus:'50',AMC:'',Payment:'Due',Warranty:'Out of Warranty',GST:''};
+    w.UPI_ID='';ok(w.upiAmount(j0)===1239&&w.canPayQr(j0)===false,'UPI amount ok; no QR while UPI ID empty');
+    w.UPI_ID='q85971618@ybl';
+    ok(w.canPayQr(j0)&&w.upiLink(1239,'PW-9999')==='upi://pay?pa=q85971618@ybl&pn=PSS%20HEAD%20OFFICE&am=1239.00&cu=INR&tn=Job%20PW-9999','UPI link has the VPA, amount in INR and job reference');
+    ok(!w.canPayQr(Object.assign({},j0,{Payment:'Paid'}))&&!w.canPayQr(Object.assign({},j0,{FinalAmount:'',Antivirus:''}))&&!w.canPayQr(Object.assign({},j0,{Warranty:'In Warranty'})),'no QR when already paid, no amount, or in warranty');
+    {const q=w.gPayQr(j0);ok(q===''||(/<svg/.test(q)&&/Pay Rs\. 1,239/.test(q)),'delivery receipt QR block shows the amount ('+(q?'drawn':'qr lib not loaded in test')+')');}
+    w.UPI_ID='q85971618@ybl'; }
+  // Excel/CSV import: parsing, mapping and checks
+  { const csv='Rec Date,Customer Name,Phone NO,Product,Brand Name,Problem Details,Tech,Estimate,Final Amt,Payment,In-Process\n30.11.2026,Arnab Roy,93820 99616 / 98000 00000,laptop,Acer,No power,Biswajit,"1,500/-",1500,Cash,Ready\n,,9000,Laptop,,,,,,,\n01/12/2026,Kiran Singh,9101578164,Mobile,Motorola,Switch off,Bimal,750,750,Cash,Delivered';
+    const rows=w.csvParse(csv);ok(rows.length===4&&rows[1][2]==='93820 99616 / 98000 00000','CSV parser handles quotes and columns');
+    const map=w.impMapHeaders(rows[0]);ok(map.Customer===1&&map.Phone===2&&map.Estimate===7&&map.PaymentMode===undefined&&map.Payment===9&&map.Status===10&&map.Date===0,'register column names are recognised');
+    const a=w.impRow(rows[1],map,2),b=w.impRow(rows[2],map,3),c=w.impRow(rows[3],map,4);
+    ok(!a.err.length&&a.r.Phone==='9382099616'&&a.r.Product==='Laptop'&&a.r.PaymentMode==='Offline'&&a.r.Estimate==='1500'&&a.r.Status==='In Progress'&&a.r.ReadyDate==='today'&&a.r.Date==='2026-11-30','row 1 cleaned: first phone, Cash is the mode, Ready recognised, dd.mm.yyyy date');
+    ok(b.err.length>=2,'row with no customer and a bad phone is flagged: '+b.err.join('|'));
+    ok(!c.err.length&&c.r.Status==='Delivered'&&c.r.Payment==='Paid','delivered row with a final amount is marked Paid'); }
   // photos are optional: a job with no photos saves, and a job with only 2 photos saves
   click(w,'[data-act=newJob]');setv(w,'f-cust','No Photo Man');setv(w,'f-phone','9800077771');setv(w,'f-prodsel','Laptop');
   { const n=E.sheets.ServiceJobs.getLastRow();w.__noph=true;w.PHOTOS={};click(w,'[data-act=saveJob]');await sleep(150);w.__noph=false;
@@ -263,10 +297,36 @@ ok(/Intake photos/.test($('mc').textContent)&&!!w.document.querySelector('[data-
     let pr2='';w.open=()=>({document:{open(){},write(h){pr2=h},close(){}},focus(){},print(){}});
     const jin=E.sheets.ServiceJobs.d.find(r=>r[24]==='In Warranty');w.pChallan(jin[0]);await sleep(400);
     ok(/NO CHARGE/.test(pr2)&&/Bill No\. INV-2026-77/.test(pr2)&&/No Charge \(In Warranty\)/.test(pr2)&&/Post Repair Warranty Check/.test(pr2)&&/No inspection charge/.test(pr2),'in-warranty challan: no charge, bill no, words, new term');
-    w.pChallan(pj[0]);await sleep(400);
-    ok(!/NO CHARGE/.test(pr2)&&!/Rupees One Thousand Only/.test(pr2)&&w.diagFor('Laptop')==='','no fixed default charge: blank when not entered');
-    w.jobs.find(x=>x.JobID===pj[0]).Estimate='1250';w.pChallan(pj[0]);await sleep(400);
-    ok(!/NO CHARGE/.test(pr2)&&/Rupees One Thousand Two Hundred Fifty Only/.test(pr2),'out-of-warranty challan: entered diagnosis charge in words'); }
+    const oj=w.jobs.find(x=>x.JobID===pj[0]);oj.Estimate='1250';w.pChallan(pj[0]);await sleep(400);
+    ok(!/NO CHARGE/.test(pr2)&&!/Rupees One Thousand/.test(pr2)&&!/Diagnosis/i.test(pr2),'out-of-warranty challan: no diagnosis amount, blank until a final amount exists');
+    Object.assign(oj,{FinalAmount:'1000',Antivirus:'50',AMC:'100',PaymentMode:'UPI',GST:'207'});w.pChallan(pj[0]);await sleep(400);
+    ok(/Rupees One Thousand Three Hundred Fifty-Seven Only/.test(pr2)&&/incl\. GST/.test(pr2)&&/Antivirus Rs\. 50, AMC Rs\. 100/.test(pr2),'challan prints final total with add-ons and GST');
+    w.pDelivery(pj[0]);await sleep(400);ok(/Antivirus/.test(pr2)&&/1,357/.test(pr2)&&!/Diagnosis/i.test(pr2),'delivery receipt lists add-ons and total');
+    w.pJobCard(pj[0]);await sleep(400);ok(/1,357/.test(pr2)&&!/Diagnosis/i.test(pr2),'job card shows the final total'); }
+  // ---- v12: payment options, add-ons, renewals, clickable dashboard ----
+  { const $=id=>w.document.getElementById(id);const S=E.sheets.ServiceJobs;
+    click(w,'[data-act=close]');click(w,'#logoutBtn');setv(w,'codeInput','staffcode1');click(w,'#loginBtn');await sleep(80);
+    click(w,'[data-act=newJob]');ok(!$('f-est')&&!!$('f-ad-Antivirus')&&!!$('f-ad-AMC')&&/Rs\. 50/.test($('mc').textContent)&&/Rs\. 100/.test($('mc').textContent),'new job: no diagnosis field, optional add-ons');
+    setv(w,'f-cust','Renew Person');setv(w,'f-phone','9800012121');setv(w,'f-prodsel','Laptop');$('f-ad-Antivirus').checked=true;$('f-ad-Antivirus').dispatchEvent(new w.Event('change',{bubbles:true}));
+    ok(!$('f-avbox').hidden,'engineer field appears when antivirus is ticked');
+    $('f-avtech').value='';const n0=S.d.length;click(w,'[data-act=saveJob]');await sleep(150);ok(S.d.length===n0,'job not saved without the antivirus engineer name');
+    $('f-avtech').value='Rohan';click(w,'[data-act=saveJob]');await sleep(150);
+    let r=S.d[S.d.length-1];ok(r[43]==='Rohan','antivirus engineer stored');const id=r[0];ok(r[40]==='50'&&r[41]===''&&r[10]==='','add-on stored, no diagnosis amount: '+JSON.stringify([r[40],r[41],r[10]]));
+    click(w,'[data-act=deliver]');ok(Array.from($('d-pay-mode').options).map(o=>o.value).filter(Boolean).join()==='Cash,UPI,Credit Card,Debit Card'&&$('d-ad-Antivirus').checked,'payment options and add-on carried to delivery');
+    $('d-ad-AMC').checked=true;setv(w,'d-final','1000');setv(w,'d-pay-mode','Cash');ok(/Total Rs\. 1,150/.test($('gsthint').textContent)&&!/GST/.test($('gsthint').textContent),'cash: no GST '+$('gsthint').textContent);
+    for(const m of ['UPI','Credit Card','Debit Card']){setv(w,'d-pay-mode',m);ok(/GST 18% Rs\. 207 = Total Rs\. 1,357/.test($('gsthint').textContent),m+': 18% GST '+$('gsthint').textContent);}
+    $('d-sheet').checked=true;click(w,'[data-act=saveDeliver]');await sleep(150);
+    r=S.d.find(x=>x[0]===id);ok(r[14]==='Delivered'&&r[27]==='Debit Card'&&r[28]==='207'&&r[40]==='50'&&r[41]==='100','delivery saved with server GST: '+JSON.stringify([r[27],r[28],r[40],r[41]]));
+    click(w,'[data-act=close]');click(w,'.stat[data-k=done]');ok(!$('dashlist').hidden&&!!$('dashlist').querySelector('[data-id='+id+']')&&/Delivered \d\d\/\d\d\/\d\d/.test($('dashlist').textContent),'Delivered box opens a dated list');
+    click(w,'#dashlist [data-id='+id+']');ok($('mc').textContent.includes(id)&&/Renewal due/.test($('mc').textContent),'row opens the job with its renewal date');click(w,'[data-act=close]');
+    click(w,'.stat[data-k=done]');ok($('dashlist').hidden,'second click closes the list');
+    const nx=new Date(new Date().getFullYear()+1,new Date().getMonth(),1),mk=nx.getFullYear()+'-'+String(nx.getMonth()+1).padStart(2,'0');
+    const chip=$('renew').querySelector('[data-m="'+mk+'"]');ok(chip&&+chip.querySelector('b').textContent>=1&&$('renew').querySelectorAll('.ren').length>=13,'renewals counted month-wise');
+    click(w,'[data-m="'+mk+'"]');ok(!!$('renew').querySelector('[data-id='+id+']')&&/Antivirus Rs\. 50( \(installed by Rohan\))?, AMC Rs\. 100/.test($('renew').textContent),'month opens its renewal list');
+    w.confirm=()=>true;click(w,'#renew [data-id='+id+']');click(w,'[data-act=renewed]');await sleep(150);
+    r=S.d.find(x=>x[0]===id);const y2=String(new Date().getFullYear()+2).slice(-2);ok(r[42].slice(-2)===y2,'mark renewed moves the date a year: '+r[42]);click(w,'[data-act=close]');
+    click(w,'.stat[data-k=vendor]');ok(!$('dashlist').hidden,'At Vendor box opens');click(w,'.stat[data-k=vendor]');
+    click(w,'#logoutBtn');setv(w,'codeInput','techcode11');click(w,'#loginBtn');await sleep(80); }
   // revoked code mid-session
   E.props.CODE_TECH='deadbeef';await sleep(1);
   click(w,'[data-act=sync]');await sleep(1700);
