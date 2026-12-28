@@ -304,6 +304,23 @@ body.r-tech .w{display:none!important}
   table.reg tbody tr:hover{background:rgba(255,152,0,.07)}
 }
 @media(min-width:1500px){#p-dash{column-gap:20px}}
+@media(min-width:960px){
+  #instBtn,#instCard,#setBtn,#logoutBtn{display:none!important}
+  .bottomnav .sidefoot{display:flex;flex-direction:column;gap:6px;margin-top:auto;padding-top:14px;border-top:1px solid var(--bd)}
+  .sidefoot .nav[hidden]{display:none}
+  .sheet{max-width:1020px}
+  .sheet #mc{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .sheet #mc>.fg:has(#f-store),.sheet #mc>.fg:has(#e-store){grid-column:auto}
+  .sheet #mc .f2{display:contents}
+  .sheet #mc .ab2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:16px}
+  .sheet #mc .ab2>.abh,.sheet #mc .ab2>*:not(.fg):not(.f2){grid-column:1/-1}
+  .sheet #mc .fg{margin-bottom:12px}
+  .sheet #mc>.mfoot{grid-column:1/-1;display:flex;justify-content:flex-end;gap:12px;position:sticky;bottom:-28px;margin:8px -16px -28px;padding:14px 16px;background:var(--s1);border-top:1px solid var(--bd);z-index:4}
+  .mfoot .go,.mfoot .no,.mfoot .ap{width:auto;min-width:150px;padding:0 26px;margin:0;min-height:46px;font-size:15px;border-radius:12px}
+  .mfoot .no{order:1}.mfoot .ap{order:2}.mfoot .go{order:3}
+  .login .go,#loginBtn{max-width:360px}
+  .sheet .ab>*{flex:0 0 auto!important;width:auto!important}
+}
 
 @media(min-width:1300px){.stats{grid-template-columns:repeat(7,1fr)}}
 .tbl-wrap{display:none}.exp{display:none}
@@ -371,7 +388,7 @@ button.mt2{cursor:pointer}button.mt2:hover,.mt2.on{border-color:var(--amber);bac
 .ordbtn{min-height:40px;padding:0 12px;font-size:13px;color:var(--ink2);border-radius:20px}.ordbtn:hover{color:var(--ink);border-color:var(--amber)}
 .cnt{display:inline-block;min-width:20px;padding:1px 6px;margin-left:4px;border-radius:10px;background:rgba(255,255,255,.1);font-size:12px;font-weight:700;text-align:center}.tab.on .cnt{background:rgba(0,0,0,.22)}
 .empty b{display:block;color:var(--ink);font-size:17px;margin-bottom:4px}.empty span{display:block;margin-bottom:14px}
-.sheet>.go{position:sticky;bottom:calc(-1 * var(--sab));z-index:2;box-shadow:0 -14px 14px -6px var(--s1)}
+.sidefoot{display:none}.mfoot{display:contents}
 .bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:12px;margin-bottom:6px}
 .bc{background:var(--s1);border:1px solid var(--bd);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px}
 .bch{display:flex;align-items:center;gap:12px}.bch b{font-family:var(--fh);font-size:17px}
@@ -461,6 +478,7 @@ button.mt2{cursor:pointer}button.mt2:hover,.mt2.on{border-color:var(--amber);bac
     <button class="nav" id="navChal" data-act="nav" data-page="chal" hidden><i data-ic="clipboard"></i><span>Challan</span></button>
     <button class="nav" data-act="nav" data-page="ven"><i data-ic="truck"></i><span>Vendor</span></button>
     <button class="nav" data-act="nav" data-page="sup"><i data-ic="phone"></i><span>Support</span></button>
+    <div class="sidefoot"><button class="nav" id="sideSet" data-act="settings" hidden><i data-ic="cog"></i><span>Settings</span></button><button class="nav" id="sideOut" data-act="logout" hidden><i data-ic="logout"></i><span>Log out</span></button></div>
   </div>
 </div>
 
@@ -508,7 +526,7 @@ var KNOWN_TECHS = ['Rohan'];       // starting suggestions. Add your technicians
 var KNOWN_VENDORS = [];            // same for vendors
 
 /* ---- product lists. Add names here; anything else can be typed through "Other". ---- */
-var APP_VERSION = 'v12.8 2026-12-28';
+var APP_VERSION = 'v12.9 2026-12-28';
 var STUCK_DAYS = 7, REMIND_EVERY = 7, SCRAP_DAYS = 25;
 var GST_RATE = 0.18;               // added to online payments only. Must match GST_RATE in Code.gs.
 var DESKTOP = 'Desktop / All in One';
@@ -579,6 +597,7 @@ function store(kind) {
    ICONS (Heroicons-style outline, two-tone: soft fill + line)
    ===================================================================== */
 var ICONS = {
+  logout: 'M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15m3 0l3-3m0 0l-3-3m3 3H9',
   cog: 'M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75',
   home: 'M2.25 12l8.954-8.955a1.126 1.126 0 011.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25',
   wrench: 'M21 7.5a4.5 4.5 0 01-6 4.24L7.2 19.55a2.12 2.12 0 11-3-3L12.01 8.75A4.5 4.5 0 0116.5 3l-2.7 2.7 1.5 1.5 2.7-2.7A4.5 4.5 0 0121 7.5z',
@@ -1141,6 +1160,10 @@ function openModal(html) {
   MODAL_DIRTY = false; $('mc').innerHTML = html; $('ov').classList.add('on');
   var sh = $('ov').firstElementChild; sh.scrollTop = 0; sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-modal', 'true'); sh.setAttribute('tabindex', '-1');
   var t = $('mc').querySelector('.mt'); sh.setAttribute('aria-label', t ? t.textContent : 'Dialog');
+  var mc = $('mc'), foot = [];
+  Array.prototype.forEach.call(mc.children, function (c) { if (c.tagName === 'BUTTON' && /(^|\s)(go|no|ap)(\s|$)/.test(c.className)) foot.push(c); });
+  foot.forEach(function (b) { mc.removeChild(b); });
+  if (foot.length) { var fd = document.createElement('div'); fd.className = 'mfoot'; foot.forEach(function (b) { fd.appendChild(b); }); mc.appendChild(fd); }
   hydrateIcons($('mc')); try { sh.focus({ preventScroll: true }); } catch (e) {}
 }
 function closeModal() { MODAL_DIRTY = false; $('ov').classList.remove('on'); try { if (LAST_FOCUS && LAST_FOCUS.focus && document.body.contains(LAST_FOCUS)) LAST_FOCUS.focus({ preventScroll: true }); } catch (e) {} LAST_FOCUS = null; }
@@ -2453,7 +2476,7 @@ function showApp() {
   var sv = lsGet('pw_filter'); storeFilter = STORES.indexOf(sv) >= 0 ? sv : 'All';
   var ss = $('storeSel'); ss.innerHTML = ['All'].concat(STORES).map(function (x) { return '<option value="' + esc(x) + '">' + esc(x === 'All' ? 'All stores' : x) + '</option>'; }).join(''); ss.value = storeFilter;
   ss.onchange = function () { storeFilter = ss.value; lsSet('pw_filter', storeFilter); renderAll(); };
-  $('logoutBtn').hidden = !LIVE; $('setBtn').hidden = !(LIVE && ROLE === 'owner'); refreshInstallUI();
+  $('logoutBtn').hidden = !LIVE; $('setBtn').hidden = !(LIVE && ROLE === 'owner'); $('sideOut').hidden = !LIVE; $('sideSet').hidden = !(LIVE && ROLE === 'owner'); refreshInstallUI();
 }
 function showLogin(msg) { var ci = $('codeInput'); if (ci && ci.type !== 'password') ACTS.togglePw(); refreshInstallUI(); $('app').hidden = true; $('login').hidden = false; $('loginErr').textContent = msg || ''; $('codeInput').value = ''; setTimeout(function () { $('codeInput').focus(); }, 50); }
 function doLogin(btn) {
