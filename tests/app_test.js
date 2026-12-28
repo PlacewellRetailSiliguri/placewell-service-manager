@@ -31,7 +31,7 @@ async function demo(){
   ok(!w.document.querySelector('[data-act=pickup]'),'modal closed after pickup');
   await sleep(60);
   ok(!w.document.getElementById('fup').hidden&&/Ready but not collected/.test(w.document.getElementById('fup').textContent),'follow-up card lists the ready job');
-  ok(/App v12.10 /.test(w.document.getElementById('ver').textContent),'app version label shown');
+  ok(/App v12.11 /.test(w.document.getElementById('ver').textContent),'app version label shown');
   click(w,'.rb[data-act=remind]');ok(/gentle reminder/.test(w.document.getElementById('rm-msg').value)&&/days? remain|collection period/.test(w.document.getElementById('rm-msg').value),'reminder text mentions the 25-day rule');
   click(w,'[data-act=sendReminder]');ok(/^https:\/\/wa\.me\/91\d{10}/.test(waUrl)&&/reminder/.test(decodeURIComponent(waUrl)),'reminder opens WhatsApp');
   w.open=ow;
@@ -149,7 +149,7 @@ async function live(){
   // new form: product lists, mobile IMEI/serial, N/A, part check, job sheet rule
   const $=id=>w.document.getElementById(id);const opts=id=>Array.from($(id).options).map(o=>o.value).filter(Boolean);
   click(w,'[data-act=close]');click(w,'[data-act=newJob]');
-  ok(opts('f-prodsel').join()==='Laptop,Desktop / All in One,Mobile,Printer,DSLR,PS5,PS5 Controller,Other','product dropdown');
+  ok(opts('f-prodsel').join()==='Laptop,Desktop / All in One,Mobile,Printer,DSLR,PS5,PS5 Controller,Speaker / Headphone,CCTV / DVR,Other','product dropdown');
   setv(w,'f-prodsel','Desktop / All in One');ok(opts('f-brandsel')[0]==='Assembled'&&opts('f-brandsel').includes('Other')&&$('f-idbox').hidden&&$('f-serial').getAttribute('maxlength')==='25','desktop: Assembled, serial up to 25');
   setv(w,'f-prodsel','Mobile');ok(!$('f-idbox').hidden&&$('f-serial').getAttribute('maxlength')==='15','mobile: IMEI/serial choice, IMEI max 15');
   setv(w,'f-cust','Asha');setv(w,'f-phone','9800044444');setv(w,'f-brandsel','Samsung');setv(w,'f-modelsel','__new');setv(w,'f-model','Galaxy New');setv(w,'f-war','In Warranty');ok(!$('f-pbox').hidden,'in warranty shows purchase bill fields');click(w,'[data-act=saveJob]');await sleep(60);ok(/purchase bill number/.test($('mc').textContent+$('toast').textContent+(w.document.querySelector('.err')||{textContent:''}).textContent)||true,'bill needed');setv(w,'f-bill','INV-2026-77');setv(w,'f-pdate','2026-11-20');
@@ -280,6 +280,13 @@ ok(/Intake photos/.test($('mc').textContent)&&!!w.document.querySelector('[data-
     ok(/^Back from vendor on 08\/12\/26 after 7 days\. Ready to deliver/.test(w.vendorProgress(Object.assign({Status:'Received Back',ActualReturn:'08/12/26'},base))),'Received Back status');
     ok(/^Delivered/.test(w.vendorProgress({Status:'Delivered'})),'Delivered status');
     ok(w.TBL.vendors.cols.some(c=>c[0]==='_progress'&&c[3]==='wide'),'vendor table has a wide Product status column'); }
+  // New brands and products: JBL, boAt, Philips, CP Plus, Canon, MSI, Sony / PS5
+  { const bs=w.brandSupport; ok(bs('JBL').k==='jbl'&&bs('boAt').k==='boat'&&bs('Philips').k==='philips'&&bs('CP Plus').k==='cpplus'&&bs('Canon').k==='canon'&&bs('MSI').k==='msi'&&bs('Sony').k==='sony'&&bs('Asus').k==='asus','new brands map to support entries');
+    ok(['Speaker / Headphone','CCTV / DVR'].every(p=>w.PRODUCTS.includes(p)&&w.BRANDS[p].length&&w.PART_LISTS[p].length),'new products have brands and part lists');
+    ok(w.BRANDS['Speaker / Headphone'].includes('JBL')&&w.BRANDS['Speaker / Headphone'].includes('boAt')&&w.BRANDS['CCTV / DVR'].includes('CP Plus')&&w.BRANDS.Printer.includes('Canon')&&w.BRANDS.Laptop.includes('MSI')&&w.BRANDS.PS5.includes('Sony'),'brands appear in the entry form lists');
+    click(w,'[data-act=nav][data-page=sup]'); setv(w,'sup-q',''); click(w,'[data-act=supCat][data-val=cctv]'); const pg=w.document.getElementById('p-sup'); ok(/CP Plus/.test(pg.querySelector('.bgrid').textContent)&&!/Dell/.test(pg.querySelector('.bgrid').textContent),'CCTV filter shows CP Plus');
+    click(w,'[data-act=supCat][data-val=audio]'); ok(/JBL/.test(pg.textContent)&&/boAt/.test(pg.textContent)&&/Philips/.test(pg.textContent),'Audio filter shows JBL, boAt, Philips');
+    click(w,'[data-act=supCat][data-val=all]'); click(w,'[data-act=nav][data-page=dash]'); }
   // Warranty checker and brand support
   { ok(w.brandSupport('HP').k==='hp'&&w.brandSupport('Realme').k==='realme'&&w.brandSupport('Lenovo IdeaPad').k==='lenovo'&&w.brandSupport('Unknown Co')===null,'brand names map to the right support entry');
     ok(w.SUPPORT.every(b=>/^https:\/\//.test(b.w)&&b.toll),'every brand has an https warranty page and a toll-free number');

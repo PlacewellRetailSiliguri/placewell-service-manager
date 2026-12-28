@@ -531,11 +531,12 @@ var KNOWN_TECHS = ['Rohan'];       // starting suggestions. Add your technicians
 var KNOWN_VENDORS = [];            // same for vendors
 
 /* ---- product lists. Add names here; anything else can be typed through "Other". ---- */
-var APP_VERSION = 'v12.10 2026-12-28';
+var APP_VERSION = 'v12.11 2026-12-28';
 var STUCK_DAYS = 7, REMIND_EVERY = 7, SCRAP_DAYS = 25;
 var GST_RATE = 0.18;               // added to online payments only. Must match GST_RATE in Code.gs.
 var DESKTOP = 'Desktop / All in One';
-var PRODUCTS = ['Laptop', DESKTOP, 'Mobile', 'Printer', 'DSLR', 'PS5', 'PS5 Controller'];
+var AUDIO = 'Speaker / Headphone', CCTV = 'CCTV / DVR';
+var PRODUCTS = ['Laptop', DESKTOP, 'Mobile', 'Printer', 'DSLR', 'PS5', 'PS5 Controller', AUDIO, CCTV];
 var ADDONS = [['Antivirus', 50], ['AMC', 100]];   // optional add-ons, price in Rs.
 var PAY_MODES = ['Cash', 'UPI', 'Credit Card', 'Debit Card'];
 var LAPTOP_BRANDS = ['HP', 'Dell', 'Lenovo', 'Asus', 'Acer', 'Apple', 'MSI', 'Samsung', 'Microsoft', 'LG', 'Xiaomi', 'Infinix', 'Honor', 'Dynabook / Toshiba', 'Sony VAIO', 'Gigabyte', 'Razer', 'Alienware', 'Fujitsu', 'Avita', 'Chuwi'];
@@ -547,7 +548,9 @@ var BRANDS = {
   'Printer': ['HP', 'Canon', 'Epson', 'Brother', 'Samsung', 'Ricoh', 'Pantum', 'Kyocera', 'Xerox'],
   'DSLR': ['Canon', 'Nikon', 'Sony', 'Fujifilm', 'Panasonic', 'Pentax'],
   'PS5': ['Sony'],
-  'PS5 Controller': ['Sony']
+  'PS5 Controller': ['Sony'],
+  'Speaker / Headphone': ['JBL', 'boAt', 'Philips', 'Sony', 'Bose', 'Boult', 'Zebronics'],
+  'CCTV / DVR': ['CP Plus', 'Hikvision', 'Dahua']
 };
 var SEED_MODELS = { 'PS5': ['PS5 Disc', 'PS5 Digital', 'PS5 Slim', 'PS5 Pro'], 'PS5 Controller': ['DualSense', 'DualSense Edge'] };
 var PART_LISTS = {
@@ -557,7 +560,9 @@ var PART_LISTS = {
   'Printer': ['Print head', 'Cartridge / toner', 'Paper feed rollers', 'Scanner', 'Power supply', 'Logic board', 'USB / Wi-Fi', 'Display / buttons', 'Body'],
   'DSLR': ['Lens', 'Lens mount', 'Shutter', 'Image sensor', 'LCD screen', 'Viewfinder', 'Battery', 'Charger', 'Memory card slot', 'Buttons / dials', 'Flash', 'Body'],
   'PS5': ['HDMI port', 'USB ports', 'Disc drive', 'Power supply', 'Cooling fan', 'Storage', 'Body'],
-  'PS5 Controller': ['Left stick', 'Right stick', 'Buttons', 'Triggers', 'Charging port', 'Battery', 'Vibration', 'Touchpad']
+  'PS5 Controller': ['Left stick', 'Right stick', 'Buttons', 'Triggers', 'Charging port', 'Battery', 'Vibration', 'Touchpad'],
+  'Speaker / Headphone': ['Driver / speaker', 'Battery', 'Charging port', 'Power button', 'Bluetooth / pairing', 'Microphone', 'Ear cushion / pad', 'Cable / jack', 'Body'],
+  'CCTV / DVR': ['Camera', 'DVR / NVR', 'Hard disk', 'Power adapter', 'Cable / BNC', 'Network / LAN', 'Lens', 'IR / night vision', 'Body']
 };
 var PART_STATES = ['Not checked', 'OK', 'Faulty', 'Replaced', 'Missing'];
 var AUTO_MSG = '\n\nThis is a computer-generated message.';
@@ -1857,7 +1862,14 @@ var SUPPORT = [
   { k: 'oppo', cats: 'mobile', bg: '#1d8a4d', fg: '#fff', n: 'OPPO', m: /oppo/i, w: 'https://support.oppo.com/in/check/', id: 'IMEI 1 (dial *#06#)', toll: '1800 103 2777', email: 'support.in@oppo.com' },
   { k: 'realme', cats: 'mobile', bg: '#f7c600', fg: '#101010', n: 'realme', m: /realme/i, w: 'https://www.realme.com/in/support/phonecheck', id: 'IMEI (dial *#06#)', toll: '1800 102 2777', email: 'service@realme.com' },
   { k: 'oneplus', cats: 'mobile', bg: '#f5010c', fg: '#fff', n: 'OnePlus', m: /oneplus/i, w: 'https://service.oneplus.com/in/check', id: 'IMEI 1 (dial *#06#)', toll: '1800 102 8411', email: 'onepluscare@oneplus.com' },
-  { k: 'motorola', cats: 'mobile', bg: '#5c92fa', fg: '#101010', n: 'Motorola', m: /motorola|moto\b/i, w: 'https://en-in.support.motorola.com/app/warranty/check', id: 'IMEI (dial *#06#)', toll: '1800 419 6686' }
+  { k: 'motorola', cats: 'mobile', bg: '#5c92fa', fg: '#101010', n: 'Motorola', m: /motorola|moto\b/i, w: 'https://en-in.support.motorola.com/app/warranty/check', id: 'IMEI (dial *#06#)', toll: '1800 419 6686' },
+  { k: 'msi', cats: 'laptop', bg: '#d4002a', fg: '#fff', n: 'MSI', m: /\bmsi\b/i, w: 'https://in.msi.com/support/nb', id: 'Serial number (warranty status and RMA status are on the page)', toll: '1800 120 6080', email: 'indiaservicenb@msi.com' },
+  { k: 'canon', cats: 'printer,cam', bg: '#cc0000', fg: '#fff', n: 'Canon', m: /canon/i, w: 'https://in.canon/en/business/faq', id: 'Serial number and the purchase invoice (Canon confirms from its serial tracking or the invoice date)', toll: '1800 208 3366', toll2: '1860 180 3366', email: 'customersupport@canon.co.in', loc: 'https://cloud.connect.canon.co.in/servicenetwork' },
+  { k: 'sony', cats: 'cam,audio', bg: '#2b2b2b', fg: '#fff', n: 'Sony / PlayStation', m: /sony|playstation|ps5|dualsense/i, w: 'https://www.sony.co.in/electronics/support/articles/00244607', id: 'Serial number and the purchase invoice (PlayStation warranty is 1 year)', toll: '080 6500 6500', email: 'sonyindia.care@ap.sony.com', loc: 'https://www.sony.co.in/electronics/support/articles/00244607' },
+  { k: 'jbl', cats: 'audio', bg: '#ff6a00', fg: '#101010', n: 'JBL', m: /jbl|harman/i, w: 'https://support.jbl.com/in/en/product-registration', id: 'Purchase invoice date (JBL warranty is counted from the invoice; no serial lookup)', toll: '1800 102 0525', loc: 'https://support.jbl.com/in/en/service-center-locator' },
+  { k: 'boat', cats: 'audio', bg: '#e11b22', fg: '#fff', n: 'boAt', m: /\bboat\b/i, w: 'https://support.boat-lifestyle.com', id: 'Invoice and registered mobile. Use "Claim your warranty" or "Track your Warranty Ticket" on the page', toll: '+91 22 4946 1882', email: 'info@imaginemarketingindia.com' },
+  { k: 'philips', cats: 'audio', bg: '#0b5ed7', fg: '#fff', n: 'Philips', m: /philips/i, w: 'https://www.philips.co.in/c-w/support-home/warranty/warranty-bl', id: 'Purchase invoice and model number (12 months, PC monitors and accessories 36 months)', toll: '1800 102 2929', toll2: '1800 572 1800', email: 'philipshomeliving.shopsupport.india@versuni.com', loc: 'https://www.philips.co.in/c-w/service-locator.html' },
+  { k: 'cpplus', cats: 'cctv', bg: '#0a3d91', fg: '#fff', n: 'CP Plus', m: /cp\s?plus/i, w: 'https://adityagroup.com/dedicated-servic-and-support', id: 'Serial number and the purchase invoice (warranty terms on cpplusworld.com)', toll: '1800 102 6526', email: 'support@cpplusworld.com' }
 ];
 // Siliguri centres (third-party listings; confirm by phone). items = what they handle
 var SILIGURI_CENTRES = [
@@ -1905,19 +1917,20 @@ function currentPicked(p) { var b = $(p + '-brandsel') ? picked(p + '-brand') : 
 
 /* ---------- Support page: warranty check, brand support and Siliguri centres (office use) ---------- */
 var supCat = 'all', supQ = '';
-var SUP_CATS = [['all', 'All brands'], ['mobile', 'Mobiles'], ['laptop', 'Laptops & PCs'], ['printer', 'Printers'], ['acc', 'Accessories']];
+var SUP_CATS = [['all', 'All brands'], ['mobile', 'Mobiles'], ['laptop', 'Laptops & PCs'], ['printer', 'Printers'], ['audio', 'Speakers & Headphones'], ['cctv', 'CCTV'], ['cam', 'Cameras & Gaming'], ['acc', 'Accessories']];
 function brandMark(b) {
   return '<span class="bm" style="background:' + b.bg + ';color:' + b.fg + '"><span>' + esc(b.n.slice(0, 2)) + '</span><img src="assets/brands/' + b.k + '.png" alt="" onerror="this.remove()"></span>';
 }
 function centreCats(c) { if (c.b === '*') return ['acc']; var b = SUPPORT.filter(function (x) { return x.k === c.b; })[0]; return b ? b.cats.split(',') : []; }
 function supBrandCard(b) {
-  var tags = b.cats.split(',').map(function (c) { return '<span class="tag">' + ({ mobile: 'Mobile', laptop: 'Laptop', printer: 'Printer' }[c] || c) + '</span>'; }).join('');
+  var tags = b.cats.split(',').map(function (c) { return '<span class="tag">' + ({ mobile: 'Mobile', laptop: 'Laptop', printer: 'Printer', audio: 'Audio', cctv: 'CCTV', cam: 'Camera / Gaming' }[c] || c) + '</span>'; }).join('');
   return '<div class="bc">' + '<div class="bch">' + brandMark(b) + '<div><b>' + esc(b.n) + '</b><div>' + tags + '</div></div></div>' +
     '<div class="bnote">Warranty check needs: ' + esc(b.id) + '</div><div class="ab">' +
     '<button class="ap" data-act="supWarr" data-k="' + b.k + '">Check warranty</button>' +
     '<a class="ag" href="tel:' + esc(telDigits(b.toll)) + '">' + ic('phone') + ' ' + esc(b.toll) + '</a>' +
     (b.email ? '<a class="as" href="mailto:' + esc(b.email) + '">Email</a>' : '') +
-    '<a class="as" href="' + esc(mapsLink(b.n + ' authorised service centre Siliguri')) + '" target="_blank" rel="noopener">Find centre</a></div></div>';
+    '<a class="as" href="' + esc(mapsLink(b.n + ' authorised service centre Siliguri')) + '" target="_blank" rel="noopener">Find centre</a>' +
+    (b.loc ? '<a class="as" href="' + esc(b.loc) + '" target="_blank" rel="noopener">Official centre list</a>' : '') + '</div></div>';
 }
 function supCentreCard(c) {
   var br = SUPPORT.filter(function (x) { return x.k === c.b; })[0];
