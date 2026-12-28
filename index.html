@@ -500,7 +500,7 @@ var SHEET_API_FIXED = 'https://script.google.com/macros/s/AKfycbzkmmlVCbZ4mCoWj6
 var UPI_ID = 'q85971618@ybl';       // PhonePe UPI ID
 // The Challans tab is hidden: New Job already prints the customer challan. Set true to show it again (old challans stay in the Sheet either way).
 var SHOW_CHALLANS = false;
-var BACKEND_V127 = false;   // set true after the Apps Script is updated to v12.7 (unlocks editing the linked job, product, vendor name and reason on a vendor job)
+var BACKEND_V127 = true;   // set true after the Apps Script is updated to v12.7 (unlocks editing the linked job, product, vendor name and reason on a vendor job)
 var UPI_NAME = 'PSS HEAD OFFICE';     // payee name shown in the customer's UPI app
 var COMPANY = {
   legal: 'Placewell Systems & Solutions Pvt. Ltd.',
@@ -526,7 +526,7 @@ var KNOWN_TECHS = ['Rohan'];       // starting suggestions. Add your technicians
 var KNOWN_VENDORS = [];            // same for vendors
 
 /* ---- product lists. Add names here; anything else can be typed through "Other". ---- */
-var APP_VERSION = 'v12.9 2026-12-28';
+var APP_VERSION = 'v12.10 2026-12-28';
 var STUCK_DAYS = 7, REMIND_EVERY = 7, SCRAP_DAYS = 25;
 var GST_RATE = 0.18;               // added to online payments only. Must match GST_RATE in Code.gs.
 var DESKTOP = 'Desktop / All in One';
