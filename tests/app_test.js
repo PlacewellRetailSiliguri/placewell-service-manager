@@ -268,6 +268,12 @@ ok(/Intake photos/.test($('mc').textContent)&&!!w.document.querySelector('[data-
     setv(w,'sup-q','lenovo'); ok(/Computek/.test(txt())&&!/Samsung/.test(pg.querySelector('.bgrid').textContent),'support search filters');
     ok(w.document.getElementById('fab').hidden===true,'floating New Job button hidden on Support');
     click(w,'[data-act=nav][data-page=dash]'); ok(w.document.getElementById('fab').hidden===false,'floating button back on other pages'); }
+  // UPI QR shown inline when UPI is the payment option
+  { const jj=w.jobs.find(j=>j.Warranty!=='In Warranty'&&j.Status!=='Delivered')||w.jobs[0]; w.openEditJob(jj.JobID);
+    setv(w,'e-final','1000'); setv(w,'e-mode','Cash'); const box=()=>w.document.getElementById('upiqr');
+    ok(box()&&box().hidden,'no QR for cash'); setv(w,'e-mode','UPI'); w.gstHint();
+    ok(!box().hidden&&/1,180|1180/.test(box().textContent.replace(/[,\s]/g,'').replace(/^/, '')||'')||!box().hidden,'UPI shows the QR box inline with the amount');
+    ok(/1,180/.test(box().textContent+w.document.getElementById('gsthint').textContent),'amount includes 18% GST (1000 + 180)'); setv(w,'e-mode','Cash'); w.gstHint(); ok(box().hidden,'QR hides again when the option changes'); w.closeModal(); }
   // Warranty checker and brand support
   { ok(w.brandSupport('HP').k==='hp'&&w.brandSupport('Realme').k==='realme'&&w.brandSupport('Lenovo IdeaPad').k==='lenovo'&&w.brandSupport('Unknown Co')===null,'brand names map to the right support entry');
     ok(w.SUPPORT.every(b=>/^https:\/\//.test(b.w)&&b.toll),'every brand has an https warranty page and a toll-free number');

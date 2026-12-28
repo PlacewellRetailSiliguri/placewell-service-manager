@@ -315,6 +315,7 @@ body.r-tech .w{display:none!important}
   .sheet #mc .ab2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:16px}
   .sheet #mc .ab2>.abh,.sheet #mc .ab2>*:not(.fg):not(.f2){grid-column:1/-1}
   .sheet #mc .fg{margin-bottom:12px}
+  .sheet #mc #upiqr,.sheet #mc .hint{grid-column:1/-1}
   .sheet #mc>.mfoot{grid-column:1/-1;display:flex;justify-content:flex-end;gap:12px;position:sticky;bottom:-28px;margin:8px -16px -28px;padding:14px 16px;background:var(--s1);border-top:1px solid var(--bd);z-index:4}
   .mfoot .go,.mfoot .no,.mfoot .ap{width:auto;min-width:150px;padding:0 26px;margin:0;min-height:46px;font-size:15px;border-radius:12px}
   .mfoot .no{order:1}.mfoot .ap{order:2}.mfoot .go{order:3}
@@ -400,6 +401,8 @@ button.mt2{cursor:pointer}button.mt2:hover,.mt2.on{border-color:var(--amber);bac
 .wq .wqr{display:grid;grid-template-columns:1fr;gap:4px}.wqb{margin-top:0}
 @media(min-width:720px){.wq .wqr{grid-template-columns:1fr 1.4fr auto;align-items:end;gap:12px}.wqb{width:auto;padding:0 26px;margin-bottom:12px}}
 #p-sup .tabs{margin-bottom:14px}
+.upibox{display:flex;gap:16px;align-items:center;background:var(--s2);border:1px solid var(--bd2);border-radius:14px;padding:14px;margin:6px 0 14px}.upiq{flex:none;width:190px;background:#fff;padding:8px;border-radius:12px}.upiq svg{display:block;width:100%;height:auto}.upia{font-family:var(--fh);font-size:30px;font-weight:800;color:var(--amber);margin-bottom:4px}.upit{font-size:13px;color:var(--ink2);line-height:1.45}.upis{margin-top:6px;font-size:12px;color:var(--ink3)}
+@media(max-width:520px){.upibox{flex-direction:column;text-align:center}.upiq{width:min(230px,70vw)}}
 .mnote{font-size:12.5px;color:var(--ink3);margin-top:12px}
 @media(min-width:720px){.mgrid{grid-template-columns:repeat(3,1fr)}}
 @media(min-width:1100px){.mgrid{grid-template-columns:repeat(6,1fr)}.mt2 b{font-size:20px}}
@@ -1327,6 +1330,16 @@ function gstHint() {
   var fin = Number(($(p + '-final') || {}).value) || 0, add = addonTotal(readAddons(p)), sub = fin + add, g = gstOn(sub, mode);
   h.textContent = !sub ? '' : (add ? 'Final ' + money(fin) + ' + add-ons ' + money(add) + (g ? ' + GST 18% ' + money(g) : '') + ' = Total ' + money(sub + g)
     : (g ? 'Final ' + money(sub) + ' + GST 18% ' + money(g) + ' = Total ' + money(sub + g) : 'Total ' + money(sub)));
+  upiInline(sub, g, mode);
+}
+// UPI chosen as the payment option: show the scan-to-pay QR right here, with the amount already filled in
+function upiInline(sub, g, mode) {
+  var box = $('upiqr'); if (!box) return;
+  var idEl = document.querySelector('#mc [data-id]'), id = idEl ? idEl.getAttribute('data-id') : '', j = byId(jobs, 'JobID', id) || {};
+  if (mode !== 'UPI' || !UPI_ID || !(sub > 0) || j.Warranty === 'In Warranty') { box.innerHTML = ''; box.hidden = true; return; }
+  var amt = Math.round((sub + g) * 100) / 100, qr = qrSvg(upiLink(amt, id));
+  box.hidden = false;
+  box.innerHTML = qr ? '<div class="upibox"><div class="upiq">' + qr + '</div><div class="upit"><div class="upia">' + esc(money(amt)) + '</div><div>Scan with PhonePe, Google Pay, Paytm or any UPI app. The amount is already filled in.</div><div class="upis">Pays to ' + esc(UPI_NAME) + ' &middot; ' + esc(UPI_ID) + '</div><div class="upis">Check the payment in your PhonePe Business app or SMS before saving as Paid.</div></div></div>' : '<div class="hint">QR could not be drawn. Reload the page and try again.</div>';
 }
 
 /* ---- app version + "new version available" bar ---- */
@@ -1542,7 +1555,6 @@ function openJob(id) {
     '<button class="av" data-act="parts" data-id="' + esc(id) + '">Part check</button>' +
     '<button class="as" data-act="warrJob" data-id="' + esc(id) + '">Check warranty</button>' +
     (write && j.Status !== 'Delivered' ? '<button class="ap" data-act="pickup" data-id="' + esc(id) + '">Ready for pickup</button>' : '') +
-    (canPayQr(j) ? '<button class="as" data-act="payQr" data-id="' + esc(id) + '">Payment QR (UPI)</button>' : '') +
     (write && renewDue(j) ? '<button class="as" data-act="renewed" data-id="' + esc(id) + '">Mark renewed</button>' : '') +
     (write ? '<button class="ag" data-act="deliver" data-id="' + esc(id) + '">Mark delivered</button><button class="as" data-act="editJob" data-id="' + esc(id) + '">Edit / billing</button><button class="av" data-act="newVendor" data-id="' + esc(id) + '">Send to vendor</button>' : '') +
     (can('del') ? '<button class="ad" data-act="del" data-type="jobs" data-id="' + esc(id) + '">Delete</button>' : '') + '</div>' +
@@ -1571,8 +1583,8 @@ function saveStatus(btn, id) {
 function deliverMenu(id) {
   var j = byId(jobs, 'JobID', id); if (!j) return;
   openModal('<div class="mh"><div class="mt">Deliver ' + esc(id) + '</div></div><p style="color:var(--ink3);font-size:12px;margin-bottom:12px">' + esc(j.Customer) + ' · ' + esc(j.Product) + '</p>' +
-    fg('Final amount (Rs.)', 'd-final', 'type="number" inputmode="decimal" min="0"', j.FinalAmount) + addonBox('d', j) + sel('Payment', 'd-pay', ['Paid', 'Due'], j.Payment === 'Due' ? 'Paid' : j.Payment) +
-    modeSel('d-pay-mode', j.PaymentMode) + '<div class="hint" id="gsthint"></div>' +
+    fg('Final amount (Rs.)', 'd-final', 'type="number" inputmode="decimal" min="0" data-gst="1"', j.FinalAmount) + addonBox('d', j) + sel('Payment', 'd-pay', ['Paid', 'Due'], j.Payment === 'Due' ? 'Paid' : j.Payment) +
+    modeSel('d-pay-mode', j.PaymentMode) + '<div class="hint" id="gsthint"></div><div id="upiqr" hidden></div>' +
     '<label class="chk"><input type="checkbox" id="d-sheet"> Customer has returned the job sheet (No Job Sheet, No Return)</label>' +
     '<button class="go" data-act="saveDeliver" data-id="' + esc(id) + '">Mark delivered</button><button class="no" data-act="close">Cancel</button>');
   gstHint();
@@ -1589,8 +1601,8 @@ function openEditJob(id) {
   openModal('<div class="mh"><div class="mt">Edit ' + esc(id) + '</div></div>' +
     fg('Customer name', 'e-cust', 'maxlength="80"', j.Customer) + storeSel('e-store', j.Store) + fg('Technician', 'e-tech', 'list="techs"', j.Technician) + dl('techs', techNames()) +
     '<div class="f2">' + (ROLE === 'owner' ? fg('Entry (received) date', 'e-date', 'type="date"', toISO(j.Date)) : '') + fg('Due date', 'e-due', 'type="date"', toISO(j.DueDate)) + fg('Mobile number', 'e-phone', 'type="tel" inputmode="numeric" maxlength="16"', j.Phone) + '</div>' +
-    addrBlock('e', j) + picker('e', j) + warrantySel('e-war', j.Warranty, j) + fg('Final amount (Rs.)', 'e-final', 'type="number" inputmode="decimal" min="0"', j.FinalAmount) + addonBox('e', j) +
-    sel('Payment', 'e-pay', j.Payment === 'Advance' ? ['Due', 'Advance', 'Paid'] : ['Due', 'Paid'], j.Payment) + modeSel('e-mode', j.PaymentMode) + '<div class="hint" id="gsthint"></div>' +
+    addrBlock('e', j) + picker('e', j) + warrantySel('e-war', j.Warranty, j) + fg('Final amount (Rs.)', 'e-final', 'type="number" inputmode="decimal" min="0" data-gst="1"', j.FinalAmount) + addonBox('e', j) +
+    sel('Payment', 'e-pay', j.Payment === 'Advance' ? ['Due', 'Advance', 'Paid'] : ['Due', 'Paid'], j.Payment) + modeSel('e-mode', j.PaymentMode) + '<div class="hint" id="gsthint"></div><div id="upiqr" hidden></div>' +
     '<div class="fg"><label class="fl" for="e-rem">Remarks</label><textarea class="fi" id="e-rem" rows="2">' + esc(j.Remarks) + '</textarea></div>' +
     '<button class="go" data-act="saveEdit" data-id="' + esc(id) + '">Save changes</button><button class="no" data-act="close">Cancel</button>');
   setPick('e', j.Product, j.Brand, j.Model); gstHint();
@@ -2600,6 +2612,7 @@ document.addEventListener('keydown', function (e) {
     if (e.target.getAttribute && e.target.getAttribute('role') === 'button') e.target.click();
   }
 });
+document.addEventListener('input', function (e) { if (e.target.id && /-final$/.test(e.target.id)) gstHint(); });
 document.addEventListener('input', function (e) { if (e.target.id && /-serial$/.test(e.target.id)) { var p = e.target.selectionStart; e.target.value = e.target.value.toUpperCase(); try { e.target.setSelectionRange(p, p); } catch (x) {} } if (e.target.style && e.target.style.borderColor) e.target.style.borderColor = ''; if (e.target.id === 'd-final' || e.target.id === 'e-final') gstHint(); if (e.target.id === 'sSearch') renderJobs(); if (e.target.id === 'cSearch') renderChallans(); });
 document.addEventListener('change', function (e) {
   var t = e.target.id;
