@@ -291,7 +291,7 @@ ok(/Intake photos/.test($('mc').textContent)&&!!w.document.querySelector('[data-
   { ok(w.brandSupport('HP').k==='hp'&&w.brandSupport('Realme').k==='realme'&&w.brandSupport('Lenovo IdeaPad').k==='lenovo'&&w.brandSupport('Unknown Co')===null,'brand names map to the right support entry');
     ok(w.SUPPORT.every(b=>/^https:\/\//.test(b.w)&&b.toll),'every brand has an https warranty page and a toll-free number');
     let opened='';w.open=(u)=>{opened=u;return null;}; w.warrantyCheck('Acer','NXABC123'); ok(/acer\.com\/in-en\/support\/warranty/.test(opened),'Check warranty opens the brand page');
-    opened=''; w.warrantyCheck('Zebronics','X'); ok(opened===''&&/Choose the brand/.test(w.document.getElementById('mc').textContent),'unknown brand opens the support list instead');
+    opened=''; w.warrantyCheck('Zorro','X'); ok(opened===''&&/Choose the brand/.test(w.document.getElementById('mc').textContent),'unknown brand opens the support list instead');
     w.openSupport('lenovo'); ok(/Computek/.test(w.document.getElementById('mc').textContent)&&/Check warranty/.test(w.document.getElementById('mc').textContent),'support list shows Siliguri centres and the warranty button');
     w.openSupport(''); ok(/Lapcare/.test(w.document.getElementById('mc').textContent)&&/IT Service World/.test(w.document.getElementById('mc').textContent),'accessories centre listed'); w.closeModal();
     ok(!!w.document.querySelector('.supbtn[data-page=sup]'),'Home has the support button'); }
