@@ -747,7 +747,7 @@ function explain(e) {
   if (/^Request too large/i.test(m)) m = OLD_BACKEND;
   if (/^DUPLICATE: /.test(m)) m = m.slice(11) + ' Use the same name or correct it.';
   if (/^Unknown action/i.test(m)) m = 'Your Google backend is an older version. In Apps Script: Deploy > Manage deployments > pencil icon > New version > Deploy.';
-  if (/^You cannot change (Model|IDType|Warranty|PartCheck|JobSheet|PaymentMode|Antivirus|AMC|RenewDate|Landmark|City|District|State|Pincode|Email)/.test(m)) m = OLD_BACKEND;
+  if (/^You cannot change (Model|IDType|Warranty|PartCheck|JobSheet|PaymentMode|Outcome|ServiceCharge|Antivirus|AMC|RenewDate|Landmark|City|District|State|Pincode|Email)/.test(m)) m = OLD_BACKEND;
   if (!m || e.name === 'TypeError' || /fetch|network|reachable/i.test(m)) m = 'No connection. NOT saved. Please try again.';
   toast(m);
 }
