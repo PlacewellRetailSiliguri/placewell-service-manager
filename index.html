@@ -333,6 +333,7 @@ button.mt2{cursor:pointer}button.mt2:hover,.mt2.on{border-color:var(--amber);bac
 .dlg{font-size:12.5px;font-weight:700;color:var(--green)}.dlr{font-size:12.5px;font-weight:700;color:var(--red)}.dl0{font-size:12.5px;color:var(--ink3)}
 .mlist{margin-top:12px;max-height:50vh;overflow:auto;border-top:1px solid var(--bd)}
 .mfw{display:flex;align-items:center;gap:8px;margin-left:auto}.mf{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--ink2)}.mf .fi{min-height:40px;padding:6px 10px;width:auto}.sh{flex-wrap:wrap;gap:8px}
+.supbtn{margin:0 0 12px;width:100%;justify-content:center}.sup{background:var(--s2);border:1px solid var(--bd2);border-radius:12px;padding:12px 14px;margin:10px 0}.supt{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}.supt small{color:var(--ink2);font-size:12.5px}.supc{margin-top:10px;border-top:1px solid var(--bd);padding-top:8px;display:grid;gap:8px}.supc>div{display:flex;flex-direction:column;gap:2px;font-size:13px;color:var(--ink2)}.supc b{color:var(--ink)}.supc a{color:var(--amber2)}
 .mnote{font-size:12.5px;color:var(--ink3);margin-top:12px}
 @media(min-width:720px){.mgrid{grid-template-columns:repeat(3,1fr)}}
 @media(min-width:1100px){.mgrid{grid-template-columns:repeat(6,1fr)}.mt2 b{font-size:20px}}
@@ -376,6 +377,7 @@ button.mt2{cursor:pointer}button.mt2:hover,.mt2.on{border-color:var(--amber);bac
       <div class="instcard" id="instCard" hidden><img src="assets/icon-192.png" alt=""><div><b>Install on your phone</b>One tap from your Home Screen, like a normal app.</div><button class="add" data-act="install">How</button><button class="x" data-act="hideInst" aria-label="Dismiss"><span data-ic="x"></span></button></div>
       <div class="banner" id="banner" hidden></div>
       <div class="stats" id="stats"></div>
+      <button type="button" class="tb exp supbtn" data-act="supportOpen"><span data-ic="phone"></span> Brand support, warranty check &amp; Siliguri service centres</button>
       <section class="card money" id="money" aria-label="Monthly money summary" hidden></section>
       <div class="card dashlist" id="dashlist" hidden></div>
       <div class="card fup" id="fup" hidden></div>
@@ -454,7 +456,7 @@ var KNOWN_TECHS = ['Rohan'];       // starting suggestions. Add your technicians
 var KNOWN_VENDORS = [];            // same for vendors
 
 /* ---- product lists. Add names here; anything else can be typed through "Other". ---- */
-var APP_VERSION = 'v12.5 2026-12-26';
+var APP_VERSION = 'v12.6 2026-12-28';
 var STUCK_DAYS = 7, REMIND_EVERY = 7, SCRAP_DAYS = 25;
 var GST_RATE = 0.18;               // added to online payments only. Must match GST_RATE in Code.gs.
 var DESKTOP = 'Desktop / All in One';
@@ -1129,6 +1131,7 @@ function picker(p, r) {
     '<div class="fg" id="' + p + '-modelbox" hidden><label class="fl" for="' + p + '-model">New model name</label><input class="fi" id="' + p + '-model" maxlength="60" autocomplete="off" placeholder="Type the model name"></div>' +
     '<div class="fg" id="' + p + '-idbox" hidden><label class="fl" for="' + p + '-idtype">Identify mobile by</label><select class="fi" id="' + p + '-idtype" data-pick="' + p + '">' + options(['IMEI', 'Serial'], r.IDType || (/^\d{15}$/.test(r.Serial || '') || !r.Serial ? 'IMEI' : 'Serial')) + '</select></div>' +
     fg('Serial number', p + '-serial', 'autocapitalize="characters" autocomplete="off"', r.Serial) +
+    '<div class="ab" style="margin:-4px 0 8px"><button type="button" class="as" data-act="warrChk" data-p="' + p + '">Check warranty on the brand website</button></div>' +
     '<label class="chk"><input type="checkbox" id="' + p + '-na" data-pick="' + p + '"' + (r.Serial === 'N/A' ? ' checked' : '') + '> Serial / IMEI not available (N/A)</label>';
 }
 function setPick(p, prod, brand, model) {
@@ -1450,6 +1453,7 @@ function openJob(id) {
     '<button class="ap" data-act="statusMenu" data-id="' + esc(id) + '">Update status</button>' +
     '<button class="as" data-act="wa" data-id="' + esc(id) + '">WhatsApp</button>' +
     '<button class="av" data-act="parts" data-id="' + esc(id) + '">Part check</button>' +
+    '<button class="as" data-act="warrJob" data-id="' + esc(id) + '">Check warranty</button>' +
     (write && j.Status !== 'Delivered' ? '<button class="ap" data-act="pickup" data-id="' + esc(id) + '">Ready for pickup</button>' : '') +
     (canPayQr(j) ? '<button class="as" data-act="payQr" data-id="' + esc(id) + '">Payment QR (UPI)</button>' : '') +
     (write && renewDue(j) ? '<button class="as" data-act="renewed" data-id="' + esc(id) + '">Mark renewed</button>' : '') +
@@ -1725,12 +1729,72 @@ function saveVendor(btn) {
   remStore(data.Store);
   busy(btn, addRec('vendors', data)).then(function (rec) { replaceLocal('vendors', rec); closeModal(); renderAll(); toast('Saved ' + rec.VendorJobID); }).catch(explain);
 }
+/* ---------- Brand support: official warranty pages, toll-free numbers and Siliguri service centres ----------
+   Warranty pages and toll-free numbers are taken from each brand's own website (checked 28 Dec 2026).
+   Siliguri centres come from third-party business listings: always phone the centre before sending a customer. */
+var SUPPORT = [
+  { k: 'apple', n: 'Apple', m: /apple|iphone|ipad|macbook/i, w: 'https://checkcoverage.apple.com/', id: 'Serial number or IMEI', toll: '000800 040 1966', email: 'india_support@apple.com' },
+  { k: 'samsung', n: 'Samsung', m: /samsung|galaxy/i, w: 'https://www.samsung.com/in/mypage/myproducts/', id: 'Serial number or IMEI (needs a free Samsung login)', toll: '1800 5 7267864', toll2: '1800 40 7267864', email: 'support.india@samsung.com' },
+  { k: 'hp', n: 'HP', m: /^hp\b|hewlett/i, w: 'https://support.hp.com/us-en/checkwarranty', id: 'Serial number (choose India on the page)', toll: '1800 258 7170' },
+  { k: 'lenovo', n: 'Lenovo', m: /lenovo/i, w: 'https://pcsupport.lenovo.com/in/en/warranty-lookup', id: 'Serial number', toll: '1800 419 7555' },
+  { k: 'dell', n: 'Dell', m: /dell/i, w: 'https://www.dell.com/support/home/', id: 'Service Tag (7 characters)', toll: '1800 425 0088' },
+  { k: 'acer', n: 'Acer', m: /acer/i, w: 'https://www.acer.com/in-en/support/warranty/wst', id: 'Serial number or SNID', toll: '1860 120 2019', email: 'ail.easycare@acer.com' },
+  { k: 'asus', n: 'ASUS', m: /asus/i, w: 'https://www.asus.com/in/support/warranty-status-inquiry', id: 'Serial number', toll: '1800 209 0365' },
+  { k: 'vivo', n: 'vivo', m: /vivo|iqoo/i, w: 'https://www.vivo.com/in/support/imei-check', id: 'IMEI (dial *#06#)', toll: '1800 208 3388' },
+  { k: 'oppo', n: 'OPPO', m: /oppo/i, w: 'https://support.oppo.com/in/check/', id: 'IMEI 1 (dial *#06#)', toll: '1800 103 2777', email: 'support.in@oppo.com' },
+  { k: 'realme', n: 'realme', m: /realme/i, w: 'https://www.realme.com/in/support/phonecheck', id: 'IMEI (dial *#06#)', toll: '1800 102 2777', email: 'service@realme.com' },
+  { k: 'oneplus', n: 'OnePlus', m: /oneplus/i, w: 'https://service.oneplus.com/in/check', id: 'IMEI 1 (dial *#06#)', toll: '1800 102 8411', email: 'onepluscare@oneplus.com' },
+  { k: 'motorola', n: 'Motorola', m: /motorola|moto\b/i, w: 'https://en-in.support.motorola.com/app/warranty/check', id: 'IMEI (dial *#06#)', toll: '1800 419 6686' }
+];
+// Siliguri centres (third-party listings; confirm by phone). items = what they handle
+var SILIGURI_CENTRES = [
+  { b: 'acer', name: 'Acer Authorised Service Centre', addr: '83 Bidhan Road, Paul Building Complex, 1st floor, Siliguri 734001', phone: '', email: '', items: 'Acer laptops' },
+  { b: 'lenovo', name: 'Computek (Lenovo)', addr: 'Kiran Niwas, 2nd floor, 37/33 Sisir Bhadury Sarani, Khudirampally, Siliguri', phone: '0353 2520054', email: 'support@lenovo.com', items: 'Lenovo laptops' },
+  { b: 'lenovo', name: 'Technico (Lenovo / Motorola mobile)', addr: 'Shop 25, top floor, International Market, Sevoke Road, Siliguri 734001', phone: '+91 74785 68110', email: '', items: 'Lenovo and Motorola mobiles' },
+  { b: 'motorola', name: 'Technico (Lenovo / Motorola mobile)', addr: 'Shop 25, top floor, International Market, Sevoke Road, Siliguri 734001', phone: '+91 74785 68110', email: '', items: 'Lenovo and Motorola mobiles' },
+  { b: 'hp', name: 'Ensure Support Services (HP)', addr: 'Shop 15, 1st floor, Kapil Centre, Sevoke Road (opp. ICICI Bank), Siliguri 734401', phone: '0353 2541002 / 0353 2541004', email: '', items: 'HP laptops and printers' },
+  { b: '*', name: 'Lapcare Authorised Service Centre (M/s IT Service World)', addr: 'Aadya Villa, Jaitin Das Sarani, Rajib More, Siliguri 734001', phone: '+91 80441 34924', email: 'itserviceworld@yahoo.com', items: 'Laptop accessories: adapters, batteries, keyboards, bags' }
+];
+function brandSupport(brand) { var b = String(brand || ''); for (var i = 0; i < SUPPORT.length; i++) if (SUPPORT[i].m.test(b)) return SUPPORT[i]; return null; }
+function mapsLink(q) { return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q); }
+function telDigits(n) { return String(n).replace(/[^\d+]/g, ''); }
+function warrantyCheck(brand, serial) {
+  var b = brandSupport(brand);
+  if (!b) return openSupport('', 'Choose the brand to open its warranty page');
+  var sn = String(serial || '').trim(), note = '';
+  if (sn && sn !== 'N/A') { try { navigator.clipboard.writeText(sn); note = ' Serial copied: paste it on the page.'; } catch (e) {} }
+  window.open(b.w, '_blank', 'noopener');
+  toast(b.n + ' warranty page opened.' + note);
+}
+function supportCard(b) {
+  var cs = SILIGURI_CENTRES.filter(function (c) { return c.b === b.k; });
+  return '<div class="sup"><div class="supt"><b>' + esc(b.n) + '</b><small>Needs: ' + esc(b.id) + '</small></div><div class="ab">' +
+    '<a class="as" href="' + esc(b.w) + '" target="_blank" rel="noopener">Check warranty</a>' +
+    '<a class="ag" href="tel:' + esc(telDigits(b.toll)) + '">' + ic('phone') + ' ' + esc(b.toll) + '</a>' +
+    (b.toll2 ? '<a class="ag" href="tel:' + esc(telDigits(b.toll2)) + '">' + esc(b.toll2) + '</a>' : '') +
+    (b.email ? '<a class="as" href="mailto:' + esc(b.email) + '">Email</a>' : '') +
+    '<a class="as" href="' + esc(mapsLink(b.n + ' authorised service centre Siliguri')) + '" target="_blank" rel="noopener">Find centre in Siliguri</a></div>' +
+    (cs.length ? '<div class="supc">' + cs.map(function (c) { return '<div><b>' + esc(c.name) + '</b><span>' + esc(c.addr) + '</span>' + (c.items ? '<span>Handles: ' + esc(c.items) + '</span>' : '') +
+      '<span>' + (c.phone ? 'Phone: <a href="tel:' + esc(telDigits(c.phone.split('/')[0])) + '">' + esc(c.phone) + '</a>' : 'Phone: not listed') + (c.email ? ' &middot; <a href="mailto:' + esc(c.email) + '">' + esc(c.email) + '</a>' : '') + '</span></div>'; }).join('') + '</div>' : '') + '</div>';
+}
+function openSupport(brandKey, msg) {
+  var sel = SUPPORT.filter(function (b) { return !brandKey || b.k === brandKey; });
+  var acc = SILIGURI_CENTRES.filter(function (c) { return c.b === '*'; });
+  openModal('<div class="mh"><div class="mt">Brand support &amp; Siliguri centres</div></div>' +
+    (msg ? '<p style="color:var(--amber);font-weight:600;margin-bottom:8px">' + esc(msg) + '</p>' : '') +
+    '<div class="fg"><label class="fl" for="sup-brand">Brand</label><select class="fi" id="sup-brand" data-supsel="1"><option value="">All brands</option>' + SUPPORT.map(function (b) { return '<option value="' + b.k + '"' + (b.k === brandKey ? ' selected' : '') + '>' + esc(b.n) + '</option>'; }).join('') + '</select></div>' +
+    sel.map(supportCard).join('') +
+    (!brandKey ? '<div class="sup"><div class="supt"><b>Laptop accessories (all brands)</b><small>Adapters, batteries, keyboards, bags</small></div><div class="supc">' + acc.map(function (c) { return '<div><b>' + esc(c.name) + '</b><span>' + esc(c.addr) + '</span><span>Phone: <a href="tel:' + esc(telDigits(c.phone)) + '">' + esc(c.phone) + '</a> &middot; <a href="mailto:' + esc(c.email) + '">' + esc(c.email) + '</a></span></div>'; }).join('') + '</div></div>' : '') +
+    '<p class="mnote">Warranty pages and toll-free numbers come from each brand\u2019s official website (checked 28 Dec 2026). Siliguri centres come from third-party business listings, so phone the centre first. The warranty result on the brand page is the final word.</p>' +
+    '<button class="no" data-act="close">Close</button>');
+}
+function currentPicked(p) { var b = $(p + '-brandsel') ? picked(p + '-brand') : ''; return b; }
 function openVendor(id) {
   var v = byId(vendors, 'VendorJobID', id); if (!v) return;
   openModal('<div class="mh"><div class="mt" style="color:var(--purple)">' + esc(v.VendorJobID) + '</div><span class="badge b-' + vStatusKey(v) + '">' + esc(v.Status) + '</span></div>' +
     sec('Job', kv('Customer', v.Customer) + kv('Product', v.Product) + kv('Vendor', v.VendorName) + kv('Vendor phone', v.VendorContact, 'mono') + kv('Vendor address', v.VendorAddress) + kv('Linked job', v.JobNo, 'mono') + kv('Sent', v.SentDate, 'mono') + kv('Expected back', v.ExpectedReturn, 'mono') + kv('Actual return', v.ActualReturn, 'mono') + kv('Vendor fee', money(v.VendorCharge), 'mono') + kv('Work done', v.WorkDone, '', true)) +
     (can('write') ? '<div class="ab"><button class="as" data-act="editVendor" data-id="' + esc(id) + '">Edit / vendor fee</button>' + (v.Status === 'At Vendor' ? '<button class="ap" data-act="vBack" data-id="' + esc(id) + '">Received back</button>' : '') + (v.Status !== 'Delivered' ? '<button class="ag" data-act="vDone" data-id="' + esc(id) + '">Delivered to customer</button>' : '') + (can('del') ? '<button class="ad" data-act="del" data-type="vendors" data-id="' + esc(id) + '">Delete</button>' : '') + '</div>' : '') +
-    '<div class="ds" style="margin-top:16px"><div class="dt">Print documents</div>' + pItem('pVDispatch', id, 'Dispatch slip', 'Material sent to vendor') + pItem('pVReceipt', id, 'Return receipt', 'Material received back') + '</div><button class="no" data-act="close">Close</button>');
+    '<div class="ds" style="margin-top:16px"><div class="dt">Print documents</div>' + pItem('pVDispatch', id, 'Dispatch slip', 'Material sent to vendor') + pItem('pVReceipt', id, 'Return receipt', 'Material received back') + pItem('pVPay', id, 'Vendor payment memo', 'Reasons, product details and fee to pay') + '</div><button class="no" data-act="close">Close</button>');
 }
 function openEditVendor(id) {
   var v = byId(vendors, 'VendorJobID', id); if (!v) return;
@@ -2216,6 +2280,28 @@ function pVReceipt(id) {
     gbox('QC Remarks', glines('', 1) + '<div class="acc"><b>QC result :</b><i></i>Passed<i></i>Failed, return to vendor<i></i>Accepted with note</div>') +
     gbot([{ h: 'Received by (Placewell)', sig: 'Signature & date' }, { h: 'QC check by', sig: 'Signature & date' }, { h: 'Vendor representative', sig: 'Signature' }], true) }));
 }
+function pVPay(id) {
+  var v = byId(vendors, 'VendorJobID', id); if (!v) return;
+  var j = byId(jobs, 'JobID', v.JobNo) || {};
+  var item = [v.Product, brandModel(j) || v.Brand].filter(Boolean).join(' - ');
+  var blank = function (n) { return glines('', n); };
+  printHTML(gDoc({ title: 'Vendor Payment Memo', no: v.VendorJobID + '-PM', store: v.Store, variant: 'dash', copies: ['Original for Office', 'Duplicate for Vendor'],
+    meta: [['Memo date', td()], ['Vendor job', v.VendorJobID], ['Service job', v.JobNo || '-'], ['Sent', v.SentDate]],
+    headExtra: gHx(v.VendorJobID + '-PM', 'Vendor to fill the blank lines. Quote Vendor Job No. <b>' + esc(v.VendorJobID) + '</b> on your bill'), body:
+    gr0(gk('Vendor Details', [['Name', v.VendorName], ['Phone', v.VendorContact], ['Address', v.VendorAddress], ['GST / PAN no.', ''], ['Bill no. & date', '']]),
+        gk('Pay To (vendor to fill)', [['Account holder', ''], ['Bank / UPI ID', ''], ['A/c no. & IFSC', ''], ['Payment mode', H('Cash / UPI / Bank transfer')]])) +
+    gItem(item, v.Serial, '', 'Condition') +
+    gr0(gtx(v.Problem, 'Problem Reported (Placewell)'), gtx(v.WorkDone, 'Work Done by Vendor')) +
+    gbox('Reason for charge, in the vendor\u2019s words', blank(3)) +
+    gtab(['Sl', 'Part / service', 'Reason / details', 'Amount (Rs.)'], [['1', '', '', ''], ['2', '', '', ''], ['3', '', '', '']], ['6%', '34%', '', '20%'], 'gi', 3) +
+    gamt('', 'Vendor fee agreed : Rs.', v.VendorCharge ? esc(Number(v.VendorCharge).toLocaleString('en-IN')) : '') +
+    '<div class="aw"><b>Amount in words :</b> ' + esc(v.VendorCharge ? rupeesInWords(v.VendorCharge) : '') + '</div>' +
+    gtc('PAYMENT TERMS', [
+      ['Approval', 'Payment is made after Placewell checks the returned material and the work done.'],
+      ['Bill', 'Please attach the vendor\u2019s bill or service report to this memo.'],
+      ['Extra Charges', 'Any charge above the agreed fee needs Placewell\u2019s approval first.']], 0) +
+    gbot([{ h: 'Prepared by (Placewell)', sig: 'Signature & date' }, { h: 'Vendor signature & seal', sig: 'I confirm the details above' }, { h: PW_SIGN, sig: '(Approved for payment)' }], true) }));
+}
 function pReport() {
   var L = jobs.filter(inStore), st = storeFilter !== 'All' ? storeFilter : '';
   var c = { Pending: 0, Progress: 0, Delivered: 0, Overdue: 0 }; L.forEach(function (j) { c[effStatus(j)]++; });
@@ -2323,6 +2409,9 @@ var ACTS = {
     b.innerHTML = ic(show ? 'eyeoff' : 'eye'); i.focus();
   }, install: installFlow, hideInst: function () { store('local').set('pw_inst_hide', '1'); refreshInstallUI(); },
   dash: function (d) { dashSel = dashSel === d.k ? '' : d.k; renderDash(); if (dashSel) $('dashlist').scrollIntoView && $('dashlist').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); },
+  warrChk: function (d) { warrantyCheck(picked(d.p + '-brand'), v$(d.p + '-serial')); },
+  warrJob: function (d) { var j = byId(jobs, 'JobID', d.id); if (j) warrantyCheck(j.Brand, j.Serial); },
+  supportOpen: function () { openSupport(''); }, pVPay: function (d) { pVPay(d.id); },
   mfClear: function (d) { monF[d.type] = ''; var e = $('mf-' + d.type); if (e) e.value = ''; renderAll(); },
   monPrev: function () { monSel = ymShift(monSel || ymNow(), -1); monK = ''; renderDash(); }, monNext: function () { var n = ymShift(monSel || ymNow(), 1); monSel = n > ymNow() ? ymNow() : n; monK = ''; renderDash(); },
   monNow: function () { monSel = ''; monK = ''; renderDash(); }, monList: function (d) { monK = monK === d.k ? '' : d.k; renderDash(); },
@@ -2366,6 +2455,7 @@ document.addEventListener('change', function (e) {
   var t = e.target.id;
   if (e.target.getAttribute('data-pick')) syncPick(e.target.getAttribute('data-pick'), t);
   if (/-ad-Antivirus$/.test(t || '')) { var avb = $(t.replace('-ad-Antivirus', '-avbox')); if (avb) { avb.hidden = !e.target.checked; if (e.target.checked && $(t.replace('-ad-Antivirus', '-avtech'))) $(t.replace('-ad-Antivirus', '-avtech')).focus(); } }
+  if (e.target.getAttribute('data-supsel')) { openSupport(e.target.value); var ss = $('sup-brand'); if (ss) ss.focus(); return; }
   if (e.target.getAttribute('data-mf')) { monF[e.target.getAttribute('data-mf')] = /^\d{4}-\d{2}$/.test(e.target.value) ? e.target.value : ''; renderAll(); }
   if (e.target.getAttribute('data-gst')) gstHint();
   if (e.target.getAttribute('data-war')) syncWarranty(e.target.getAttribute('data-war'));

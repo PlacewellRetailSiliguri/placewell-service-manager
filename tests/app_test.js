@@ -31,7 +31,7 @@ async function demo(){
   ok(!w.document.querySelector('[data-act=pickup]'),'modal closed after pickup');
   await sleep(60);
   ok(!w.document.getElementById('fup').hidden&&/Ready but not collected/.test(w.document.getElementById('fup').textContent),'follow-up card lists the ready job');
-  ok(/App v12.5 /.test(w.document.getElementById('ver').textContent),'app version label shown');
+  ok(/App v12.6 /.test(w.document.getElementById('ver').textContent),'app version label shown');
   click(w,'.rb[data-act=remind]');ok(/gentle reminder/.test(w.document.getElementById('rm-msg').value)&&/days? remain|collection period/.test(w.document.getElementById('rm-msg').value),'reminder text mentions the 25-day rule');
   click(w,'[data-act=sendReminder]');ok(/^https:\/\/wa\.me\/91\d{10}/.test(waUrl)&&/reminder/.test(decodeURIComponent(waUrl)),'reminder opens WhatsApp');
   w.open=ow;
@@ -222,7 +222,7 @@ ok(/Intake photos/.test($('mc').textContent)&&!!w.document.querySelector('[data-
     w.pChallan(pj[0]);await sleep(400);
     ok(/<div class="phs">/.test(pr)&&((pr.split('class="phs"')[1]||'').match(/<img src="data:image\/jpeg/g)||[]).length===4&&/Problem Reported/.test(pr),'printed challan shows the 4 photos under Problem reported'); }
   { let pd='';w.open=()=>({document:{open(){},write(h){pd=h},close(){}},focus(){},print(){}});
-    for(const [fn,id,words] of [['pDelivery',pj[0],['DELIVERY TERMS','Amount in words','Post Repair Warranty','Click Photographs']],['pJobCard',pj[0],['Job Card','Work Done','Amount in words','Click Photographs']],['pVDispatch','PW-V-0001',['TERMS FOR JOB WORK','Return Date']],['pVReceipt','PW-V-0001',['Vendor charge','QC result']]]){
+    for(const [fn,id,words] of [['pDelivery',pj[0],['DELIVERY TERMS','Amount in words','Post Repair Warranty','Click Photographs']],['pJobCard',pj[0],['Job Card','Work Done','Amount in words','Click Photographs']],['pVDispatch','PW-V-0001',['TERMS FOR JOB WORK','Return Date']],['pVReceipt','PW-V-0001',['Vendor charge','QC result']],['pVPay','PW-V-0001',['Vendor Payment Memo','Reason for charge','Pay To','PAYMENT TERMS','Part / service']]]){
       if(fn.startsWith('pV')&&!w.vendors.some(x=>x.VendorJobID===id))continue; pd='';w[fn](id);await sleep(400);
       ok(words.every(x=>pd.includes(x))&&/<svg[^>]*>/.test(pd),fn+' uses the common challan format: '+words.join(', ')); } }
   // a mis-tap outside the form must not wipe what was typed
@@ -253,6 +253,14 @@ ok(/Intake photos/.test($('mc').textContent)&&!!w.document.querySelector('[data-
     w.openModal('<div class="mt">T</div><input id="zz">'); 
     w.openModal('<div class="mt">Dlg</div>'); ok(w.document.getElementById('ov').firstElementChild.getAttribute('role')==='dialog'&&w.document.getElementById('ov').firstElementChild.getAttribute('aria-label')==='Dlg','dialogs are announced as dialogs'); w.closeModal(); }
   ok(w.document.getElementById('navChal').hidden===true,'Challan tab is hidden (New Job prints the customer challan)');
+  // Warranty checker and brand support
+  { ok(w.brandSupport('HP').k==='hp'&&w.brandSupport('Realme').k==='realme'&&w.brandSupport('Lenovo IdeaPad').k==='lenovo'&&w.brandSupport('Unknown Co')===null,'brand names map to the right support entry');
+    ok(w.SUPPORT.every(b=>/^https:\/\//.test(b.w)&&b.toll),'every brand has an https warranty page and a toll-free number');
+    let opened='';w.open=(u)=>{opened=u;return null;}; w.warrantyCheck('Acer','NXABC123'); ok(/acer\.com\/in-en\/support\/warranty/.test(opened),'Check warranty opens the brand page');
+    opened=''; w.warrantyCheck('Zebronics','X'); ok(opened===''&&/Choose the brand/.test(w.document.getElementById('mc').textContent),'unknown brand opens the support list instead');
+    w.openSupport('lenovo'); ok(/Computek/.test(w.document.getElementById('mc').textContent)&&/Check warranty/.test(w.document.getElementById('mc').textContent),'support list shows Siliguri centres and the warranty button');
+    w.openSupport(''); ok(/Lapcare/.test(w.document.getElementById('mc').textContent)&&/IT Service World/.test(w.document.getElementById('mc').textContent),'accessories centre listed'); w.closeModal();
+    ok(!!w.document.querySelector('[data-act=supportOpen]'),'Home has the support button'); }
   // Month filter in registers, no CSV export
   { const d=w.document; ok(!d.querySelector('[data-act=export]')&&!/Export CSV/.test(d.body.textContent),'CSV export buttons removed');
     const ym=w.ymOf(w.td()); const inp=d.getElementById('mf-jobs'); inp.value=ym; inp.dispatchEvent(new w.Event('change',{bubbles:true}));
