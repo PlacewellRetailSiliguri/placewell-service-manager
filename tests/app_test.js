@@ -315,8 +315,11 @@ ok(/Intake photos/.test($('mc').textContent)&&!!w.document.querySelector('[data-
   { const d=w.document; ok(!d.querySelector('[data-act=export]')&&!/Export CSV/.test(d.body.textContent),'CSV export buttons removed');
     const ym=w.ymOf(w.td()); const inp=d.getElementById('mf-jobs'); inp.value=ym; inp.dispatchEvent(new w.Event('change',{bubbles:true}));
     const n1=d.querySelectorAll('#jobList .item').length; ok(n1>0,'month filter shows this month ('+n1+' jobs)');
-    inp.value='2001-01'; inp.dispatchEvent(new w.Event('change',{bubbles:true})); ok(d.querySelectorAll('#jobList .item').length===0,'another month shows nothing');
-    click(w,'[data-act=mfClear][data-type=jobs]'); ok(d.querySelectorAll('#jobList .item').length>=n1&&d.getElementById('mf-jobs').value==='','All months restores the full register'); }
+    const i2=d.getElementById('mf-jobs'); i2.value='2001-01'; i2.dispatchEvent(new w.Event('change',{bubbles:true})); ok(d.querySelectorAll('#jobList .item').length===0,'another month shows nothing');
+    click(w,'[data-act=mfSet][data-type=jobs][data-v=all]'); ok(d.querySelectorAll('#jobList .item').length>=n1&&d.getElementById('mf-jobs').value==='','All months restores the full register');
+    click(w,'[data-act=mfSet][data-type=jobs][data-v=last]'); ok(/Last month/.test(d.querySelector('#mb-jobs .mchip.on').textContent)&&d.getElementById('mf-jobs').value===w.ymShift(w.ymNow(),-1),'Last month chip selects the previous month');
+    click(w,'[data-act=mfStep][data-type=jobs][data-step="-1"]'); ok(d.getElementById('mf-jobs').value===w.ymShift(w.ymNow(),-2)&&/20\d\d/.test(d.querySelector('#mb-jobs .mpill span').textContent),'previous-month arrow steps back and shows the month name');
+    click(w,'[data-act=mfSet][data-type=jobs][data-v=this]'); ok(d.querySelector('#mb-jobs [data-act=mfStep][data-step="1"]').disabled,'cannot step past this month'); click(w,'[data-act=mfSet][data-type=jobs][data-v=all]'); }
   // UPI payment QR
   { const j0={JobID:'PW-9999',Customer:'Qr Test',FinalAmount:'1000',Antivirus:'50',AMC:'',Payment:'Due',Warranty:'Out of Warranty',GST:''};
     w.UPI_ID='';ok(w.upiAmount(j0)===1239&&w.canPayQr(j0)===false,'UPI amount ok; no QR while UPI ID empty');
