@@ -294,7 +294,8 @@ ok(/Intake photos/.test($('mc').textContent)&&!!w.document.querySelector('[data-
     ok(/Service charge/.test(doc.getElementById('gsthint').textContent)&&/295/.test(doc.getElementById('gsthint').textContent),'bill hint says service charge + GST = 295: '+doc.getElementById('gsthint').textContent);
     const r=w.readResult('d'); ok(r.Outcome==='Unrepaired'&&r.FinalAmount===''&&r.ServiceCharge==='250','readResult sends service charge only');
     w.closeModal(); w.jobs.push(Object.assign({},dj,{JobID:'PW-8888',Status:'Delivered',Outcome:'Unrepaired',ServiceCharge:'250'})); w.renderDash();
-    ok(/Unrepaired/.test(doc.getElementById('stats').textContent),'dashboard shows an Unrepaired count'); w.jobs.pop(); w.renderDash(); }
+    ok(/Unrepaired/.test(doc.getElementById('stats').textContent),'dashboard shows an Unrepaired count'); w.jobs.pop(); w.jobs.push(Object.assign({},dj,{JobID:'PW-8889',Status:'Pending',Outcome:'Unrepaired',ServiceCharge:'500'})); w.renderDash();
+    ok(/Unrepaired/.test(doc.getElementById('stats').textContent)&&/1/.test(doc.querySelector('.k-unrep b').textContent)&&w.resultOf(w.jobs[w.jobs.length-1])==='Unrepaired','a pending job marked Unrepaired also counts on the dashboard'); w.jobs.pop(); w.renderDash(); }
   // New brands and products: JBL, boAt, Philips, CP Plus, Canon, MSI, Sony / PS5
   { const bs=w.brandSupport; ok(bs('JBL').k==='jbl'&&bs('boAt').k==='boat'&&bs('Philips').k==='philips'&&bs('CP Plus').k==='cpplus'&&bs('Canon').k==='canon'&&bs('MSI').k==='msi'&&bs('Sony').k==='sony'&&bs('Zebronics').k==='zebronics'&&bs('ZEB-EYE').k==='zebronics'&&bs('Asus').k==='asus','new brands map to support entries');
     ok(['Speaker / Headphone','CCTV / DVR'].every(p=>w.PRODUCTS.includes(p)&&w.BRANDS[p].length&&w.PART_LISTS[p].length),'new products have brands and part lists');
