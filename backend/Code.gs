@@ -18,7 +18,7 @@
  */
 
 var TZ = 'Asia/Kolkata';
-var BACKEND_VERSION = 'v12.3 antivirus-engineer vendor-address 2026-12-26';   // open your /exec link in a browser: it should show this
+var BACKEND_VERSION = 'v12.7 vendor-edit-reason 2026-12-28';   // open your /exec link in a browser: it should show this
 var MAX_BODY = 20000;                 // characters; rejects oversized requests (normal requests)
 var MAX_BODY_PHOTO = 4000000;         // a new job with its 4 intake photos
 var PHOTOS_REQUIRED = false;    // false = photos optional (any of the 4 may be sent). Set true to make all 4 compulsory again
@@ -86,11 +86,12 @@ var CFG = {
     sheet: 'VendorJobs', idCol: 'VendorJobID', prefix: 'PW-V-', start: 1,
     headers: ['VendorJobID', 'JobNo', 'SentDate', 'Customer', 'Product', 'Brand', 'Serial',
       'Problem', 'VendorName', 'VendorContact', 'ReceiptNo', 'ExpectedReturn', 'ActualReturn',
-      'WorkDone', 'VendorCharge', 'Status', 'CreatedByRole', 'CreatedAt', 'UpdatedAt', 'Store', 'VendorAddress'],
+      'WorkDone', 'VendorCharge', 'Status', 'CreatedByRole', 'CreatedAt', 'UpdatedAt', 'Store', 'VendorAddress', 'ChargeReason'],
     add: ['JobNo', 'SentDate', 'Customer', 'Product', 'Brand', 'Serial', 'Problem', 'VendorName',
-      'VendorContact', 'ReceiptNo', 'ExpectedReturn', 'Store', 'VendorAddress', 'VendorCharge'],
+      'VendorContact', 'ReceiptNo', 'ExpectedReturn', 'Store', 'VendorAddress', 'VendorCharge', 'ChargeReason'],
     update: ['ExpectedReturn', 'ReceiptNo', 'VendorContact', 'ActualReturn', 'WorkDone',
-      'VendorCharge', 'Status', 'Store', 'VendorAddress'],
+      'VendorCharge', 'Status', 'Store', 'VendorAddress', 'JobNo', 'SentDate', 'Customer', 'Product',
+      'Brand', 'Serial', 'Problem', 'VendorName', 'ChargeReason'],
     required: ['VendorName', 'Product'],
     enums: { Status: ['At Vendor', 'Received Back', 'Delivered'], Store: STORES },
     fixed: { ActualReturn: '', WorkDone: '', Status: 'At Vendor' },

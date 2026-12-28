@@ -456,7 +456,7 @@ var KNOWN_TECHS = ['Rohan'];       // starting suggestions. Add your technicians
 var KNOWN_VENDORS = [];            // same for vendors
 
 /* ---- product lists. Add names here; anything else can be typed through "Other". ---- */
-var APP_VERSION = 'v12.6 2026-12-28';
+var APP_VERSION = 'v12.7 2026-12-28';
 var STUCK_DAYS = 7, REMIND_EVERY = 7, SCRAP_DAYS = 25;
 var GST_RATE = 0.18;               // added to online payments only. Must match GST_RATE in Code.gs.
 var DESKTOP = 'Desktop / All in One';
@@ -1792,23 +1792,33 @@ function currentPicked(p) { var b = $(p + '-brandsel') ? picked(p + '-brand') : 
 function openVendor(id) {
   var v = byId(vendors, 'VendorJobID', id); if (!v) return;
   openModal('<div class="mh"><div class="mt" style="color:var(--purple)">' + esc(v.VendorJobID) + '</div><span class="badge b-' + vStatusKey(v) + '">' + esc(v.Status) + '</span></div>' +
-    sec('Job', kv('Customer', v.Customer) + kv('Product', v.Product) + kv('Vendor', v.VendorName) + kv('Vendor phone', v.VendorContact, 'mono') + kv('Vendor address', v.VendorAddress) + kv('Linked job', v.JobNo, 'mono') + kv('Sent', v.SentDate, 'mono') + kv('Expected back', v.ExpectedReturn, 'mono') + kv('Actual return', v.ActualReturn, 'mono') + kv('Vendor fee', money(v.VendorCharge), 'mono') + kv('Work done', v.WorkDone, '', true)) +
-    (can('write') ? '<div class="ab"><button class="as" data-act="editVendor" data-id="' + esc(id) + '">Edit / vendor fee</button>' + (v.Status === 'At Vendor' ? '<button class="ap" data-act="vBack" data-id="' + esc(id) + '">Received back</button>' : '') + (v.Status !== 'Delivered' ? '<button class="ag" data-act="vDone" data-id="' + esc(id) + '">Delivered to customer</button>' : '') + (can('del') ? '<button class="ad" data-act="del" data-type="vendors" data-id="' + esc(id) + '">Delete</button>' : '') + '</div>' : '') +
+    sec('Job', kv('Customer', v.Customer) + kv('Product', v.Product) + kv('Vendor', v.VendorName) + kv('Vendor phone', v.VendorContact, 'mono') + kv('Vendor address', v.VendorAddress) + kv('Linked job', v.JobNo, 'mono') + kv('Sent', v.SentDate, 'mono') + kv('Expected back', v.ExpectedReturn, 'mono') + kv('Actual return', v.ActualReturn, 'mono') + kv('Vendor fee', money(v.VendorCharge), 'mono') + kv('Work done', v.WorkDone, '', true) + kv('Reason for charge', v.ChargeReason, '', true)) +
+    (can('write') ? '<div class="ab"><button class="as" data-act="editVendor" data-id="' + esc(id) + '">Edit details / reason / status</button>' + (v.Status === 'At Vendor' ? '<button class="ap" data-act="vBack" data-id="' + esc(id) + '">Received back</button>' : '') + (v.Status !== 'Delivered' ? '<button class="ag" data-act="vDone" data-id="' + esc(id) + '">Delivered to customer</button>' : '') + (can('del') ? '<button class="ad" data-act="del" data-type="vendors" data-id="' + esc(id) + '">Delete</button>' : '') + '</div>' : '') +
     '<div class="ds" style="margin-top:16px"><div class="dt">Print documents</div>' + pItem('pVDispatch', id, 'Dispatch slip', 'Material sent to vendor') + pItem('pVReceipt', id, 'Return receipt', 'Material received back') + pItem('pVPay', id, 'Vendor payment memo', 'Reasons, product details and fee to pay') + '</div><button class="no" data-act="close">Close</button>');
 }
 function openEditVendor(id) {
   var v = byId(vendors, 'VendorJobID', id); if (!v) return;
-  openModal('<div class="mh"><div class="mt" style="color:var(--purple)">Edit ' + esc(id) + '</div></div><p style="color:var(--ink3);font-size:14px;margin-bottom:12px">' + esc(v.Product) + ' → ' + esc(v.VendorName) + '</p>' +
-    fg('Vendor fee / charge (Rs.)', 'x-chg', 'type="number" inputmode="decimal" min="0"', v.VendorCharge) +
-    fg('Work done by vendor', 'x-work', '', v.WorkDone) +
-    '<div class="f2">' + fg('Expected back', 'x-exp', 'type="date"', toISO(v.ExpectedReturn)) + fg('Vendor phone', 'x-vph', 'type="tel" inputmode="numeric" maxlength="16"', v.VendorContact) + '</div>' +
+  var st = ['At Vendor', 'Received Back', 'Delivered'].map(function (x) { return '<option' + (x === v.Status ? ' selected' : '') + '>' + x + '</option>'; }).join('');
+  openModal('<div class="mh"><div class="mt" style="color:var(--purple)">Edit ' + esc(id) + '</div></div>' +
+    '<div class="fg"><label class="fl" for="x-job">Linked service job</label><select class="fi" id="x-job">' + jobOptions(v.JobNo) + '</select><div class="hint">Changing the job fills any empty product fields from it.</div></div>' +
+    fg('Customer', 'x-cust', '', v.Customer) + '<div class="f2">' + fg('Product', 'x-prod', '', v.Product) + fg('Brand / model', 'x-brand', '', v.Brand) + '</div>' +
+    fg('Serial no. / IMEI', 'x-serial', 'autocapitalize="characters" maxlength="25"', v.Serial) + fg('Problem', 'x-prob', '', v.Problem) +
+    '<div class="f2">' + fg('Vendor', 'x-vendor', 'list="vnames"', v.VendorName) + fg('Vendor phone', 'x-vph', 'type="tel" inputmode="numeric" maxlength="16"', v.VendorContact) + '</div>' + dl('vnames', vendorNames()) +
     fg('Vendor address', 'x-vaddr', 'maxlength="200"', v.VendorAddress) +
-    '<button class="go" data-act="saveEditVendor" data-id="' + esc(id) + '">Save changes</button><button class="no" data-act="close">Cancel</button>');
+    '<div class="f2">' + fg('Sent on', 'x-sent', 'type="date"', toISO(v.SentDate)) + fg('Expected back', 'x-exp', 'type="date"', toISO(v.ExpectedReturn)) + '</div>' +
+    fg('Work done by vendor', 'x-work', '', v.WorkDone) +
+    '<div class="fg"><label class="fl" for="x-reason">Reason for the charge / details</label><textarea class="fi" id="x-reason" rows="3" maxlength="400" placeholder="e.g. Motherboard repair, replaced charging IC">' + esc(v.ChargeReason || '') + '</textarea></div>' +
+    fg('Vendor fee / charge (Rs.)', 'x-chg', 'type="number" inputmode="decimal" min="0"', v.VendorCharge) +
+    '<div class="fg"><label class="fl" for="x-status">Status</label><select class="fi" id="x-status">' + st + '</select></div>' +
+    '<button class="go" data-act="saveEditVendor" data-id="' + esc(id) + '">Save changes</button><button class="ap" data-act="saveEditVendor" data-print="1" data-id="' + esc(id) + '">Save &amp; print payment memo</button><button class="no" data-act="close">Cancel</button>');
 }
-function saveEditVendor(btn, id) {
+function saveEditVendor(btn, id, print) {
+  if (!v$('x-vendor')) return fieldErr('x-vendor', 'Vendor name is required');
+  if (!v$('x-prod')) return fieldErr('x-prod', 'Product is required');
   var vp = normPhone(v$('x-vph'), false); if (vp.err) return fieldErr('x-vph', vp.err);
-  var data = { VendorCharge: v$('x-chg'), WorkDone: v$('x-work'), ExpectedReturn: v$('x-exp'), VendorAddress: v$('x-vaddr'), VendorContact: vp.v };
-  busy(btn, updRec('vendors', id, data)).then(function (rec) { replaceLocal('vendors', rec); closeModal(); renderAll(); toast(id + ' updated'); }).catch(explain);
+  var data = { JobNo: v$('x-job'), Customer: v$('x-cust'), Product: v$('x-prod'), Brand: v$('x-brand'), Serial: v$('x-serial'), Problem: v$('x-prob'), VendorName: v$('x-vendor'), VendorContact: vp.v, VendorAddress: v$('x-vaddr'),
+    SentDate: v$('x-sent'), ExpectedReturn: v$('x-exp'), WorkDone: v$('x-work'), ChargeReason: v$('x-reason'), VendorCharge: v$('x-chg'), Status: v$('x-status') };
+  busy(btn, updRec('vendors', id, data)).then(function (rec) { replaceLocal('vendors', rec); closeModal(); renderAll(); toast(id + ' updated'); if (print) pVPay(id); }).catch(explain);
 }
 function openVBack(id) {
   var v = byId(vendors, 'VendorJobID', id); if (!v) return;
@@ -2292,7 +2302,7 @@ function pVPay(id) {
         gk('Pay To (vendor to fill)', [['Account holder', ''], ['Bank / UPI ID', ''], ['A/c no. & IFSC', ''], ['Payment mode', H('Cash / UPI / Bank transfer')]])) +
     gItem(item, v.Serial, '', 'Condition') +
     gr0(gtx(v.Problem, 'Problem Reported (Placewell)'), gtx(v.WorkDone, 'Work Done by Vendor')) +
-    gbox('Reason for charge, in the vendor\u2019s words', blank(3)) +
+    gbox('Reason for charge / details', v.ChargeReason ? '<div style="padding:4px 2px;font-size:11px">' + esc(v.ChargeReason) + '</div>' + blank(1) : blank(3)) +
     gtab(['Sl', 'Part / service', 'Reason / details', 'Amount (Rs.)'], [['1', '', '', ''], ['2', '', '', ''], ['3', '', '', '']], ['6%', '34%', '', '20%'], 'gi', 3) +
     gamt('', 'Vendor fee agreed : Rs.', v.VendorCharge ? esc(Number(v.VendorCharge).toLocaleString('en-IN')) : '') +
     '<div class="aw"><b>Amount in words :</b> ' + esc(v.VendorCharge ? rupeesInWords(v.VendorCharge) : '') + '</div>' +
@@ -2422,7 +2432,7 @@ var ACTS = {
   statusMenu: function (d) { openStatusMenu(d.id); }, saveStatus: function (d, el) { saveStatus(el, d.id); },
   deliver: function (d) { deliverMenu(d.id); }, saveDeliver: function (d, el) { saveDeliver(el, d.id); },
   editJob: function (d) { openEditJob(d.id); }, saveEdit: function (d, el) { saveEdit(el, d.id); },
-  vBack: function (d) { openVBack(d.id); }, editVendor: function (d) { openEditVendor(d.id); }, saveEditVendor: function (d, el) { saveEditVendor(el, d.id); }, saveVBack: function (d, el) { saveVBack(el, d.id); }, vDone: function (d) { vDone(d.id); },
+  vBack: function (d) { openVBack(d.id); }, editVendor: function (d) { openEditVendor(d.id); }, saveEditVendor: function (d, el) { saveEditVendor(el, d.id, d.print === '1'); }, saveVBack: function (d, el) { saveVBack(el, d.id); }, vDone: function (d) { vDone(d.id); },
   settings: openSettings, saveSettings: function (d, el) { saveSettings(el); }, testReport: function (d, el) { testReport(el); }, backupNowBtn: function (d, el) { backupNowBtn(el); },
   pickup: function (d) { openPickup(d.id); }, remind: function (d) { openReminder(d.id); }, sendReminder: function (d) { sendReminder(d.id); }, reloadApp: function () { reloadApp(); }, sendPickup: function (d) { sendPickup(d.id); },
   wa: function (d) { whatsapp(d.type || 'jobs', d.id); }, del: function (d) { del(d.type, d.id); },
@@ -2460,6 +2470,7 @@ document.addEventListener('change', function (e) {
   if (e.target.getAttribute('data-gst')) gstHint();
   if (e.target.getAttribute('data-war')) syncWarranty(e.target.getAttribute('data-war'));
   if (t === 'c-job') { var j = byId(jobs, 'JobID', e.target.value); if (j) { setIf('c-cust', j.Customer); setIf('c-phone', j.Phone); setIf('c-addr', j.Address); setIf('c-land', j.Landmark); setIf('c-city', j.City); setIf('c-dist', j.District); if (j.State) $('c-state').value = j.State; setIf('c-pin', j.Pincode); setIf('c-mail', j.Email); if (!v$('c-prodsel')) { if (j.IDType) $('c-idtype').value = j.IDType; setIf('c-serial', j.Serial); $('c-na').checked = v$('c-serial') === 'N/A'; setPick('c', j.Product, j.Brand, j.Model); } setIf('c-prob', j.Problem); } }
+  if (t === 'x-job') { var k2 = byId(jobs, 'JobID', e.target.value); if (k2) { setIf('x-cust', k2.Customer); setIf('x-prod', k2.Product); setIf('x-brand', brandModel(k2)); setIf('x-serial', k2.Serial); setIf('x-prob', k2.Problem); } }
   if (t === 'v-job') { var k = byId(jobs, 'JobID', e.target.value); if (k) { setIf('v-cust', k.Customer); setIf('v-prod', k.Product); setIf('v-brand', brandModel(k)); setIf('v-serial', k.Serial); setIf('v-prob', k.Problem); } }
 });
 document.addEventListener('change', function (e) { if (e.target.id === 'imp-file' && e.target.files[0]) { $('imp-prev').innerHTML = '<p style="color:var(--ink3)">Reading…</p>'; impReadFile(e.target.files[0]).then(impShow).catch(function (er) { $('imp-prev').innerHTML = '<p style="color:var(--red)">' + esc(er.message || 'Could not read the file') + '</p>'; }); }

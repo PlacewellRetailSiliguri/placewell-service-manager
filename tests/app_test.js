@@ -31,7 +31,7 @@ async function demo(){
   ok(!w.document.querySelector('[data-act=pickup]'),'modal closed after pickup');
   await sleep(60);
   ok(!w.document.getElementById('fup').hidden&&/Ready but not collected/.test(w.document.getElementById('fup').textContent),'follow-up card lists the ready job');
-  ok(/App v12.6 /.test(w.document.getElementById('ver').textContent),'app version label shown');
+  ok(/App v12.7 /.test(w.document.getElementById('ver').textContent),'app version label shown');
   click(w,'.rb[data-act=remind]');ok(/gentle reminder/.test(w.document.getElementById('rm-msg').value)&&/days? remain|collection period/.test(w.document.getElementById('rm-msg').value),'reminder text mentions the 25-day rule');
   click(w,'[data-act=sendReminder]');ok(/^https:\/\/wa\.me\/91\d{10}/.test(waUrl)&&/reminder/.test(decodeURIComponent(waUrl)),'reminder opens WhatsApp');
   w.open=ow;
@@ -88,7 +88,7 @@ async function demo(){
   ok(w.csvCell('a,b')==='"a,b"'&&w.csvCell('say "hi"')==='"say ""hi"""'&&w.csvCell('-12')==='-12','CSV quoting');
   ok(/Payment pending/.test(w.document.getElementById('stats').textContent)&&w.document.getElementById('vfeed').children.length>=1,'dashboard: payment-pending stat + at-vendor list');
   // edit vendor charge after creation
-  click(w,'[data-act=nav][data-page=ven]');click(w,'#venList .item');click(w,'[data-act=editVendor]');setv(w,'x-chg','1250');setv(w,'x-work','Screen replaced');click(w,'[data-act=saveEditVendor]');await sleep(30);
+  click(w,'[data-act=nav][data-page=ven]');click(w,'#venList .item');click(w,'[data-act=editVendor]');setv(w,'x-chg','1250');setv(w,'x-work','Screen replaced');setv(w,'x-reason','Display panel changed, labour included');setv(w,'x-vendor','Technico Services');click(w,'[data-act=saveEditVendor]:not([data-print])');await sleep(30);
   ok(/1,250/.test(w.document.getElementById('venList').textContent)&&/1,250/.test(w.document.getElementById('venTable').textContent),'vendor charge editable after creation');
   // PWA + install UI
   const d=w.document;
