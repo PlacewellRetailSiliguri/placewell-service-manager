@@ -20,7 +20,7 @@ const E=withCodes('ownercode1','staffcode1','techcode11');
 E.ctx.setAccessCodes();E.ctx.setupSheets();
 ok(Object.keys(E.props).every(k=>!/ownercode1|staffcode1|techcode11/.test(E.props[k])),'plain codes not stored');
 ok(!!E.sheets.ServiceJobs&&!!E.sheets.Challans&&!!E.sheets.VendorJobs&&!!E.sheets.ActivityLog,'4 tabs created');
-ok(E.sheets.ServiceJobs.d[0][0]==='JobID'&&E.sheets.ServiceJobs.d[0].length===44&&E.sheets.ServiceJobs.d[0][21]==='Store'&&E.sheets.ServiceJobs.d[0][28]==='GST'&&E.sheets.ServiceJobs.d[0][34]==='Email'&&E.sheets.ServiceJobs.d[0][36]==='LastReminder','job headers (new columns come after Store)');
+ok(E.sheets.ServiceJobs.d[0][0]==='JobID'&&E.sheets.ServiceJobs.d[0].length===46&&E.sheets.ServiceJobs.d[0][21]==='Store'&&E.sheets.ServiceJobs.d[0][28]==='GST'&&E.sheets.ServiceJobs.d[0][34]==='Email'&&E.sheets.ServiceJobs.d[0][36]==='LastReminder','job headers (new columns come after Store)');
 const PH=()=>{const j='data:image/jpeg;base64,'+Buffer.from([255,216,255,224,0,16,74,70,73,70]).toString('base64');return{front:j,back:j,left:j,right:j}};
 let _n=0;
 const P=(o)=>{ if(typeof o!=='string'&&o.action==='add'&&(o.type==='jobs'||o.type==='challans')&&o.data&&!o.strict){o=JSON.parse(JSON.stringify(o)); if(!o.data.Photos)o.data.Photos=PH(); if(!o.data.Email&&!o.data.Phone)o.data.Phone=o.data.Phone; o.data.ForceShared="Yes"; o.code=O;}
@@ -156,8 +156,14 @@ ok(up({FinalAmount:'1000',PaymentMode:'Online'}).record.GST==='180','online: 18%
 ok(up({FinalAmount:'500'}).record.GST==='90','GST follows a changed amount');
 ok(up({PaymentMode:'Offline'}).record.GST==='','offline: no GST');
 ok(!up({GST:'0'}).ok,'client cannot set GST');
+
 for(const m of ['UPI','Credit Card','Debit Card'])ok(up({PaymentMode:m}).record.GST==='90',m+': 18% GST');
 ok(up({PaymentMode:'Cash'}).record.GST==='','cash: no GST');
+{ const u1=up({Status:'Delivered',Outcome:'Unrepaired',ServiceCharge:'300',FinalAmount:'900',PaymentMode:'UPI'});
+  ok(u1.ok&&u1.record.Outcome==='Unrepaired'&&u1.record.FinalAmount===''&&u1.record.ServiceCharge==='300'&&u1.record.GST==='54','unrepaired: final amount cleared, only service charge billed (+18% GST on UPI)');
+  const u2=up({Outcome:'Repaired',FinalAmount:'1000'}); ok(u2.ok&&u2.record.ServiceCharge===''&&u2.record.FinalAmount==='1000'&&u2.record.GST==='180','repaired: service charge cleared, final amount billed');
+  ok(!up({Outcome:'Maybe'}).ok,'Outcome must be Repaired or Unrepaired');
+  up({Outcome:'Repaired',FinalAmount:'500',PaymentMode:'Cash'}); }
 ok(up({PaymentMode:'UPI',Antivirus:'50',AMC:'100',AVEngineer:'Rohan'}).record.GST==='117','GST covers final amount + add-ons');
 ok(!up({Antivirus:'50',AVEngineer:''}).ok,'antivirus without an engineer name is refused on update');
 ok(up({Antivirus:'50',AVEngineer:'Rohan'}).record.AVEngineer==='Rohan','engineer saved with antivirus');
@@ -235,6 +241,7 @@ r=P({code:S,action:'add',type:'vendors',data:{VendorName:'V3',Product:'Mobile',S
 // generic error for unexpected
 E.sheets.ServiceJobs.getRange=()=>{throw new Error('SECRET internal path')};
 const er=P({code:S,action:'getAll'});ok(!er.ok&&er.error==='Server error. Please try again.','generic error message');
+
 
 
 console.log(`GS TESTS: ${pass} passed, ${fail} failed`);process.exit(fail?1:0);

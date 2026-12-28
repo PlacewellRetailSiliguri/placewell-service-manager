@@ -18,7 +18,7 @@
  */
 
 var TZ = 'Asia/Kolkata';
-var BACKEND_VERSION = 'v12.7 vendor-edit-reason 2026-12-28';   // open your /exec link in a browser: it should show this
+var BACKEND_VERSION = 'v12.8 repair-outcome 2026-12-28';   // open your /exec link in a browser: it should show this
 var MAX_BODY = 20000;                 // characters; rejects oversized requests (normal requests)
 var MAX_BODY_PHOTO = 4000000;         // a new job with its 4 intake photos
 var PHOTOS_REQUIRED = false;    // false = photos optional (any of the 4 may be sent). Set true to make all 4 compulsory again
@@ -42,7 +42,7 @@ var CFG = {
       'Status', 'DeliveryDate', 'ChallanNo', 'Remarks', 'CreatedByRole', 'CreatedAt', 'UpdatedAt', 'Store',
       'Model', 'IDType', 'Warranty', 'PartCheck', 'JobSheet', 'PaymentMode', 'GST',
       'Landmark', 'City', 'District', 'State', 'Pincode', 'Email', 'ReadyDate', 'LastReminder', 'PhotoFolder',
-      'PurchaseBillNo', 'PurchaseDate', 'Antivirus', 'AMC', 'RenewDate', 'AVEngineer'],
+      'PurchaseBillNo', 'PurchaseDate', 'Antivirus', 'AMC', 'RenewDate', 'AVEngineer', 'Outcome', 'ServiceCharge'],
     photos: true,
     add: ['Date', 'DueDate', 'Customer', 'Phone', 'Address', 'Product', 'Brand', 'Serial',
       'Problem', 'Technician', 'Estimate', 'Remarks', 'Store', 'Model', 'IDType', 'Warranty',
@@ -50,9 +50,9 @@ var CFG = {
     update: ['Date', 'DueDate', 'Customer', 'Phone', 'Address', 'Product', 'Brand', 'Serial', 'Problem',
       'Technician', 'Estimate', 'FinalAmount', 'Payment', 'Status', 'DeliveryDate', 'Remarks', 'Store',
       'Model', 'IDType', 'Warranty', 'PartCheck', 'JobSheet', 'PaymentMode',
-      'Landmark', 'City', 'District', 'State', 'Pincode', 'Email', 'ReadyDate', 'LastReminder', 'PurchaseBillNo', 'PurchaseDate', 'Antivirus', 'AMC', 'RenewDate', 'AVEngineer'],
+      'Landmark', 'City', 'District', 'State', 'Pincode', 'Email', 'ReadyDate', 'LastReminder', 'PurchaseBillNo', 'PurchaseDate', 'Antivirus', 'AMC', 'RenewDate', 'AVEngineer', 'Outcome', 'ServiceCharge'],
     required: ['Customer', 'Phone', 'Product'],
-    enums: { Status: ['Pending', 'In Progress', 'Delivered'], Payment: ['Due', 'Advance', 'Paid'], Store: STORES,
+    enums: { Outcome: ['Repaired', 'Unrepaired'], Status: ['Pending', 'In Progress', 'Delivered'], Payment: ['Due', 'Advance', 'Paid'], Store: STORES,
       IDType: ['IMEI', 'Serial'], Warranty: ['In Warranty', 'Out of Warranty'], JobSheet: ['Yes'], PaymentMode: ['Cash', 'UPI', 'Credit Card', 'Debit Card', 'Offline', 'Online'] },
     fixed: { FinalAmount: '', Payment: 'Due', Status: 'Pending', DeliveryDate: '' },
     defaults: function () { return { Date: today_(), Store: STORES[0] }; },
@@ -106,7 +106,7 @@ var FIELD_TYPE = {
   Date: 'date', DueDate: 'date', DeliveryDate: 'date', SentDate: 'date',
   ExpectedReturn: 'date', ActualReturn: 'date', ReadyDate: 'date', LastReminder: 'date', PurchaseDate: 'date', RenewDate: 'date',
   Phone: 'phone', VendorContact: 'phone', Serial: 'serial', Pincode: 'pin', Email: 'email',
-  Estimate: 'num', FinalAmount: 'num', Advance: 'num', VendorCharge: 'num', Antivirus: 'num', AMC: 'num'
+  Estimate: 'num', FinalAmount: 'num', Advance: 'num', VendorCharge: 'num', Antivirus: 'num', AMC: 'num', ServiceCharge: 'num'
 };
 var LONG_FIELDS = { Problem: 1, Remarks: 1, Address: 1, WorkDone: 1 };   // 300 chars; others 120
 
@@ -343,7 +343,7 @@ function buildReport_() {
       name: name,
       received: J.filter(function (j) { return j.Date === today; }).length,
       delivered: delivered.length,
-      billed: delivered.reduce(function (a, j) { return a + (Number(j.FinalAmount) || 0) + (Number(j.Antivirus) || 0) + (Number(j.AMC) || 0) + (Number(j.GST) || 0); }, 0),
+      billed: delivered.reduce(function (a, j) { return a + (j.Outcome === 'Unrepaired' ? (Number(j.ServiceCharge) || 0) : (Number(j.FinalAmount) || 0)) + (Number(j.Antivirus) || 0) + (Number(j.AMC) || 0) + (Number(j.GST) || 0); }, 0),
       open: open.length, overdue: over.length, readyOld: readyOld.length, stuck: stuck.length,
       payPending: J.filter(function (j) { return j.Status === 'Delivered' && j.Payment !== 'Paid'; }).length,
       challans: chal.filter(function (c) { return g(c) === name && c.Date === today; }).length,
@@ -621,9 +621,12 @@ function update_(role, type, id, data) {
     if ((Number(avc('Antivirus')) || 0) > 0 && !String(avc('AVEngineer')).trim()) throw user_('Antivirus: enter the engineer who installed it');
   }
   // GST is always worked out here, never taken from the phone.
-  if (type === 'jobs' && ['FinalAmount', 'PaymentMode', 'Antivirus', 'AMC'].some(function (k) { return k in clean; })) {
+  if (type === 'jobs' && ['FinalAmount', 'PaymentMode', 'Antivirus', 'AMC', 'Outcome', 'ServiceCharge'].some(function (k) { return k in clean; })) {
     var cur = function (k) { return k in clean ? clean[k] : sh.getRange(rowIdx, cfg.headers.indexOf(k) + 1).getDisplayValues()[0][0]; };
-    clean.GST = gstFor_((Number(cur('FinalAmount')) || 0) + (Number(cur('Antivirus')) || 0) + (Number(cur('AMC')) || 0), cur('PaymentMode'));
+    // Unrepaired device: no final amount, only the service charge is billed. Repaired (or blank): service charge is ignored.
+    var unrep = cur('Outcome') === 'Unrepaired';
+    if (unrep) clean.FinalAmount = ''; else if ('Outcome' in clean) clean.ServiceCharge = '';
+    clean.GST = gstFor_((unrep ? (Number(cur('ServiceCharge')) || 0) : (Number(cur('FinalAmount')) || 0)) + (Number(cur('Antivirus')) || 0) + (Number(cur('AMC')) || 0), cur('PaymentMode'));
   }
   clean.UpdatedAt = nowIso_();
   Object.keys(clean).forEach(function (k) {

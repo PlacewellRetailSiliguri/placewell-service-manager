@@ -31,7 +31,7 @@ async function demo(){
   ok(!w.document.querySelector('[data-act=pickup]'),'modal closed after pickup');
   await sleep(60);
   ok(!w.document.getElementById('fup').hidden&&/Ready but not collected/.test(w.document.getElementById('fup').textContent),'follow-up card lists the ready job');
-  ok(/App v12.11 /.test(w.document.getElementById('ver').textContent),'app version label shown');
+  ok(/App v12.12 /.test(w.document.getElementById('ver').textContent),'app version label shown');
   click(w,'.rb[data-act=remind]');ok(/gentle reminder/.test(w.document.getElementById('rm-msg').value)&&/days? remain|collection period/.test(w.document.getElementById('rm-msg').value),'reminder text mentions the 25-day rule');
   click(w,'[data-act=sendReminder]');ok(/^https:\/\/wa\.me\/91\d{10}/.test(waUrl)&&/reminder/.test(decodeURIComponent(waUrl)),'reminder opens WhatsApp');
   w.open=ow;
@@ -77,7 +77,7 @@ async function demo(){
   click(w,'[data-act=close]');
   // desktop register tables
   const tr=w.document.querySelectorAll('#jobTable tbody tr');ok(tr.length===w.document.querySelectorAll('#jobList .item').length&&tr.length>=5,'job table has a row per job');
-  ok(w.document.querySelectorAll('#jobTable thead th').length===19,'job table shows 19 columns');
+  ok(w.document.querySelectorAll('#jobTable thead th').length===21,'job table shows 21 columns');
   ok(/Final billed.*Add-ons/.test(w.document.querySelector('#jobTable .tbl-sum').textContent),'table summary shows totals');
   click(w,'#jobTable th[data-k=Customer]');const asc=w.document.querySelector('#jobTable tbody tr').dataset.id;click(w,'#jobTable th[data-k=Customer]');const desc=w.document.querySelector('#jobTable tbody tr').dataset.id;
   ok(asc!==desc&&w.document.querySelector('#jobTable th[data-k=Customer]').getAttribute('aria-sort')==='descending','column sort toggles');
@@ -282,6 +282,19 @@ ok(/Intake photos/.test($('mc').textContent)&&!!w.document.querySelector('[data-
     ok(w.TBL.vendors.cols.some(c=>c[0]==='_progress'&&c[3]==='wide'),'vendor table has a wide Product status column'); }
   { const mk=v=>w.impRow(['9382099616','Test','Laptop','x','x',v],{Phone:0,Customer:1,Product:2,Brand:3,Problem:4,PaymentMode:5},2);
     ok(mk('Online').r.PaymentMode==='UPI'&&mk('GPay').r.PaymentMode==='UPI'&&mk('Credit card').r.PaymentMode==='Credit Card'&&mk('debit').r.PaymentMode==='Debit Card'&&mk('Offline').r.PaymentMode==='Cash'&&mk('Card').err.length>0,'import maps payment words to UPI / Cash / Debit Card / Credit Card'); }
+  // Repaired / Unrepaired
+  { w.BACKEND_V128=true; const J={Status:'Delivered',FinalAmount:'900',ServiceCharge:'300',Outcome:'Unrepaired',GST:''};
+    ok(w.subTotal(J)===300&&w.hasBill(J)&&w.resultOf(J)==='Unrepaired'&&w.resultOf({Status:'Delivered',FinalAmount:'500'})==='Repaired'&&w.subTotal({Status:'Delivered',FinalAmount:'500'})===500&&w.resultOf({Status:'Pending'})==='','unrepaired bills the service charge only; blank delivered result counts as Repaired');
+    const dj=w.jobs.find(x=>x.Status!=='Delivered'); w.deliverMenu(dj.JobID); const doc=w.document;
+    ok(doc.getElementById('d-out')&&doc.getElementById('d-scw').hidden&&!doc.getElementById('d-finw').hidden,'deliver form: Repaired shows final amount');
+    doc.getElementById('d-out').value='Unrepaired'; doc.getElementById('d-out').dispatchEvent(new w.Event('change',{bubbles:true}));
+    ok(!doc.getElementById('d-scw').hidden&&doc.getElementById('d-finw').hidden,'deliver form: Unrepaired shows service charge instead');
+    doc.getElementById('d-sc').value='250'; doc.getElementById('d-sc').dispatchEvent(new w.Event('input',{bubbles:true}));
+    doc.getElementById('d-pay-mode').value='Debit Card'; doc.getElementById('d-pay-mode').dispatchEvent(new w.Event('change',{bubbles:true})); w.gstHint();
+    ok(/Service charge/.test(doc.getElementById('gsthint').textContent)&&/295/.test(doc.getElementById('gsthint').textContent),'bill hint says service charge + GST = 295: '+doc.getElementById('gsthint').textContent);
+    const r=w.readResult('d'); ok(r.Outcome==='Unrepaired'&&r.FinalAmount===''&&r.ServiceCharge==='250','readResult sends service charge only');
+    w.closeModal(); w.jobs.push(Object.assign({},dj,{JobID:'PW-8888',Status:'Delivered',Outcome:'Unrepaired',ServiceCharge:'250'})); w.renderDash();
+    ok(/Unrepaired/.test(doc.getElementById('stats').textContent),'dashboard shows an Unrepaired count'); w.jobs.pop(); w.renderDash(); }
   // New brands and products: JBL, boAt, Philips, CP Plus, Canon, MSI, Sony / PS5
   { const bs=w.brandSupport; ok(bs('JBL').k==='jbl'&&bs('boAt').k==='boat'&&bs('Philips').k==='philips'&&bs('CP Plus').k==='cpplus'&&bs('Canon').k==='canon'&&bs('MSI').k==='msi'&&bs('Sony').k==='sony'&&bs('Zebronics').k==='zebronics'&&bs('ZEB-EYE').k==='zebronics'&&bs('Asus').k==='asus','new brands map to support entries');
     ok(['Speaker / Headphone','CCTV / DVR'].every(p=>w.PRODUCTS.includes(p)&&w.BRANDS[p].length&&w.PART_LISTS[p].length),'new products have brands and part lists');

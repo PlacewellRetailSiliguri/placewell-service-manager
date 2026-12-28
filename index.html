@@ -115,6 +115,7 @@ a{color:inherit;text-decoration:none}
 .k-vendor{border-left-color:var(--purple)}.k-vendor b{color:var(--purple)}
 .k-over{border-left-color:var(--red)}.k-over b{color:var(--red)}
 .k-pay{border-left-color:var(--amber2)}.k-pay b{color:var(--amber2)}
+.k-unrep{border-left-color:var(--red)}.k-unrep b{color:var(--red)}
 .act{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--bd);cursor:pointer;min-height:56px}
 .act:last-child{border-bottom:0}
 .act .d{width:10px;height:10px;border-radius:50%;flex-shrink:0}
@@ -531,12 +532,13 @@ var KNOWN_TECHS = ['Rohan'];       // starting suggestions. Add your technicians
 var KNOWN_VENDORS = [];            // same for vendors
 
 /* ---- product lists. Add names here; anything else can be typed through "Other". ---- */
-var APP_VERSION = 'v12.11 2026-12-28';
+var APP_VERSION = 'v12.12 2026-12-28';
 var STUCK_DAYS = 7, REMIND_EVERY = 7, SCRAP_DAYS = 25;
 var GST_RATE = 0.18;               // added to online payments only. Must match GST_RATE in Code.gs.
 var DESKTOP = 'Desktop / All in One';
 var AUDIO = 'Speaker / Headphone', CCTV = 'CCTV / DVR';
 var PRODUCTS = ['Laptop', DESKTOP, 'Mobile', 'Printer', 'DSLR', 'PS5', 'PS5 Controller', AUDIO, CCTV];
+var BACKEND_V128 = true;   // true once the v12.8 backend (Outcome + ServiceCharge columns) is deployed
 var ADDONS = [['Antivirus', 50], ['AMC', 100]];   // optional add-ons, price in Rs.
 var PAY_MODES = ['Cash', 'UPI', 'Credit Card', 'Debit Card'];
 var LAPTOP_BRANDS = ['HP', 'Dell', 'Lenovo', 'Asus', 'Acer', 'Apple', 'MSI', 'Samsung', 'Microsoft', 'LG', 'Xiaomi', 'Infinix', 'Honor', 'Dynabook / Toshiba', 'Sony VAIO', 'Gigabyte', 'Razer', 'Alienware', 'Fujitsu', 'Avita', 'Chuwi'];
@@ -820,7 +822,8 @@ function demoUpd(type, id, data) {
   var rec = byId(listFor(type), idCol(type), id);
   Object.keys(data).forEach(function (k) { if (k === 'ForceShared') return; var v = String(data[k]); if (/^\d{4}-\d{2}-\d{2}$/.test(v)) v = fmt(new Date(v + 'T00:00:00')); rec[k] = v; });
   if (type === 'jobs' && data.Status === 'Delivered' && !rec.DeliveryDate) rec.DeliveryDate = td();
-  if (type === 'jobs' && ['FinalAmount', 'PaymentMode', 'Antivirus', 'AMC'].some(function (k) { return k in data; })) rec.GST = String(gstOn(subTotal(rec), rec.PaymentMode) || '');
+  if (type === 'jobs' && rec.Outcome === 'Unrepaired') rec.FinalAmount = ''; else if (type === 'jobs' && 'Outcome' in data) rec.ServiceCharge = '';
+  if (type === 'jobs' && ['FinalAmount', 'PaymentMode', 'Antivirus', 'AMC', 'Outcome', 'ServiceCharge'].some(function (k) { return k in data; })) rec.GST = String(gstOn(subTotal(rec), rec.PaymentMode) || '');
   if (type === 'vendors' && data.Status === 'Received Back' && !rec.ActualReturn) rec.ActualReturn = td();
   return rec;
 }
@@ -847,10 +850,10 @@ function renderDashList(jobs_, vend_, S) {
     });
   } else {
     var keep = { total: function () { return true; }, pending: function (j) { return effStatus(j) === 'Pending'; }, progress: function (j) { return effStatus(j) === 'Progress'; },
-      done: function (j) { return effStatus(j) === 'Delivered'; }, over: function (j) { return effStatus(j) === 'Overdue'; }, pay: function (j) { return j.Status === 'Delivered' && j.Payment !== 'Paid'; } }[dashSel];
+      done: function (j) { return effStatus(j) === 'Delivered'; }, over: function (j) { return effStatus(j) === 'Overdue'; }, pay: function (j) { return j.Status === 'Delivered' && j.Payment !== 'Paid'; }, unrep: function (j) { return j.Status === 'Delivered' && isUnrep(j); } }[dashSel];
     var L = jobs_.filter(keep);
     if (dashSel === 'over') L.sort(function (a, b) { return dateVal(a.DueDate) - dateVal(b.DueDate); });
-    else if (dashSel === 'done' || dashSel === 'pay') L.sort(function (a, b) { return dateVal(b.DeliveryDate) - dateVal(a.DeliveryDate); });
+    else if (dashSel === 'done' || dashSel === 'pay' || dashSel === 'unrep') L.sort(function (a, b) { return dateVal(b.DeliveryDate) - dateVal(a.DeliveryDate); });
     rows = L.map(function (j) {
       var k = effStatus(j);
       return dlRow('job', j.JobID, STATUS_COLORS[k], j.Customer, j.JobID + ' · ' + j.Product + ' · ' + statusLabel(k),
@@ -915,7 +918,7 @@ function renderMoney(jobs_, vend_) {
     else rows = (a[monK] || []).map(function (j) { var k = effStatus(j); return dlRow('job', j.JobID, STATUS_COLORS[k], j.Customer, j.JobID + ' · ' + j.Product, 'Received ' + (j.Date || '—') + (j.DeliveryDate ? ' · Delivered ' + j.DeliveryDate : ''), hasBill(j) ? money(totalOf(j)) : ''); });
     html += '<div class="mlist">' + (rows.join('') || '<div class="empty">Nothing in this month</div>') + '</div>';
   }
-  html += '<p class="mnote">Billed = final amount + add-ons + GST for jobs delivered in the month. Vendor fees are by return date (or sent date if not yet returned).</p>';
+  html += '<p class="mnote">Billed = final amount (or service charge if unrepaired) + add-ons + GST for jobs delivered in the month. Vendor fees are by return date (or sent date if not yet returned).</p>';
   box.innerHTML = html;
 }
 var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -953,7 +956,8 @@ function renderDash() {
   var c = { Pending: 0, Progress: 0, Delivered: 0, Overdue: 0 };
   jobs_.forEach(function (j) { c[effStatus(j)]++; });
   var atV = vend_.filter(function (v) { return v.Status === 'At Vendor'; }).length;
-  var S = [['total', jobs_.length, 'Total Jobs'], ['pending', c.Pending, 'Pending'], ['progress', c.Progress, 'In Progress'], ['done', c.Delivered, 'Delivered'], ['vendor', atV, 'At Vendor'], ['over', c.Overdue, 'Overdue'], ['pay', jobs_.filter(function (j) { return j.Status === 'Delivered' && j.Payment !== 'Paid'; }).length, 'Payment pending']];
+  var unrepN = jobs_.filter(function (j) { return j.Status === 'Delivered' && isUnrep(j); }).length;
+  var S = [['total', jobs_.length, 'Total Jobs'], ['pending', c.Pending, 'Pending'], ['progress', c.Progress, 'In Progress'], ['done', c.Delivered, 'Delivered'], ['vendor', atV, 'At Vendor'], ['over', c.Overdue, 'Overdue'], ['pay', jobs_.filter(function (j) { return j.Status === 'Delivered' && j.Payment !== 'Paid'; }).length, 'Payment pending']].concat(BACKEND_V128 ? [['unrep', unrepN, 'Unrepaired']] : []);
   $('stats').innerHTML = S.map(function (s) { var on = dashSel === s[0]; return '<button type="button" class="stat k-' + s[0] + (on ? ' on' : '') + '" data-act="dash" data-k="' + s[0] + '" aria-expanded="' + on + '"><b>' + s[1] + '</b><small>' + s[2] + '</small></button>'; }).join('');
   renderDashList(jobs_, vend_, S);
   renderRenewals(jobs_);
@@ -1048,7 +1052,7 @@ function renderVendors() {
    REGISTER TABLES (desktop) + CSV EXPORT
    ===================================================================== */
 var TBL = {
-  jobs: { idk: 'JobID', cols: [['JobID', 'Job No', 'id'], ['Date', 'Received', 'date'], ['DueDate', 'Due', 'date'], ['_status', 'Status'], ['Store', 'Store'], ['Customer', 'Customer'], ['Phone', 'Phone'], ['Product', 'Product / Model', 'txt', 'prod'], ['Serial', 'Serial / IMEI'], ['Warranty', 'Warranty'], ['Problem', 'Problem', 'txt', 'wide'], ['Technician', 'Technician'], ['FinalAmount', 'Final', 'num'], ['Antivirus', 'Antivirus', 'num'], ['AMC', 'AMC', 'num'], ['GST', 'GST', 'num'], ['Payment', 'Payment'], ['PaymentMode', 'Mode'], ['DeliveryDate', 'Delivered', 'date']] },
+  jobs: { idk: 'JobID', cols: [['JobID', 'Job No', 'id'], ['Date', 'Received', 'date'], ['DueDate', 'Due', 'date'], ['_status', 'Status'], ['Store', 'Store'], ['Customer', 'Customer'], ['Phone', 'Phone'], ['Product', 'Product / Model', 'txt', 'prod'], ['Serial', 'Serial / IMEI'], ['Warranty', 'Warranty'], ['Problem', 'Problem', 'txt', 'wide'], ['Technician', 'Technician'], ['_result', 'Result'], ['FinalAmount', 'Final', 'num'], ['ServiceCharge', 'Service charge', 'num'], ['Antivirus', 'Antivirus', 'num'], ['AMC', 'AMC', 'num'], ['GST', 'GST', 'num'], ['Payment', 'Payment'], ['PaymentMode', 'Mode'], ['DeliveryDate', 'Delivered', 'date']] },
   challans: { idk: 'ChallanID', cols: [['ChallanID', 'Challan No', 'id'], ['Date', 'Date', 'date'], ['Store', 'Store'], ['Customer', 'Customer'], ['Phone', 'Phone'], ['Product', 'Product / Model', 'txt', 'prod'], ['Serial', 'Serial / IMEI'], ['CallType', 'Call type'], ['ServiceType', 'Service'], ['JobNo', 'Job No', 'id'], ['Problem', 'Problem', 'txt', 'wide']] },
   vendors: { idk: 'VendorJobID', cols: [['VendorJobID', 'Vendor Job', 'id'], ['JobNo', 'Job No', 'id'], ['SentDate', 'Sent', 'date'], ['_status', 'Status'], ['_progress', 'Product status', 'txt', 'wide'], ['Customer', 'Customer'], ['Product', 'Product'], ['VendorName', 'Vendor'], ['WorkDone', 'Work done / reason', 'txt', 'wide'], ['Problem', 'Problem reported', 'txt', 'wide'], ['ExpectedReturn', 'Due back', 'date'], ['ActualReturn', 'Returned', 'date'], ['VendorCharge', 'Vendor fee', 'num'], ['Serial', 'Serial / IMEI'], ['Store', 'Store'], ['VendorContact', 'Vendor phone'], ['VendorAddress', 'Vendor address', 'txt']] }
 };
@@ -1059,6 +1063,7 @@ function numOf(v) { var n = parseFloat(String(v).replace(/,/g, '')); return isFi
 function cellText(type, r, k) {
   if (k === '_status') return type === 'jobs' ? statusLabel(effStatus(r)) : r.Status;
   if (k === '_progress') return vendorProgress(r);
+  if (k === '_result') return resultOf(r);
   return r[k] == null ? '' : String(r[k]);
 }
 function sortKeyVal(type, r, c) {
@@ -1103,7 +1108,7 @@ function tableHTML(type, rows) {
   }).join('');
   var sum = '<div class="tbl-sum"><b>' + rows.length + '</b> of ' + listFor(type).length + ' records';
   if (type === 'jobs') {
-    var add = 0, fin = 0, gst = 0, pend = 0; rows.forEach(function (r) { add += addonTotal(r); fin += numOf(r.FinalAmount) || 0; gst += numOf(r.GST) || 0; if (r.Status === 'Delivered' && r.Payment !== 'Paid') pend++; });
+    var add = 0, fin = 0, gst = 0, pend = 0; rows.forEach(function (r) { add += addonTotal(r); fin += numOf(amtRaw(r)) || 0; gst += numOf(r.GST) || 0; if (r.Status === 'Delivered' && r.Payment !== 'Paid') pend++; });
     sum += ' &nbsp;·&nbsp; Final billed <b>Rs. ' + fin.toLocaleString('en-IN') + '</b> &nbsp;·&nbsp; Add-ons <b>Rs. ' + add.toLocaleString('en-IN') + '</b> &nbsp;·&nbsp; GST <b>Rs. ' + gst.toLocaleString('en-IN') + '</b> &nbsp;·&nbsp; Delivered, payment not settled <b>' + pend + '</b>';
   }
   if (type === 'vendors') {
@@ -1146,11 +1151,11 @@ function monthGo() {
     }
     function plain(r) { var o = {}; Object.keys(r).forEach(function (k) { if (k === 'PhotoFolder') return; var x = r[k]; o[k] = (x == null ? '' : (/^-?\d+(\.\d+)?$/.test(String(x)) && !/phone|pincode|serial|mobile|id$/i.test(k) && String(x).length < 12 ? Number(x) : String(x))); }); return o; }
     var fin = 0, add = 0, gst = 0, tot = 0, paid = 0, due = 0, deliv = 0, pend = 0, byStore = {}, byMode = {};
-    J.forEach(function (r) { var f = numOf(r.FinalAmount) || 0, a = addonTotal(r), g = numOf(r.GST) || 0, t = f + a + g; fin += f; add += a; gst += g; tot += t;
+    J.forEach(function (r) { var f = numOf(amtRaw(r)) || 0, a = addonTotal(r), g = numOf(r.GST) || 0, t = f + a + g; fin += f; add += a; gst += g; tot += t;
       if (r.Status === 'Delivered') { deliv++; if (r.Payment === 'Paid') paid += t; else due += t; } else pend++;
       byStore[r.Store || '-'] = (byStore[r.Store || '-'] || 0) + 1; if (r.Payment === 'Paid' && t) { var mn = modeName(r.PaymentMode) || 'Not set'; byMode[mn] = (byMode[mn] || 0) + t; } });
     var mname = new Date(y, m - 1, 1).toLocaleString('en-IN', { month: 'long', year: 'numeric' });
-    var S = [['Placewell Retail - Monthly report'], ['Month', mname], ['Store', storeFilter], [], ['Service jobs received', J.length], ['Delivered', deliv], ['Not yet delivered', pend], ['Challans', C.length], ['Vendor jobs', V.length],
+    var S = [['Placewell Retail - Monthly report'], ['Month', mname], ['Store', storeFilter], [], ['Service jobs received', J.length], ['Delivered', deliv], ['Of which unrepaired (service charge only)', J.filter(function (r) { return r.Status === 'Delivered' && isUnrep(r); }).length], ['Not yet delivered', pend], ['Challans', C.length], ['Vendor jobs', V.length],
       [], ['Final amounts (Rs.)', fin], ['Add-ons (Rs.)', add], ['GST (Rs.)', gst], ['Total billed (Rs.)', tot], ['Delivered and paid (Rs.)', paid], ['Delivered, payment due (Rs.)', due], [], ['Jobs by store']];
     Object.keys(byStore).forEach(function (k) { S.push([k, byStore[k]]); }); S.push([], ['Paid amount by payment option']);
     Object.keys(byMode).forEach(function (k) { S.push([k, byMode[k]]); });
@@ -1213,9 +1218,14 @@ function gstOn(amount, mode) { var n = Number(amount) || 0; return isDigital(mod
 function addonsOf(j) { return ADDONS.filter(function (a) { return Number(j[a[0]]) > 0; }).map(function (a) { return [a[0], Number(j[a[0]])]; }); }
 function addonTotal(j) { return addonsOf(j).reduce(function (t, a) { return t + a[1]; }, 0); }
 function addonText(j) { return addonsOf(j).map(function (a) { return a[0] + ' Rs. ' + a[1] + (a[0] === 'Antivirus' && j.AVEngineer ? ' (installed by ' + j.AVEngineer + ')' : ''); }).join(', '); }
-function subTotal(j) { return (Number(j.FinalAmount) || 0) + addonTotal(j); }
+// Repair result: blank on a delivered job means Repaired. An unrepaired device has no final amount, only a service charge.
+function Status_isDel(j) { return j.Status === 'Delivered'; }
+function isUnrep(j) { return j.Outcome === 'Unrepaired'; }
+function resultOf(j) { return j.Status === 'Delivered' ? (isUnrep(j) ? 'Unrepaired' : 'Repaired') : ''; }
+function amtRaw(j) { return isUnrep(j) ? j.ServiceCharge : j.FinalAmount; }
+function subTotal(j) { return (Number(amtRaw(j)) || 0) + addonTotal(j); }
 function totalOf(j) { return subTotal(j) + (Number(j.GST) || 0); }
-function hasBill(j) { return (j.FinalAmount !== '' && j.FinalAmount != null) || addonTotal(j) > 0; }
+function hasBill(j) { var a = amtRaw(j); return (a !== '' && a != null) || addonTotal(j) > 0; }
 // Antivirus / AMC run for one year from delivery; RenewDate is set once a renewal has been recorded.
 function addYear(d) { var x = new Date(d.getFullYear() + 1, d.getMonth(), d.getDate()); if (x.getMonth() !== d.getMonth()) x.setDate(0); return x; }
 function renewDue(j) {
@@ -1315,6 +1325,19 @@ function readWarranty(p) {
   }
   return out;
 }
+// Repair result + the amount that goes with it: Final amount if repaired, Service charge only if not repaired
+function resultBox(p, j) {
+  if (!BACKEND_V128) return fg('Final amount (Rs.)', p + '-final', 'type="number" inputmode="decimal" min="0" data-gst="1"', j.FinalAmount);
+  var un = isUnrep(j);
+  return '<div class="fg"><label class="fl" for="' + p + '-out">Repair result</label><select class="fi" id="' + p + '-out" data-gst="1"><option value="Repaired"' + (un ? '' : ' selected') + '>Repaired</option><option value="Unrepaired"' + (un ? ' selected' : '') + '>Unrepaired (service charge only)</option></select></div>' +
+    '<div id="' + p + '-finw"' + (un ? ' hidden' : '') + '>' + fg('Final amount (Rs.)', p + '-final', 'type="number" inputmode="decimal" min="0" data-gst="1"', j.FinalAmount) + '</div>' +
+    '<div id="' + p + '-scw"' + (un ? '' : ' hidden') + '>' + fg('Service charge (Rs.)', p + '-sc', 'type="number" inputmode="decimal" min="0" data-gst="1"', j.ServiceCharge) + '<div class="hint" style="margin:-6px 0 8px">Device not repaired: no final amount, only the service charge is billed.</div></div>';
+}
+function readResult(p) {
+  if (!BACKEND_V128) return { FinalAmount: v$(p + '-final') };
+  var un = v$(p + '-out') === 'Unrepaired';
+  return un ? { Outcome: 'Unrepaired', FinalAmount: '', ServiceCharge: v$(p + '-sc') } : { Outcome: 'Repaired', FinalAmount: v$(p + '-final'), ServiceCharge: '' };
+}
 function modeSel(id, cur) {
   var v = cur === 'Offline' ? 'Cash' : (cur || '');
   var list = v === 'Online' ? PAY_MODES.concat(['Online']) : PAY_MODES;   // an old 'Online' record keeps its value until changed (shown as an old option)
@@ -1346,9 +1369,9 @@ function addonErr(p) {
 function gstHint() {
   var h = $('gsthint'); if (!h) return;
   var p = $('d-final') ? 'd' : 'e', mode = (($('d-pay-mode') || $('e-mode')) || {}).value;
-  var fin = Number(($(p + '-final') || {}).value) || 0, add = addonTotal(readAddons(p)), sub = fin + add, g = gstOn(sub, mode);
-  h.textContent = !sub ? '' : (add ? 'Final ' + money(fin) + ' + add-ons ' + money(add) + (g ? ' + GST 18% ' + money(g) : '') + ' = Total ' + money(sub + g)
-    : (g ? 'Final ' + money(sub) + ' + GST 18% ' + money(g) + ' = Total ' + money(sub + g) : 'Total ' + money(sub)));
+  var un = ($(p + '-out') || {}).value === 'Unrepaired', fin = Number(($(p + (un ? '-sc' : '-final')) || {}).value) || 0, add = addonTotal(readAddons(p)), sub = fin + add, g = gstOn(sub, mode);
+  h.textContent = !sub ? '' : (add ? (un ? 'Service charge ' : 'Final ') + money(fin) + ' + add-ons ' + money(add) + (g ? ' + GST 18% ' + money(g) : '') + ' = Total ' + money(sub + g)
+    : (g ? (un ? 'Service charge ' : 'Final ') + money(sub) + ' + GST 18% ' + money(g) + ' = Total ' + money(sub + g) : 'Total ' + money(sub)));
   upiInline(sub, g, mode);
 }
 // UPI chosen as the payment option: show the scan-to-pay QR right here, with the amount already filled in
@@ -1564,7 +1587,7 @@ function openJob(id) {
   openModal('<div class="mh"><div class="mt">' + esc(j.JobID) + '</div>' + badge(k) + '</div>' +
     sec('Customer', kv('Store', j.Store || '-') + kv('Name', j.Customer) + kv('Phone', j.Phone, 'mono') + (fullAddr(j) ? kv('Address', fullAddr(j), '', true) : '') + (j.Email ? kv('Email', j.Email) : '')) +
     sec('Product', kv('Product', j.Product) + kv('Brand', j.Brand) + kv('Model', j.Model) + kv(j.IDType === 'IMEI' ? 'IMEI' : 'Serial no.', j.Serial, 'mono') + kv('Warranty', j.Warranty) + (j.PurchaseBillNo ? kv('Purchase bill', j.PurchaseBillNo) + kv('Purchase date', j.PurchaseDate) : '') + kv('Technician', j.Technician || 'Unassigned') + kv('Problem', j.Problem, '', true) + (j.Remarks ? kv('Remarks', j.Remarks, '', true) : '')) +
-    sec('Dates & money', kv('Received', j.Date, 'mono') + kv('Due', j.DueDate, 'mono') + kv('Final amount', money(j.FinalAmount), 'mono') + addonsOf(j).map(function (a) { return kv(a[0], money(a[1]), 'mono'); }).join('') + kv('Payment', j.Payment) + kv('Payment option', modeName(j.PaymentMode)) + kv('GST (18%)', j.GST ? money(j.GST) : '', 'mono') + kv('Total', hasBill(j) ? money(totalOf(j)) : '', 'mono') + (renewDue(j) ? kv('Renewal due', fmt(renewDue(j)), 'mono') : '') + kv('Delivered', j.DeliveryDate, 'mono')) +
+    sec('Dates & money', kv('Received', j.Date, 'mono') + kv('Due', j.DueDate, 'mono') + (Status_isDel(j) ? kv('Repair result', resultOf(j)) : '') + (isUnrep(j) ? kv('Service charge', money(j.ServiceCharge), 'mono') : kv('Final amount', money(j.FinalAmount), 'mono')) + addonsOf(j).map(function (a) { return kv(a[0], money(a[1]), 'mono'); }).join('') + kv('Payment', j.Payment) + kv('Payment option', modeName(j.PaymentMode)) + kv('GST (18%)', j.GST ? money(j.GST) : '', 'mono') + kv('Total', hasBill(j) ? money(totalOf(j)) : '', 'mono') + (renewDue(j) ? kv('Renewal due', fmt(renewDue(j)), 'mono') : '') + kv('Delivered', j.DeliveryDate, 'mono')) +
     (j.PartCheck ? sec('Part check', parseParts(j.PartCheck).map(function (r) { return kv(r.n, r.s + (r.t ? ' - ' + r.t : '')); }).join('')) : '') +
     (j.PhotoFolder ? '<div class="ds"><div class="dt">Intake photos</div><div class="ab"><button class="as" data-act="photos" data-id="' + esc(id) + '">View photos</button>' + (ROLE === 'owner' ? '<a class="ag" data-act="noop" target="_blank" rel="noopener" href="' + esc(j.PhotoFolder) + '">Open in Drive</a>' : '') + '</div></div>' : sec('Intake photos', kv('Photos', 'None'))) +
     othersSec(j) +
@@ -1602,7 +1625,7 @@ function saveStatus(btn, id) {
 function deliverMenu(id) {
   var j = byId(jobs, 'JobID', id); if (!j) return;
   openModal('<div class="mh"><div class="mt">Deliver ' + esc(id) + '</div></div><p style="color:var(--ink3);font-size:12px;margin-bottom:12px">' + esc(j.Customer) + ' · ' + esc(j.Product) + '</p>' +
-    fg('Final amount (Rs.)', 'd-final', 'type="number" inputmode="decimal" min="0" data-gst="1"', j.FinalAmount) + addonBox('d', j) + sel('Payment', 'd-pay', ['Paid', 'Due'], j.Payment === 'Due' ? 'Paid' : j.Payment) +
+    resultBox('d', j) + addonBox('d', j) + sel('Payment', 'd-pay', ['Paid', 'Due'], j.Payment === 'Due' ? 'Paid' : j.Payment) +
     modeSel('d-pay-mode', j.PaymentMode) + '<div class="hint" id="gsthint"></div><div id="upiqr" hidden></div>' +
     '<label class="chk"><input type="checkbox" id="d-sheet"> Customer has returned the job sheet (No Job Sheet, No Return)</label>' +
     '<button class="go" data-act="saveDeliver" data-id="' + esc(id) + '">Mark delivered</button><button class="no" data-act="close">Cancel</button>');
@@ -1612,7 +1635,7 @@ function saveDeliver(btn, id) {
   if (!$('d-sheet').checked) return fieldErr('d-sheet', 'No Job Sheet, No Return. Collect the job sheet first.');
   if (v$('d-pay') !== 'Due' && !v$('d-pay-mode')) return fieldErr('d-pay-mode', 'Choose a payment option');
   if (!addonErr('d')) return;
-  busy(btn, updRec('jobs', id, Object.assign({ Status: 'Delivered', FinalAmount: v$('d-final'), Payment: v$('d-pay'), PaymentMode: v$('d-pay-mode'), JobSheet: 'Yes' }, readAddons('d')))).then(function (rec) { replaceLocal('jobs', rec); closeModal(); renderAll(); toast(id + ' delivered'); }).catch(explain);
+  busy(btn, updRec('jobs', id, Object.assign({ Status: 'Delivered', Payment: v$('d-pay'), PaymentMode: v$('d-pay-mode'), JobSheet: 'Yes' }, readResult('d'), readAddons('d')))).then(function (rec) { replaceLocal('jobs', rec); closeModal(); renderAll(); toast(id + ' delivered'); }).catch(explain);
 }
 
 function openEditJob(id) {
@@ -1620,7 +1643,7 @@ function openEditJob(id) {
   openModal('<div class="mh"><div class="mt">Edit ' + esc(id) + '</div></div>' +
     fg('Customer name', 'e-cust', 'maxlength="80"', j.Customer) + storeSel('e-store', j.Store) + fg('Technician', 'e-tech', 'list="techs"', j.Technician) + dl('techs', techNames()) +
     '<div class="f2">' + (ROLE === 'owner' ? fg('Entry (received) date', 'e-date', 'type="date"', toISO(j.Date)) : '') + fg('Due date', 'e-due', 'type="date"', toISO(j.DueDate)) + fg('Mobile number', 'e-phone', 'type="tel" inputmode="numeric" maxlength="16"', j.Phone) + '</div>' +
-    addrBlock('e', j) + picker('e', j) + warrantySel('e-war', j.Warranty, j) + fg('Final amount (Rs.)', 'e-final', 'type="number" inputmode="decimal" min="0" data-gst="1"', j.FinalAmount) + addonBox('e', j) +
+    addrBlock('e', j) + picker('e', j) + warrantySel('e-war', j.Warranty, j) + resultBox('e', j) + addonBox('e', j) +
     sel('Payment', 'e-pay', j.Payment === 'Advance' ? ['Due', 'Advance', 'Paid'] : ['Due', 'Paid'], j.Payment) + modeSel('e-mode', j.PaymentMode) + '<div class="hint" id="gsthint"></div><div id="upiqr" hidden></div>' +
     '<div class="fg"><label class="fl" for="e-rem">Remarks</label><textarea class="fi" id="e-rem" rows="2">' + esc(j.Remarks) + '</textarea></div>' +
     '<button class="go" data-act="saveEdit" data-id="' + esc(id) + '">Save changes</button><button class="no" data-act="close">Cancel</button>');
@@ -1631,9 +1654,9 @@ function saveEdit(btn, id) {
   var j = byId(jobs, 'JobID', id); if (!j) return;
   var nm = v$('e-cust').trim(); if (!nm) return fieldErr('e-cust', 'Customer name is required');
   var pk = readPick('e', j.Serial || ''); if (!pk) return;
-  var data = { Customer: nm, Technician: v$('e-tech'), DueDate: v$('e-due'), Phone: ph.v, FinalAmount: v$('e-final'), Payment: v$('e-pay'), PaymentMode: v$('e-mode'), Remarks: v$('e-rem'), Store: v$('e-store') };
+  var data = { Customer: nm, Technician: v$('e-tech'), DueDate: v$('e-due'), Phone: ph.v, Payment: v$('e-pay'), PaymentMode: v$('e-mode'), Remarks: v$('e-rem'), Store: v$('e-store') };
   if (!addonErr('e')) return;
-  Object.assign(data, readAddons('e'));
+  Object.assign(data, readResult('e'), readAddons('e'));
   if (ROLE === 'owner' && $('e-date') && v$('e-date') && v$('e-date') !== toISO(j.Date)) data.Date = v$('e-date');
   var wr = readWarranty('e'); if (!wr) return;
   Object.keys(wr).forEach(function (k) { data[k] = wr[k]; });
@@ -2104,7 +2127,7 @@ function showHist(p) {
 function pickupStore(j) { return STORES.indexOf(j.Store) >= 0 ? j.Store : STORES[0]; }
 function pickupText(j, pointName) {
   var pt = PICKUP_POINTS.filter(function (x) { return x.name === pointName; })[0] || PICKUP_POINTS[0];
-  var amt = Number(j.FinalAmount) ? totalOf(j) : 0;
+  var amt = Number(amtRaw(j)) ? totalOf(j) : 0;
   var pay = '';
   if (j.Payment === 'Paid') pay = ' Payment is already received.';
   else if (amt) pay = ' Amount to pay: Rs. ' + amt + '.';
@@ -2313,8 +2336,8 @@ function gamt(qty, label, value) {
 }
 // amount line + amount in words, used by the challan and the job card
 function gBill(j) {
-  var inw = j.Warranty === 'In Warranty', total = totalOf(j), free = inw && !total, show = hasBill({ FinalAmount: j.FinalAmount }), adds = addonText(j);
-  return gamt('1', free ? 'Final amount' : 'Final amount' + (Number(j.GST) ? ' (incl. GST)' : '') + ' : Rs.', free ? '<b>NO CHARGE</b> (In Warranty)' : show ? esc(total.toLocaleString('en-IN')) : '') +
+  var inw = j.Warranty === 'In Warranty', total = totalOf(j), free = inw && !total, show = hasBill({ Outcome: j.Outcome, FinalAmount: j.FinalAmount, ServiceCharge: j.ServiceCharge }), adds = addonText(j), un = isUnrep(j), lbl = un ? 'Service charge (device not repaired)' : 'Final amount';
+  return gamt('1', free ? lbl : lbl + (Number(j.GST) ? ' (incl. GST)' : '') + ' : Rs.', free ? '<b>NO CHARGE</b> (In Warranty)' : show ? esc(total.toLocaleString('en-IN')) : '') +
     '<div class="aw"><b>Amount in words :</b> ' + esc(free ? 'No Charge (In Warranty)' : show ? rupeesInWords(total) : '') +
     (adds ? '<div style="margin-top:2px;font-size:11px"><b>Add-ons (optional) :</b> ' + esc(adds + (Number(j.GST) ? '; GST 18% Rs. ' + j.GST : '')) + '</div>' : '') + '</div>';
 }
@@ -2429,7 +2452,7 @@ function pDelivery(id) {
       gr0(gk('Customer Details', [['Name', j.Customer], ['Mobile', j.Phone], ['Email', gem(j.Email)], ['Address', fullAddr(j)]]), gtx(j.Problem, 'Problem Reported', gphotos(photos))) +
       gItem(jobItem(j), j.Serial, warrCell(j)) +
       gr(gk('Payment', [['Payment status', j.Payment], ['Payment option', modeName(j.PaymentMode)], ['Job sheet returned', j.JobSheet === 'Yes' ? 'Yes' : '']]),
-         gk('Amount', [['Final amount', j.FinalAmount ? money(j.FinalAmount) : (inw ? 'NO CHARGE' : '')]].concat(addonsOf(j).map(function (a) { return [a[0] === 'Antivirus' && j.AVEngineer ? 'Antivirus (by ' + j.AVEngineer + ')' : a[0], money(a[1])]; }), [['GST (18%)', j.GST ? money(j.GST) : ''], ['Total', has ? money(totalOf(j)) : '']]))) +
+         gk('Amount', [[isUnrep(j) ? 'Service charge (not repaired)' : 'Final amount', amtRaw(j) ? money(amtRaw(j)) : (inw ? 'NO CHARGE' : '')]].concat(addonsOf(j).map(function (a) { return [a[0] === 'Antivirus' && j.AVEngineer ? 'Antivirus (by ' + j.AVEngineer + ')' : a[0], money(a[1])]; }), [['GST (18%)', j.GST ? money(j.GST) : ''], ['Total', has ? money(totalOf(j)) : '']]))) +
       '<div class="aw"><b>Amount in words :</b> ' + esc(has ? (totalOf(j) === 0 && inw ? 'No Charge (In Warranty)' : rupeesInWords(totalOf(j))) : '') + '</div>' +
       gbox('Work Done', glines('', 2) + gAcc('Accessories returned')) +
       gtc('DELIVERY TERMS', [
@@ -2644,7 +2667,8 @@ document.addEventListener('keydown', function (e) {
     if (e.target.getAttribute && e.target.getAttribute('role') === 'button') e.target.click();
   }
 });
-document.addEventListener('input', function (e) { if (e.target.id && /-final$/.test(e.target.id)) gstHint(); });
+document.addEventListener('input', function (e) { if (e.target.id && /-(final|sc)$/.test(e.target.id)) gstHint(); });
+document.addEventListener('change', function (e) { var m = e.target.id && /^([de])-out$/.exec(e.target.id); if (m) { var un = e.target.value === 'Unrepaired'; $(m[1] + '-finw').hidden = un; $(m[1] + '-scw').hidden = !un; gstHint(); } });
 document.addEventListener('input', function (e) { if (e.target.id && /-serial$/.test(e.target.id)) { var p = e.target.selectionStart; e.target.value = e.target.value.toUpperCase(); try { e.target.setSelectionRange(p, p); } catch (x) {} } if (e.target.style && e.target.style.borderColor) e.target.style.borderColor = ''; if (e.target.id === 'd-final' || e.target.id === 'e-final') gstHint(); if (e.target.id === 'sSearch') renderJobs(); if (e.target.id === 'cSearch') renderChallans(); });
 document.addEventListener('change', function (e) {
   var t = e.target.id;
