@@ -259,6 +259,15 @@ ok(/Intake photos/.test($('mc').textContent)&&!!w.document.querySelector('[data-
     ok(a.length>1&&a.every((x,i)=>i===0||dv(a[i-1])<=dv(x)),'registers default to oldest received first');
     w.document.querySelector('[data-act=ordTog]').click(); const b2=ids(); ok(b2.length===a.length&&dv(b2[0])>=dv(b2[b2.length-1]),'toggle gives newest first'); w.document.querySelector('[data-act=ordTog]').click();
     w.BACKEND_V127=false; w.vendors.push({VendorJobID:'PW-V-9999',Status:'At Vendor',Product:'X',VendorName:'V'}); w.openEditVendor('PW-V-9999'); ok(!w.document.getElementById('x-reason')&&!!w.document.getElementById('x-work')&&!!w.document.getElementById('x-status'),'vendor edit without new backend only shows supported fields'); w.closeModal(); w.vendors.pop(); w.BACKEND_V127=true; }
+  // Support page
+  { click(w,'[data-act=nav][data-page=sup]'); const pg=w.document.getElementById('p-sup'); const txt=()=>pg.textContent;
+    ok(pg.classList.contains('on')&&/Quick warranty check/.test(txt())&&/Siliguri service centres/.test(txt())&&pg.querySelectorAll('.bc').length>=12,'Support page lists brands and centres');
+    click(w,'[data-act=supCat][data-val=mobile]'); ok(/OnePlus/.test(txt())&&!/Dell/.test(pg.querySelector('.bgrid').textContent),'Mobiles filter shows only mobile brands');
+    click(w,'[data-act=supCat][data-val=acc]'); ok(/Lapcare/.test(txt()),'Accessories filter shows the accessories centre');
+    click(w,'[data-act=supCat][data-val=all]'); let op='';w.open=u=>{op=u;return null}; setv(w,'sup-qb','dell'); setv(w,'sup-qs','ABC1234'); click(w,'[data-act=supQuick]'); ok(/dell\.com/.test(op),'quick check opens the chosen brand page');
+    setv(w,'sup-q','lenovo'); ok(/Computek/.test(txt())&&!/Samsung/.test(pg.querySelector('.bgrid').textContent),'support search filters');
+    ok(w.document.getElementById('fab').hidden===true,'floating New Job button hidden on Support');
+    click(w,'[data-act=nav][data-page=dash]'); ok(w.document.getElementById('fab').hidden===false,'floating button back on other pages'); }
   // Warranty checker and brand support
   { ok(w.brandSupport('HP').k==='hp'&&w.brandSupport('Realme').k==='realme'&&w.brandSupport('Lenovo IdeaPad').k==='lenovo'&&w.brandSupport('Unknown Co')===null,'brand names map to the right support entry');
     ok(w.SUPPORT.every(b=>/^https:\/\//.test(b.w)&&b.toll),'every brand has an https warranty page and a toll-free number');
@@ -266,7 +275,7 @@ ok(/Intake photos/.test($('mc').textContent)&&!!w.document.querySelector('[data-
     opened=''; w.warrantyCheck('Zebronics','X'); ok(opened===''&&/Choose the brand/.test(w.document.getElementById('mc').textContent),'unknown brand opens the support list instead');
     w.openSupport('lenovo'); ok(/Computek/.test(w.document.getElementById('mc').textContent)&&/Check warranty/.test(w.document.getElementById('mc').textContent),'support list shows Siliguri centres and the warranty button');
     w.openSupport(''); ok(/Lapcare/.test(w.document.getElementById('mc').textContent)&&/IT Service World/.test(w.document.getElementById('mc').textContent),'accessories centre listed'); w.closeModal();
-    ok(!!w.document.querySelector('[data-act=supportOpen]'),'Home has the support button'); }
+    ok(!!w.document.querySelector('.supbtn[data-page=sup]'),'Home has the support button'); }
   // Month filter in registers, no CSV export
   { const d=w.document; ok(!d.querySelector('[data-act=export]')&&!/Export CSV/.test(d.body.textContent),'CSV export buttons removed');
     const ym=w.ymOf(w.td()); const inp=d.getElementById('mf-jobs'); inp.value=ym; inp.dispatchEvent(new w.Event('change',{bubbles:true}));
