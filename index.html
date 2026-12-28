@@ -1317,9 +1317,9 @@ function readWarranty(p) {
 }
 function modeSel(id, cur) {
   var v = cur === 'Offline' ? 'Cash' : (cur || '');
-  var list = v === 'Online' ? PAY_MODES.concat(['Online']) : PAY_MODES;   // an old 'Online' record keeps its value until changed
+  var list = v === 'Online' ? PAY_MODES.concat(['Online']) : PAY_MODES;   // an old 'Online' record keeps its value until changed (shown as an old option)
   return '<div class="fg"><label class="fl" for="' + id + '">Payment option</label><select class="fi" id="' + id + '" data-gst="1"><option value="">-- select --</option>' +
-    list.map(function (m) { return '<option value="' + esc(m) + '"' + (m === v ? ' selected' : '') + '>' + esc(modeName(m) + (isDigital(m) ? ' (+18% GST)' : ' (no GST)')) + '</option>'; }).join('') + '</select></div>';
+    list.map(function (m) { return '<option value="' + esc(m) + '"' + (m === v ? ' selected' : '') + '>' + esc(m === 'Online' ? 'Online (old record) - choose UPI / Card' : m + (isDigital(m) ? ' (+18% GST)' : ' (no GST)')) + '</option>'; }).join('') + '</select></div>';
 }
 function addonBox(p, j) {
   j = j || {};
@@ -1677,11 +1677,15 @@ function impDate(v) {
 function impRow(raw, map, n) {
   var r = {}, note = [], err = [];
   IMP_FIELDS.forEach(function (f) { r[f] = map[f] === undefined ? '' : String(raw[map[f]] == null ? '' : raw[map[f]]).trim(); });
-  // register style: the "Payment" column may hold Cash / Online
-  var mv = (r.PaymentMode || r.Payment).toLowerCase();
-  if (/^(cash|cheque|offline)$/.test(mv)) { r.PaymentMode = 'Offline'; if (!/^(due|advance|paid)$/i.test(r.Payment)) r.Payment = ''; }
-  else if (/^(online|upi|card|gpay|phonepe|paytm|bank)/.test(mv)) { r.PaymentMode = 'Online'; if (!/^(due|advance|paid)$/i.test(r.Payment)) r.Payment = ''; note.push('Online: 18% GST is added'); }
-  else if (r.PaymentMode) { err.push('Payment mode must be Cash / Online'); }
+  // register style: the "Payment" column may hold a payment option instead of Paid / Due
+  var mv = (r.PaymentMode || r.Payment).toLowerCase().trim(), pm = '';
+  if (/^(cash|offline)$/.test(mv)) pm = 'Cash';
+  else if (/^(upi|gpay|google ?pay|phonepe|paytm|bhim|online)$/.test(mv)) pm = 'UPI';
+  else if (/^credit/.test(mv)) pm = 'Credit Card';
+  else if (/^debit/.test(mv)) pm = 'Debit Card';
+  else if (/^(card|cheque|bank)$/.test(mv)) { if (/^card$/.test(mv)) err.push('Card: write Credit Card or Debit Card'); else if (r.PaymentMode) err.push('Payment option must be UPI / Cash / Debit Card / Credit Card'); }
+  else if (r.PaymentMode) err.push('Payment option must be UPI / Cash / Debit Card / Credit Card');
+  if (pm) { r.PaymentMode = pm; if (!/^(due|advance|paid)$/i.test(r.Payment)) r.Payment = ''; if (pm !== 'Cash') note.push(pm + ': 18% GST is added'); }
   if (r.Payment && !/^(due|advance|paid)$/i.test(r.Payment)) { err.push('Payment must be Paid / Due / Advance'); }
   else if (r.Payment) r.Payment = r.Payment.charAt(0).toUpperCase() + r.Payment.slice(1).toLowerCase();
   var st = r.Status.toLowerCase();

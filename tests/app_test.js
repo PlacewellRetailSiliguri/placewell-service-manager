@@ -314,7 +314,7 @@ ok(/Intake photos/.test($('mc').textContent)&&!!w.document.querySelector('[data-
     const rows=w.csvParse(csv);ok(rows.length===4&&rows[1][2]==='93820 99616 / 98000 00000','CSV parser handles quotes and columns');
     const map=w.impMapHeaders(rows[0]);ok(map.Customer===1&&map.Phone===2&&map.Estimate===7&&map.PaymentMode===undefined&&map.Payment===9&&map.Status===10&&map.Date===0,'register column names are recognised');
     const a=w.impRow(rows[1],map,2),b=w.impRow(rows[2],map,3),c=w.impRow(rows[3],map,4);
-    ok(!a.err.length&&a.r.Phone==='9382099616'&&a.r.Product==='Laptop'&&a.r.PaymentMode==='Offline'&&a.r.Estimate==='1500'&&a.r.Status==='In Progress'&&a.r.ReadyDate==='today'&&a.r.Date==='2026-11-30','row 1 cleaned: first phone, Cash is the mode, Ready recognised, dd.mm.yyyy date');
+    ok(!a.err.length&&a.r.Phone==='9382099616'&&a.r.Product==='Laptop'&&a.r.PaymentMode==='Cash'&&a.r.Estimate==='1500'&&a.r.Status==='In Progress'&&a.r.ReadyDate==='today'&&a.r.Date==='2026-11-30','row 1 cleaned: first phone, Cash is the mode, Ready recognised, dd.mm.yyyy date');
     ok(b.err.length>=2,'row with no customer and a bad phone is flagged: '+b.err.join('|'));
     ok(!c.err.length&&c.r.Status==='Delivered'&&c.r.Payment==='Paid','delivered row with a final amount is marked Paid'); }
   // photos are optional: a job with no photos saves, and a job with only 2 photos saves
