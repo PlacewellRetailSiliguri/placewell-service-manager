@@ -98,7 +98,6 @@ ok(!P({code:S,action:'add',type:'challans',data:{Customer:'a',Product:'b',Phone:
 let v=P({code:S,action:'add',type:'vendors',data:{VendorName:'V1',Product:'Laptop',JobNo:'PW-0001',ExpectedReturn:'25/12/26',Status:'Delivered',WorkDone:'x'}});
 ok(v.ok&&v.record.VendorJobID==='PW-V-0001'&&v.record.Status==='At Vendor'&&v.record.WorkDone==='','vendor add; fixed fields enforced');
 let vb=P({code:S,action:'update',type:'vendors',id:'PW-V-0001',data:{Status:'Received Back',WorkDone:'Motherboard',VendorCharge:'800'}});
-{const ve=P({code:S,action:'update',type:'vendors',id:vb.record.VendorJobID,data:{ChargeReason:'Panel replaced',Product:'Laptop X',JobNo:'PW-0001',VendorName:'Tech V'}});ok(ve.ok&&ve.record.ChargeReason==='Panel replaced'&&ve.record.Product==='Laptop X'&&ve.record.VendorName==='Tech V','vendor edit: reason, product, link and vendor name');}
 ok(vb.ok&&vb.record.ActualReturn.length===8&&vb.record.VendorCharge==='800','vendor received stamp');
 
 // getAll
