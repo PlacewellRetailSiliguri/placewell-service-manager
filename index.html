@@ -334,6 +334,7 @@ button.mt2{cursor:pointer}button.mt2:hover,.mt2.on{border-color:var(--amber);bac
 .mlist{margin-top:12px;max-height:50vh;overflow:auto;border-top:1px solid var(--bd)}
 .mfw{display:flex;align-items:center;gap:8px;margin-left:auto}.mf{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--ink2)}.mf .fi{min-height:40px;padding:6px 10px;width:auto}.sh{flex-wrap:wrap;gap:8px}
 .supbtn{margin:0 0 12px;width:100%;justify-content:center}.sup{background:var(--s2);border:1px solid var(--bd2);border-radius:12px;padding:12px 14px;margin:10px 0}.supt{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}.supt small{color:var(--ink2);font-size:12.5px}.supc{margin-top:10px;border-top:1px solid var(--bd);padding-top:8px;display:grid;gap:8px}.supc>div{display:flex;flex-direction:column;gap:2px;font-size:13px;color:var(--ink2)}.supc b{color:var(--ink)}.supc a{color:var(--amber2)}
+.ordbtn{min-height:44px;padding:0 12px;font-size:13px}
 .mnote{font-size:12.5px;color:var(--ink3);margin-top:12px}
 @media(min-width:720px){.mgrid{grid-template-columns:repeat(3,1fr)}}
 @media(min-width:1100px){.mgrid{grid-template-columns:repeat(6,1fr)}.mt2 b{font-size:20px}}
@@ -387,18 +388,18 @@ button.mt2{cursor:pointer}button.mt2:hover,.mt2.on{border-color:var(--amber);bac
       <div class="ver" id="ver"></div>
     </div>
     <div class="page" id="p-job">
-      <div class="sh"><div class="st">Service Register</div><div class="mfw"><label class="mf"><span>Month</span><input class="fi" type="month" id="mf-jobs" data-mf="jobs" aria-label="Show jobs of one month"></label><button class="tb" data-act="mfClear" data-type="jobs">All months</button></div><button class="tb exp" data-act="importOpen"><span data-ic="download"></span> Import Excel</button><button class="tb exp" style="margin-left:8px" data-act="monthOpen"><span data-ic="download"></span> Monthly Excel</button></div>
+      <div class="sh"><div class="st">Service Register</div><div class="mfw"><button type="button" class="tb ordbtn" data-act="ordTog" aria-label="Change list order">Oldest first</button><label class="mf"><span>Month</span><input class="fi" type="month" id="mf-jobs" data-mf="jobs" aria-label="Show jobs of one month"></label><button class="tb" data-act="mfClear" data-type="jobs">All months</button></div><button class="tb exp" data-act="importOpen"><span data-ic="download"></span> Import Excel</button><button class="tb exp" style="margin-left:8px" data-act="monthOpen"><span data-ic="download"></span> Monthly Excel</button></div>
       <div class="sb"><span data-ic="search"></span><input id="sSearch" type="search" placeholder="Search job, customer, product, phone"></div>
       <div class="tabs" id="sTabs"></div>
       <div id="jobList"></div><div class="tbl-wrap" id="jobTable"></div>
     </div>
     <div class="page" id="p-chal">
-      <div class="sh"><div class="st">Challans</div><div class="mfw"><label class="mf"><span>Month</span><input class="fi" type="month" id="mf-challans" data-mf="challans" aria-label="Show challans of one month"></label><button class="tb" data-act="mfClear" data-type="challans">All months</button></div></div>
+      <div class="sh"><div class="st">Challans</div><div class="mfw"><button type="button" class="tb ordbtn" data-act="ordTog" aria-label="Change list order">Oldest first</button><label class="mf"><span>Month</span><input class="fi" type="month" id="mf-challans" data-mf="challans" aria-label="Show challans of one month"></label><button class="tb" data-act="mfClear" data-type="challans">All months</button></div></div>
       <div class="sb"><span data-ic="search"></span><input id="cSearch" type="search" placeholder="Search challan, customer, product"></div>
       <div id="chalList"></div><div class="tbl-wrap" id="chalTable"></div>
     </div>
     <div class="page" id="p-ven">
-      <div class="sh"><div class="st">Vendor Job Work</div><div class="mfw"><label class="mf"><span>Month</span><input class="fi" type="month" id="mf-vendors" data-mf="vendors" aria-label="Show vendor jobs of one month"></label><button class="tb" data-act="mfClear" data-type="vendors">All months</button></div><button class="tb exp" data-act="monthOpen"><span data-ic="download"></span> Monthly Excel</button></div>
+      <div class="sh"><div class="st">Vendor Job Work</div><div class="mfw"><button type="button" class="tb ordbtn" data-act="ordTog" aria-label="Change list order">Oldest first</button><label class="mf"><span>Month</span><input class="fi" type="month" id="mf-vendors" data-mf="vendors" aria-label="Show vendor jobs of one month"></label><button class="tb" data-act="mfClear" data-type="vendors">All months</button></div><button class="tb exp" data-act="monthOpen"><span data-ic="download"></span> Monthly Excel</button></div>
       <div class="tabs" id="vTabs"></div>
       <div id="venList"></div><div class="tbl-wrap" id="venTable"></div>
     </div>
@@ -431,6 +432,7 @@ var SHEET_API_FIXED = 'https://script.google.com/macros/s/AKfycbzkmmlVCbZ4mCoWj6
 var UPI_ID = 'q85971618@ybl';       // PhonePe UPI ID
 // The Challans tab is hidden: New Job already prints the customer challan. Set true to show it again (old challans stay in the Sheet either way).
 var SHOW_CHALLANS = false;
+var BACKEND_V127 = false;   // set true after the Apps Script is updated to v12.7 (unlocks editing the linked job, product, vendor name and reason on a vendor job)
 var UPI_NAME = 'PSS HEAD OFFICE';     // payee name shown in the customer's UPI app
 var COMPANY = {
   legal: 'Placewell Systems & Solutions Pvt. Ltd.',
@@ -902,6 +904,7 @@ function renderJobs() {
     if (sFilter !== 'All' && st !== sFilter) return false;
     return !q || [j.JobID, j.Customer, j.Product, j.Phone, j.Brand, j.Model, j.Serial].join(' ').toLowerCase().indexOf(q) >= 0;
   });
+  f = ordered(f, 'Date', 'JobID');
   $('jobList').innerHTML = f.length ? f.map(function (j) {
     var k = effStatus(j);
     return '<div class="item c-' + k + '" data-act="job" data-id="' + esc(j.JobID) + '" tabindex="0" role="button">' +
@@ -916,6 +919,7 @@ function renderJobs() {
 function renderChallans() {
   var q = $('cSearch').value.trim().toLowerCase();
   var f = challans.filter(inStore).filter(function (c) { return inMonthF('challans', c) && (!q || [c.ChallanID, c.Customer, c.Product, c.JobNo].join(' ').toLowerCase().indexOf(q) >= 0); });
+  f = ordered(f, 'Date', 'ChallanID');
   $('chalList').innerHTML = f.length ? f.map(function (c) {
     return '<div class="item c-Progress" data-act="challan" data-id="' + esc(c.ChallanID) + '" tabindex="0" role="button">' +
       '<div class="it"><span class="id">' + esc(c.ChallanID) + '</span><span class="badge b-Progress">' + esc(c.CallType || '') + '</span></div>' +
@@ -928,6 +932,7 @@ function renderChallans() {
 function renderVendors() {
   $('vTabs').innerHTML = tabsHTML(['All', 'At Vendor', 'Received Back', 'Delivered'], vFilter, 'vf');
   var f = vendors.filter(inStore).filter(function (v) { return inMonthF('vendors', v) && (vFilter === 'All' || v.Status === vFilter); });
+  f = ordered(f, 'SentDate', 'VendorJobID');
   var t = new Date(); t.setHours(0, 0, 0, 0);
   $('venList').innerHTML = f.length ? f.map(function (v) {
     var late = v.Status === 'At Vendor' && parseDMY(v.ExpectedReturn) && parseDMY(v.ExpectedReturn) < t;
@@ -950,7 +955,9 @@ var TBL = {
   challans: { idk: 'ChallanID', cols: [['ChallanID', 'Challan No', 'id'], ['Date', 'Date', 'date'], ['Store', 'Store'], ['Customer', 'Customer'], ['Phone', 'Phone'], ['Product', 'Product / Model', 'txt', 'prod'], ['Serial', 'Serial / IMEI'], ['CallType', 'Call type'], ['ServiceType', 'Service'], ['JobNo', 'Job No', 'id'], ['Problem', 'Problem', 'txt', 'wide']] },
   vendors: { idk: 'VendorJobID', cols: [['VendorJobID', 'Vendor Job', 'id'], ['JobNo', 'Job No', 'id'], ['SentDate', 'Sent', 'date'], ['_status', 'Status'], ['Store', 'Store'], ['Customer', 'Customer'], ['Product', 'Product'], ['Serial', 'Serial / IMEI'], ['Problem', 'Problem', 'txt', 'wide'], ['VendorName', 'Vendor'], ['VendorContact', 'Vendor phone'], ['VendorAddress', 'Vendor address', 'txt'], ['ExpectedReturn', 'Due back', 'date'], ['ActualReturn', 'Returned', 'date'], ['WorkDone', 'Work done', 'txt', 'wide'], ['VendorCharge', 'Vendor fee', 'num']] }
 };
-var sortState = { jobs: { k: 'JobID', d: -1 }, challans: { k: 'ChallanID', d: -1 }, vendors: { k: 'VendorJobID', d: -1 } };
+var listOrder = 1;   // 1 = oldest first (like the paper register), -1 = newest first
+var sortState = { jobs: { k: 'Date', d: 1 }, challans: { k: 'Date', d: 1 }, vendors: { k: 'SentDate', d: 1 } };
+function ordered(rows, dk, ik) { return rows.slice().sort(function (a, b) { var x = (parseDMY(a[dk]) || 0) - (parseDMY(b[dk]) || 0); if (x) return x * listOrder; var m = /(\d+)$/, p = m.exec(a[ik]), r = m.exec(b[ik]); return ((p ? +p[1] : 0) - (r ? +r[1] : 0)) * listOrder; }); }
 function numOf(v) { var n = parseFloat(String(v).replace(/,/g, '')); return isFinite(n) ? n : null; }
 function cellText(type, r, k) {
   if (k === '_status') return type === 'jobs' ? statusLabel(effStatus(r)) : r.Status;
@@ -1800,23 +1807,23 @@ function openEditVendor(id) {
   var v = byId(vendors, 'VendorJobID', id); if (!v) return;
   var st = ['At Vendor', 'Received Back', 'Delivered'].map(function (x) { return '<option' + (x === v.Status ? ' selected' : '') + '>' + x + '</option>'; }).join('');
   openModal('<div class="mh"><div class="mt" style="color:var(--purple)">Edit ' + esc(id) + '</div></div>' +
-    '<div class="fg"><label class="fl" for="x-job">Linked service job</label><select class="fi" id="x-job">' + jobOptions(v.JobNo) + '</select><div class="hint">Changing the job fills any empty product fields from it.</div></div>' +
+    (BACKEND_V127 ? '<div class="fg"><label class="fl" for="x-job">Linked service job</label><select class="fi" id="x-job">' + jobOptions(v.JobNo) + '</select><div class="hint">Changing the job fills any empty product fields from it.</div></div>' +
     fg('Customer', 'x-cust', '', v.Customer) + '<div class="f2">' + fg('Product', 'x-prod', '', v.Product) + fg('Brand / model', 'x-brand', '', v.Brand) + '</div>' +
     fg('Serial no. / IMEI', 'x-serial', 'autocapitalize="characters" maxlength="25"', v.Serial) + fg('Problem', 'x-prob', '', v.Problem) +
-    '<div class="f2">' + fg('Vendor', 'x-vendor', 'list="vnames"', v.VendorName) + fg('Vendor phone', 'x-vph', 'type="tel" inputmode="numeric" maxlength="16"', v.VendorContact) + '</div>' + dl('vnames', vendorNames()) +
+    '<div class="f2">' + fg('Vendor', 'x-vendor', 'list="vnames"', v.VendorName) + fg('Vendor phone', 'x-vph', 'type="tel" inputmode="numeric" maxlength="16"', v.VendorContact) + '</div>' + dl('vnames', vendorNames()) : '<div class="f2">' + fg('Vendor phone', 'x-vph', 'type="tel" inputmode="numeric" maxlength="16"', v.VendorContact) + '</div>') +
     fg('Vendor address', 'x-vaddr', 'maxlength="200"', v.VendorAddress) +
-    '<div class="f2">' + fg('Sent on', 'x-sent', 'type="date"', toISO(v.SentDate)) + fg('Expected back', 'x-exp', 'type="date"', toISO(v.ExpectedReturn)) + '</div>' +
-    fg('Work done by vendor', 'x-work', '', v.WorkDone) +
-    '<div class="fg"><label class="fl" for="x-reason">Reason for the charge / details</label><textarea class="fi" id="x-reason" rows="3" maxlength="400" placeholder="e.g. Motherboard repair, replaced charging IC">' + esc(v.ChargeReason || '') + '</textarea></div>' +
+    '<div class="f2">' + (BACKEND_V127 ? fg('Sent on', 'x-sent', 'type="date"', toISO(v.SentDate)) : '') + fg('Expected back', 'x-exp', 'type="date"', toISO(v.ExpectedReturn)) + '</div>' +
+    fg(BACKEND_V127 ? 'Work done by vendor' : 'Work done / reason for charge', 'x-work', '', v.WorkDone) +
+    (BACKEND_V127 ? '<div class="fg"><label class="fl" for="x-reason">Reason for the charge / details</label><textarea class="fi" id="x-reason" rows="3" maxlength="400" placeholder="e.g. Motherboard repair, replaced charging IC">' + esc(v.ChargeReason || '') + '</textarea></div>' : '') +
     fg('Vendor fee / charge (Rs.)', 'x-chg', 'type="number" inputmode="decimal" min="0"', v.VendorCharge) +
     '<div class="fg"><label class="fl" for="x-status">Status</label><select class="fi" id="x-status">' + st + '</select></div>' +
     '<button class="go" data-act="saveEditVendor" data-id="' + esc(id) + '">Save changes</button><button class="ap" data-act="saveEditVendor" data-print="1" data-id="' + esc(id) + '">Save &amp; print payment memo</button><button class="no" data-act="close">Cancel</button>');
 }
 function saveEditVendor(btn, id, print) {
-  if (!v$('x-vendor')) return fieldErr('x-vendor', 'Vendor name is required');
-  if (!v$('x-prod')) return fieldErr('x-prod', 'Product is required');
+  if (BACKEND_V127 && !v$('x-vendor')) return fieldErr('x-vendor', 'Vendor name is required');
+  if (BACKEND_V127 && !v$('x-prod')) return fieldErr('x-prod', 'Product is required');
   var vp = normPhone(v$('x-vph'), false); if (vp.err) return fieldErr('x-vph', vp.err);
-  var data = { JobNo: v$('x-job'), Customer: v$('x-cust'), Product: v$('x-prod'), Brand: v$('x-brand'), Serial: v$('x-serial'), Problem: v$('x-prob'), VendorName: v$('x-vendor'), VendorContact: vp.v, VendorAddress: v$('x-vaddr'),
+  var data = !BACKEND_V127 ? { VendorContact: vp.v, VendorAddress: v$('x-vaddr'), ExpectedReturn: v$('x-exp'), WorkDone: v$('x-work'), VendorCharge: v$('x-chg'), Status: v$('x-status') } : { JobNo: v$('x-job'), Customer: v$('x-cust'), Product: v$('x-prod'), Brand: v$('x-brand'), Serial: v$('x-serial'), Problem: v$('x-prob'), VendorName: v$('x-vendor'), VendorContact: vp.v, VendorAddress: v$('x-vaddr'),
     SentDate: v$('x-sent'), ExpectedReturn: v$('x-exp'), WorkDone: v$('x-work'), ChargeReason: v$('x-reason'), VendorCharge: v$('x-chg'), Status: v$('x-status') };
   busy(btn, updRec('vendors', id, data)).then(function (rec) { replaceLocal('vendors', rec); closeModal(); renderAll(); toast(id + ' updated'); if (print) pVPay(id); }).catch(explain);
 }
@@ -2422,6 +2429,7 @@ var ACTS = {
   warrChk: function (d) { warrantyCheck(picked(d.p + '-brand'), v$(d.p + '-serial')); },
   warrJob: function (d) { var j = byId(jobs, 'JobID', d.id); if (j) warrantyCheck(j.Brand, j.Serial); },
   supportOpen: function () { openSupport(''); }, pVPay: function (d) { pVPay(d.id); },
+  ordTog: function () { listOrder = -listOrder; ['jobs', 'challans', 'vendors'].forEach(function (t) { sortState[t].d = listOrder; }); [].forEach.call(document.querySelectorAll('.ordbtn'), function (b) { b.textContent = listOrder > 0 ? 'Oldest first' : 'Newest first'; }); renderAll(); },
   mfClear: function (d) { monF[d.type] = ''; var e = $('mf-' + d.type); if (e) e.value = ''; renderAll(); },
   monPrev: function () { monSel = ymShift(monSel || ymNow(), -1); monK = ''; renderDash(); }, monNext: function () { var n = ymShift(monSel || ymNow(), 1); monSel = n > ymNow() ? ymNow() : n; monK = ''; renderDash(); },
   monNow: function () { monSel = ''; monK = ''; renderDash(); }, monList: function (d) { monK = monK === d.k ? '' : d.k; renderDash(); },

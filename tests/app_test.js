@@ -17,7 +17,7 @@ async function demo(){
   click(w,'[data-act=newJob]');setv(w,'f-cust','<b>Test</b>');setv(w,'f-prodsel','Laptop');setv(w,'f-phone','9800011111');
   click(w,'[data-act=saveJob]');await sleep(30);
   ok(w.document.querySelectorAll('#jobList .item').length===5,'job added');
-  ok(!w.document.querySelector('#jobList .nm b')&&/<b>Test<\/b>/.test(w.document.querySelector('#jobList .nm').textContent),'customer name HTML escaped in list');
+  ok(!w.document.querySelector('#jobList .item:last-child .nm b')&&/<b>Test<\/b>/.test(w.document.querySelector('#jobList .item:last-child .nm').textContent),'customer name HTML escaped in list');
   ok(/PW-0006/.test(w.document.getElementById('mc').textContent),'detail opens with new id');
   // deliver flow
   click(w,'[data-act=deliver]');setv(w,'d-final','1200');setv(w,'d-pay','Paid');setv(w,'d-pay-mode','Cash');w.document.getElementById('d-sheet').checked=true;click(w,'[data-act=saveDeliver]');await sleep(30);
@@ -88,7 +88,7 @@ async function demo(){
   ok(w.csvCell('a,b')==='"a,b"'&&w.csvCell('say "hi"')==='"say ""hi"""'&&w.csvCell('-12')==='-12','CSV quoting');
   ok(/Payment pending/.test(w.document.getElementById('stats').textContent)&&w.document.getElementById('vfeed').children.length>=1,'dashboard: payment-pending stat + at-vendor list');
   // edit vendor charge after creation
-  click(w,'[data-act=nav][data-page=ven]');click(w,'#venList .item');click(w,'[data-act=editVendor]');setv(w,'x-chg','1250');setv(w,'x-work','Screen replaced');setv(w,'x-reason','Display panel changed, labour included');setv(w,'x-vendor','Technico Services');click(w,'[data-act=saveEditVendor]:not([data-print])');await sleep(30);
+  click(w,'[data-act=nav][data-page=ven]');click(w,'#venList .item');w.BACKEND_V127=true;click(w,'[data-act=editVendor]');setv(w,'x-chg','1250');setv(w,'x-work','Screen replaced');setv(w,'x-reason','Display panel changed, labour included');setv(w,'x-vendor','Technico Services');click(w,'[data-act=saveEditVendor]:not([data-print])');await sleep(30);
   ok(/1,250/.test(w.document.getElementById('venList').textContent)&&/1,250/.test(w.document.getElementById('venTable').textContent),'vendor charge editable after creation');
   // PWA + install UI
   const d=w.document;
@@ -253,6 +253,12 @@ ok(/Intake photos/.test($('mc').textContent)&&!!w.document.querySelector('[data-
     w.openModal('<div class="mt">T</div><input id="zz">'); 
     w.openModal('<div class="mt">Dlg</div>'); ok(w.document.getElementById('ov').firstElementChild.getAttribute('role')==='dialog'&&w.document.getElementById('ov').firstElementChild.getAttribute('aria-label')==='Dlg','dialogs are announced as dialogs'); w.closeModal(); }
   ok(w.document.getElementById('navChal').hidden===true,'Challan tab is hidden (New Job prints the customer challan)');
+  // default order oldest first, toggle, and the vendor edit form without the v12.7 backend
+  { const ids=()=>[...w.document.querySelectorAll('#jobList .item .id')].map(x=>x.textContent); w.renderJobs(); const a=ids();
+    const dv=x=>{const m=/(\d+)\/(\d+)\/(\d+)/.exec(w.jobs.find(j=>j.JobID===x).Date);return m?+m[3]*10000+m[2]*100+ +m[1]:0};
+    ok(a.length>1&&a.every((x,i)=>i===0||dv(a[i-1])<=dv(x)),'registers default to oldest received first');
+    w.document.querySelector('[data-act=ordTog]').click(); const b2=ids(); ok(b2.length===a.length&&dv(b2[0])>=dv(b2[b2.length-1]),'toggle gives newest first'); w.document.querySelector('[data-act=ordTog]').click();
+    w.BACKEND_V127=false; w.vendors.push({VendorJobID:'PW-V-9999',Status:'At Vendor',Product:'X',VendorName:'V'}); w.openEditVendor('PW-V-9999'); ok(!w.document.getElementById('x-reason')&&!!w.document.getElementById('x-work')&&!!w.document.getElementById('x-status'),'vendor edit without new backend only shows supported fields'); w.closeModal(); w.vendors.pop(); w.BACKEND_V127=true; }
   // Warranty checker and brand support
   { ok(w.brandSupport('HP').k==='hp'&&w.brandSupport('Realme').k==='realme'&&w.brandSupport('Lenovo IdeaPad').k==='lenovo'&&w.brandSupport('Unknown Co')===null,'brand names map to the right support entry');
     ok(w.SUPPORT.every(b=>/^https:\/\//.test(b.w)&&b.toll),'every brand has an https warranty page and a toll-free number');
