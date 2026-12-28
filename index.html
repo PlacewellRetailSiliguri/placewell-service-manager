@@ -403,6 +403,8 @@ button.mt2{cursor:pointer}button.mt2:hover,.mt2.on{border-color:var(--amber);bac
 #p-sup .tabs{margin-bottom:14px}
 .upibox{display:flex;gap:16px;align-items:center;background:var(--s2);border:1px solid var(--bd2);border-radius:14px;padding:14px;margin:6px 0 14px}.upiq{flex:none;width:190px;background:#fff;padding:8px;border-radius:12px}.upiq svg{display:block;width:100%;height:auto}.upia{font-family:var(--fh);font-size:30px;font-weight:800;color:var(--amber);margin-bottom:4px}.upit{font-size:13px;color:var(--ink2);line-height:1.45}.upis{margin-top:6px;font-size:12px;color:var(--ink3)}
 @media(max-width:520px){.upibox{flex-direction:column;text-align:center}.upiq{width:min(230px,70vw)}}
+.vwk{margin:6px 0;font-size:13px;color:var(--ink2);line-height:1.45}.vwk b{color:var(--ink)}.vwk .late{color:var(--red,#ff6b6b)}
+table.reg td.wide{min-width:190px}
 .mnote{font-size:12.5px;color:var(--ink3);margin-top:12px}
 @media(min-width:720px){.mgrid{grid-template-columns:repeat(3,1fr)}}
 @media(min-width:1100px){.mgrid{grid-template-columns:repeat(6,1fr)}.mt2 b{font-size:20px}}
@@ -666,6 +668,16 @@ function effStatus(j) {
 }
 function statusLabel(k) { return k === 'Progress' ? 'In Progress' : k; }
 function badge(k) { return '<span class="badge b-' + esc(k) + '">' + esc(statusLabel(k)) + '</span>'; }
+function daysBetween(a, b) { return a && b ? Math.max(0, Math.round((b - a) / 86400000)) : null; }
+function vendorProgress(v) {
+  var today = new Date(); today.setHours(0, 0, 0, 0);
+  var sent = parseDMY(v.SentDate), back = parseDMY(v.ActualReturn);
+  var dSent = daysBetween(sent, back || today), plural = function (n) { return n + (n === 1 ? ' day' : ' days'); };
+  if (v.Status === 'Delivered') return 'Delivered to the customer' + (v.ActualReturn ? ' (back from vendor ' + v.ActualReturn + ')' : '');
+  if (v.Status === 'Received Back') return 'Back from vendor' + (v.ActualReturn ? ' on ' + v.ActualReturn : '') + (dSent != null ? ' after ' + plural(dSent) : '') + '. Ready to deliver';
+  var due = parseDMY(v.ExpectedReturn), late = due && due < today ? ' (' + plural(daysBetween(due, today)) + ' late)' : '';
+  return 'With ' + (v.VendorName || 'vendor') + (dSent != null ? ' for ' + plural(dSent) : '') + (v.ExpectedReturn ? ', due back ' + v.ExpectedReturn : '') + late;
+}
 function vStatusKey(v) { return v.Status === 'Delivered' ? 'Delivered' : (v.Status === 'Received Back' ? 'Pending' : 'Vendor'); }
 function telHref(p) { var d = String(p || '').replace(/[^0-9+]/g, ''); return d.length >= 8 ? 'tel:' + d : ''; }
 function callBtn(p, big) { var h = telHref(p); return h ? '<a class="call" data-act="noop" href="' + esc(h) + '">' + ic('phone') + ' Call</a>' : ''; }
@@ -1019,7 +1031,8 @@ function renderVendors() {
       '<div class="it"><span class="id" style="color:var(--purple)">' + esc(v.VendorJobID) + '</span><span class="badge b-' + vStatusKey(v) + '">' + esc(v.Status) + '</span></div>' +
       '<div class="nm">' + esc(v.Customer || '—') + '</div>' +
       '<div class="pr">' + esc(v.Product) + ' → <span style="color:var(--purple)">' + esc(v.VendorName) + '</span></div>' +
-      '<div class="meta"><span>Sent ' + esc(v.SentDate) + '</span><span class="' + (late ? 'late' : '') + '">Due back ' + esc(v.ExpectedReturn || '—') + (late ? ' (late)' : '') + '</span>' +
+      '<div class="vwk"><div><b>Problem:</b> ' + esc(v.Problem || '—') + '</div><div><b>Work done:</b> ' + (v.WorkDone ? esc(v.WorkDone) : '<span class="mute">not updated yet</span>') + '</div><div class="' + (late ? 'late' : '') + '"><b>Status:</b> ' + esc(vendorProgress(v)) + '</div></div>' +
+      '<div class="meta"><span>Sent ' + esc(v.SentDate) + '</span>' +
       (v.VendorCharge ? '<span>' + esc(money(v.VendorCharge)) + '</span>' : '') + '</div></div>';
   }).join('') : emptyBox(vFilter !== 'All' || $('mf-vendors').value, 'No vendor jobs match', 'No vendor jobs yet', 'newVendor', '+ Send to Vendor');
   $('venTable').innerHTML = tableHTML('vendors', f);
@@ -1032,7 +1045,7 @@ function renderVendors() {
 var TBL = {
   jobs: { idk: 'JobID', cols: [['JobID', 'Job No', 'id'], ['Date', 'Received', 'date'], ['DueDate', 'Due', 'date'], ['_status', 'Status'], ['Store', 'Store'], ['Customer', 'Customer'], ['Phone', 'Phone'], ['Product', 'Product / Model', 'txt', 'prod'], ['Serial', 'Serial / IMEI'], ['Warranty', 'Warranty'], ['Problem', 'Problem', 'txt', 'wide'], ['Technician', 'Technician'], ['FinalAmount', 'Final', 'num'], ['Antivirus', 'Antivirus', 'num'], ['AMC', 'AMC', 'num'], ['GST', 'GST', 'num'], ['Payment', 'Payment'], ['PaymentMode', 'Mode'], ['DeliveryDate', 'Delivered', 'date']] },
   challans: { idk: 'ChallanID', cols: [['ChallanID', 'Challan No', 'id'], ['Date', 'Date', 'date'], ['Store', 'Store'], ['Customer', 'Customer'], ['Phone', 'Phone'], ['Product', 'Product / Model', 'txt', 'prod'], ['Serial', 'Serial / IMEI'], ['CallType', 'Call type'], ['ServiceType', 'Service'], ['JobNo', 'Job No', 'id'], ['Problem', 'Problem', 'txt', 'wide']] },
-  vendors: { idk: 'VendorJobID', cols: [['VendorJobID', 'Vendor Job', 'id'], ['JobNo', 'Job No', 'id'], ['SentDate', 'Sent', 'date'], ['_status', 'Status'], ['Store', 'Store'], ['Customer', 'Customer'], ['Product', 'Product'], ['Serial', 'Serial / IMEI'], ['Problem', 'Problem', 'txt', 'wide'], ['VendorName', 'Vendor'], ['VendorContact', 'Vendor phone'], ['VendorAddress', 'Vendor address', 'txt'], ['ExpectedReturn', 'Due back', 'date'], ['ActualReturn', 'Returned', 'date'], ['WorkDone', 'Work done', 'txt', 'wide'], ['VendorCharge', 'Vendor fee', 'num']] }
+  vendors: { idk: 'VendorJobID', cols: [['VendorJobID', 'Vendor Job', 'id'], ['JobNo', 'Job No', 'id'], ['SentDate', 'Sent', 'date'], ['_status', 'Status'], ['_progress', 'Product status', 'txt', 'wide'], ['Customer', 'Customer'], ['Product', 'Product'], ['VendorName', 'Vendor'], ['WorkDone', 'Work done / reason', 'txt', 'wide'], ['Problem', 'Problem reported', 'txt', 'wide'], ['ExpectedReturn', 'Due back', 'date'], ['ActualReturn', 'Returned', 'date'], ['VendorCharge', 'Vendor fee', 'num'], ['Serial', 'Serial / IMEI'], ['Store', 'Store'], ['VendorContact', 'Vendor phone'], ['VendorAddress', 'Vendor address', 'txt']] }
 };
 var listOrder = 1; try { if (localStorage.getItem('pw_order') === '-1') listOrder = -1; } catch (e) {}   // 1 = oldest first (like the paper register), -1 = newest first
 var sortState = { jobs: { k: 'Date', d: 1 }, challans: { k: 'Date', d: 1 }, vendors: { k: 'SentDate', d: 1 } };
@@ -1040,6 +1053,7 @@ function ordered(rows, dk, ik) { return rows.slice().sort(function (a, b) { var 
 function numOf(v) { var n = parseFloat(String(v).replace(/,/g, '')); return isFinite(n) ? n : null; }
 function cellText(type, r, k) {
   if (k === '_status') return type === 'jobs' ? statusLabel(effStatus(r)) : r.Status;
+  if (k === '_progress') return vendorProgress(r);
   return r[k] == null ? '' : String(r[k]);
 }
 function sortKeyVal(type, r, c) {

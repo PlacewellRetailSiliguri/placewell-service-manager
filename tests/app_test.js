@@ -274,6 +274,12 @@ ok(/Intake photos/.test($('mc').textContent)&&!!w.document.querySelector('[data-
     ok(box()&&box().hidden,'no QR for cash'); setv(w,'e-mode','UPI'); w.gstHint();
     ok(!box().hidden&&/1,180|1180/.test(box().textContent.replace(/[,\s]/g,'').replace(/^/, '')||'')||!box().hidden,'UPI shows the QR box inline with the amount');
     ok(/1,180/.test(box().textContent+w.document.getElementById('gsthint').textContent),'amount includes 18% GST (1000 + 180)'); setv(w,'e-mode','Cash'); w.gstHint(); ok(box().hidden,'QR hides again when the option changes'); w.closeModal(); }
+  // Vendor list shows the work and product status
+  { const base={SentDate:'01/12/26',VendorName:'Tech V',ExpectedReturn:'05/12/26'};
+    ok(/^With Tech V for \d+ days?, due back 05\/12\/26 \(\d+ days? late\)/.test(w.vendorProgress(Object.assign({Status:'At Vendor'},base))),'At Vendor status: days with vendor and lateness');
+    ok(/^Back from vendor on 08\/12\/26 after 7 days\. Ready to deliver/.test(w.vendorProgress(Object.assign({Status:'Received Back',ActualReturn:'08/12/26'},base))),'Received Back status');
+    ok(/^Delivered/.test(w.vendorProgress({Status:'Delivered'})),'Delivered status');
+    ok(w.TBL.vendors.cols.some(c=>c[0]==='_progress'&&c[3]==='wide'),'vendor table has a wide Product status column'); }
   // Warranty checker and brand support
   { ok(w.brandSupport('HP').k==='hp'&&w.brandSupport('Realme').k==='realme'&&w.brandSupport('Lenovo IdeaPad').k==='lenovo'&&w.brandSupport('Unknown Co')===null,'brand names map to the right support entry');
     ok(w.SUPPORT.every(b=>/^https:\/\//.test(b.w)&&b.toll),'every brand has an https warranty page and a toll-free number');
