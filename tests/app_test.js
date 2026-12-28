@@ -280,6 +280,8 @@ ok(/Intake photos/.test($('mc').textContent)&&!!w.document.querySelector('[data-
     ok(/^Back from vendor on 08\/12\/26 after 7 days\. Ready to deliver/.test(w.vendorProgress(Object.assign({Status:'Received Back',ActualReturn:'08/12/26'},base))),'Received Back status');
     ok(/^Delivered/.test(w.vendorProgress({Status:'Delivered'})),'Delivered status');
     ok(w.TBL.vendors.cols.some(c=>c[0]==='_progress'&&c[3]==='wide'),'vendor table has a wide Product status column'); }
+  { const mk=v=>w.impRow(['9382099616','Test','Laptop','x','x',v],{Phone:0,Customer:1,Product:2,Brand:3,Problem:4,PaymentMode:5},2);
+    ok(mk('Online').r.PaymentMode==='UPI'&&mk('GPay').r.PaymentMode==='UPI'&&mk('Credit card').r.PaymentMode==='Credit Card'&&mk('debit').r.PaymentMode==='Debit Card'&&mk('Offline').r.PaymentMode==='Cash'&&mk('Card').err.length>0,'import maps payment words to UPI / Cash / Debit Card / Credit Card'); }
   // New brands and products: JBL, boAt, Philips, CP Plus, Canon, MSI, Sony / PS5
   { const bs=w.brandSupport; ok(bs('JBL').k==='jbl'&&bs('boAt').k==='boat'&&bs('Philips').k==='philips'&&bs('CP Plus').k==='cpplus'&&bs('Canon').k==='canon'&&bs('MSI').k==='msi'&&bs('Sony').k==='sony'&&bs('Zebronics').k==='zebronics'&&bs('ZEB-EYE').k==='zebronics'&&bs('Asus').k==='asus','new brands map to support entries');
     ok(['Speaker / Headphone','CCTV / DVR'].every(p=>w.PRODUCTS.includes(p)&&w.BRANDS[p].length&&w.PART_LISTS[p].length),'new products have brands and part lists');
