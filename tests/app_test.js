@@ -295,6 +295,8 @@ ok(/Intake photos/.test($('mc').textContent)&&!!w.document.querySelector('[data-
     go('pw-7777'); ok(ids()[0]==='PW-7777'&&ids().length===1,'exact job ID search finds it even in an old month');
     w.document.querySelector('#p-job .sclr').click(); ok(S.value===''&&ids().length>=all&&w.document.getElementById('sInfo').textContent==='','clear button resets the search');
     w.jobs.splice(w.jobs.findIndex(j=>j.JobID==='PW-7777'),1); w.jobs.splice(w.jobs.findIndex(j=>j.JobID==='PW-7778'),1); w.renderJobs(); }
+  { const V=w.document.getElementById('vSearch'); V.value='zzzz-no-match'; V.dispatchEvent(new w.Event('input',{bubbles:true}));
+    ok(/0 matches for/.test(w.document.getElementById('vInfo').textContent),'vendor search shows a count'); V.value=''; V.dispatchEvent(new w.Event('input',{bubbles:true})); }
   // Repaired / Unrepaired
   { w.BACKEND_V128=true; const J={Status:'Delivered',FinalAmount:'900',ServiceCharge:'300',Outcome:'Unrepaired',GST:''};
     ok(w.subTotal(J)===300&&w.hasBill(J)&&w.resultOf(J)==='Unrepaired'&&w.resultOf({Status:'Delivered',FinalAmount:'500'})==='Repaired'&&w.subTotal({Status:'Delivered',FinalAmount:'500'})===500&&w.resultOf({Status:'Pending'})==='','unrepaired bills the service charge only; blank delivered result counts as Repaired');

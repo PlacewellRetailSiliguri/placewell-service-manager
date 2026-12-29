@@ -484,6 +484,7 @@ input[id$='-cust']{text-transform:uppercase}
     </div>
     <div class="page" id="p-ven">
       <div class="sh"><div class="st">Vendor Job Work</div><div class="mfw"><button type="button" class="tb ordbtn" data-act="ordTog" aria-label="Change list order">Newest first</button><div class="mbar" id="mb-vendors"></div></div><button class="tb exp" data-act="monthOpen"><span data-ic="download"></span> Monthly Excel</button></div>
+      <div class="sb"><span data-ic="search"></span><input id="vSearch" type="search" placeholder="Search vendor job, job no, customer, product, vendor" autocomplete="off"><button type="button" class="sclr" data-act="sClear" data-for="vSearch" aria-label="Clear search" hidden>&times;</button></div><div class="sinfo" id="vInfo" aria-live="polite"></div>
       <div class="tabs" id="vTabs"></div>
       <div id="venList"></div><div class="tbl-wrap" id="venTable"></div>
     </div>
@@ -1018,7 +1019,7 @@ function tabsHTML(list, cur, act, counts) {
 }
 
 // Universal search: every word must match somewhere; best matches (job ID, then customer, product ...) come first
-var relOn = { jobs: true, challans: true };   // true = best match first; clicking a column header switches to that column's order
+var relOn = { jobs: true, challans: true, vendors: true };   // true = best match first; clicking a column header switches to that column's order
 function searchScore(fields, qs) {
   var words = qs.toLowerCase().split(/\s+/).filter(Boolean), total = 0;
   for (var i = 0; i < words.length; i++) {
@@ -1085,11 +1086,17 @@ function renderChallans() {
 }
 
 function renderVendors() {
-  var vb = vendors.filter(inStore).filter(function (v) { return inMonthF('vendors', v); }), vc = { All: vb.length, 'At Vendor': 0, 'Received Back': 0, Delivered: 0 };
+  var q = $('vSearch').value.trim(), sc = {};
+  var vb = vendors.filter(inStore).filter(function (v) {
+    if (!q) return inMonthF('vendors', v);
+    var x = searchScore([[v.VendorJobID, 50], [v.JobNo, 45], [v.Customer, 40], [v.Product, 30], [v.Brand, 25], [v.VendorName, 25], [v.Serial, 20], [v.Problem, 10], [v.WorkDone, 10]], q); sc[v.VendorJobID] = x; return x >= 0;
+  }), vc = { All: vb.length, 'At Vendor': 0, 'Received Back': 0, Delivered: 0 };
   vb.forEach(function (v) { if (vc[v.Status] != null) vc[v.Status]++; });
   $('vTabs').innerHTML = tabsHTML(['All', 'At Vendor', 'Received Back', 'Delivered'], vFilter, 'vf', vc);
   var f = vb.filter(function (v) { return vFilter === 'All' || v.Status === vFilter; });
   f = ordered(f, 'SentDate', 'VendorJobID');
+  if (q && relOn.vendors) f.sort(function (a, b) { return sc[b.VendorJobID] - sc[a.VendorJobID]; });
+  searchInfo('vInfo', f.length, q, $('mf-vendors').value ? ' (all months)' : '');
   var t = new Date(); t.setHours(0, 0, 0, 0);
   $('venList').innerHTML = f.length ? f.map(function (v) {
     var late = v.Status === 'At Vendor' && parseDMY(v.ExpectedReturn) && parseDMY(v.ExpectedReturn) < t;
@@ -1101,7 +1108,7 @@ function renderVendors() {
       '<div class="meta"><span>Sent ' + esc(v.SentDate) + '</span>' +
       (v.VendorCharge ? '<span>' + esc(money(v.VendorCharge)) + '</span>' : '') + '</div></div>';
   }).join('') : emptyBox(vFilter !== 'All' || $('mf-vendors').value, 'No vendor jobs match', 'No vendor jobs yet', 'newVendor', '+ Send to Vendor');
-  $('venTable').innerHTML = tableHTML('vendors', f);
+  $('venTable').innerHTML = tableHTML('vendors', f, q && relOn.vendors ? 'rel' : '');
 }
 
 
@@ -2688,7 +2695,7 @@ var ACTS = {
   warrJob: function (d) { var j = byId(jobs, 'JobID', d.id); if (j) warrantyCheck(j.Brand, j.Serial); },
   supportOpen: function () { openSupport(''); }, pVPay: function (d) { pVPay(d.id); },
   sClear: function (d) { var i = $(d.for); if (i) { i.value = ''; i.focus(); } renderAll(); },
-  resetFilters: function () { sFilter = 'All'; vFilter = 'All'; ['mf-jobs', 'mf-challans', 'mf-vendors', 'sSearch'].forEach(function (i) { if ($(i)) $(i).value = ''; }); monF = { jobs: '', challans: '', vendors: '' }; renderAll(); },
+  resetFilters: function () { sFilter = 'All'; vFilter = 'All'; ['mf-jobs', 'mf-challans', 'mf-vendors', 'sSearch', 'cSearch', 'vSearch'].forEach(function (i) { if ($(i)) $(i).value = ''; }); monF = { jobs: '', challans: '', vendors: '' }; renderAll(); },
   ordTog: function () { listOrder = -listOrder; try { localStorage.setItem('pw_order2', String(listOrder)); } catch (e) {} ['jobs', 'challans', 'vendors'].forEach(function (t) { sortState[t].d = listOrder; }); [].forEach.call(document.querySelectorAll('.ordbtn'), function (b) { b.textContent = listOrder > 0 ? 'Oldest first' : 'Newest first'; }); renderAll(); },
   mfStep: function (d) { var n = ymNow(), b = monF[d.type] || n, x = ymShift(b, +d.step); monF[d.type] = x > n ? n : x; renderAll(); },
   mfSet: function (d) { monF[d.type] = d.v === 'this' ? ymNow() : (d.v === 'last' ? ymShift(ymNow(), -1) : ''); renderAll(); },
@@ -2734,7 +2741,7 @@ document.addEventListener('keydown', function (e) {
 });
 document.addEventListener('input', function (e) { if (e.target.id && /-(final|sc)$/.test(e.target.id)) gstHint(); });
 document.addEventListener('change', function (e) { var m = e.target.id && /^([de])-out$/.exec(e.target.id); if (m) { var un = e.target.value === 'Unrepaired'; $(m[1] + '-finw').hidden = un; $(m[1] + '-scw').hidden = !un; gstHint(); } });
-document.addEventListener('input', function (e) { if (e.target.id && /-serial$/.test(e.target.id)) { var p = e.target.selectionStart; e.target.value = e.target.value.toUpperCase(); try { e.target.setSelectionRange(p, p); } catch (x) {} } if (e.target.style && e.target.style.borderColor) e.target.style.borderColor = ''; if (e.target.id === 'd-final' || e.target.id === 'e-final') gstHint(); if (e.target.id === 'sSearch') { relOn.jobs = true; renderJobs(); } if (e.target.id === 'cSearch') { relOn.challans = true; renderChallans(); } });
+document.addEventListener('input', function (e) { if (e.target.id && /-serial$/.test(e.target.id)) { var p = e.target.selectionStart; e.target.value = e.target.value.toUpperCase(); try { e.target.setSelectionRange(p, p); } catch (x) {} } if (e.target.style && e.target.style.borderColor) e.target.style.borderColor = ''; if (e.target.id === 'd-final' || e.target.id === 'e-final') gstHint(); if (e.target.id === 'sSearch') { relOn.jobs = true; renderJobs(); } if (e.target.id === 'cSearch') { relOn.challans = true; renderChallans(); } if (e.target.id === 'vSearch') { relOn.vendors = true; renderVendors(); } });
 document.addEventListener('change', function (e) {
   var t = e.target.id;
   if (e.target.getAttribute('data-pick')) syncPick(e.target.getAttribute('data-pick'), t);
