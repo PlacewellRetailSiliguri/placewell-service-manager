@@ -4,6 +4,9 @@
    EVENTS (no inline handlers; ids are read from data- attributes)
    ===================================================================== */
 var ACTS = {
+  closing: function () { closeOff = 0; openClosing(); }, closeStep: function (d) { closeOff = Math.min(0, closeOff + Number(d.v)); openClosing(); },
+  closeShare: function () { var ms = dayStart(closeOff); window.open('https://wa.me/?text=' + encodeURIComponent(closingText(ms, closingData(ms))), '_blank', 'noopener'); },
+  techs: function () { openTechs(); }, techPeriod: function (d) { techDays = Number(d.v); openTechs(); },
   copyGst: function (d) { try { navigator.clipboard.writeText(d.v); toast('GSTIN copied'); } catch (e) { toast(d.v); } },
   login: function (d, el) { doLogin(el); }, logout: function () { logout(); }, sync: function () { syncAll(false); },
   nav: function (d) { document.querySelectorAll('.page').forEach(function (p) { p.classList.remove('on'); }); $('p-' + d.page).classList.add('on'); document.querySelectorAll('.nav').forEach(function (n) { n.classList.toggle('on', n.dataset.page === d.page); }); setFab(d.page); if (d.page === 'sup') renderSupport(); if (LIVE) syncAll(true); },
