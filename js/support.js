@@ -22,6 +22,7 @@ var SUPPORT = [
   { k: 'jbl', cats: 'audio', bg: '#ff6a00', fg: '#101010', n: 'JBL', m: /jbl|harman/i, w: 'https://support.jbl.com/in/en/product-registration', id: 'Purchase invoice date (JBL warranty is counted from the invoice; no serial lookup)', toll: '1800 102 0525', loc: 'https://support.jbl.com/in/en/service-center-locator' },
   { k: 'boat', cats: 'audio', bg: '#e11b22', fg: '#fff', n: 'boAt', m: /\bboat\b/i, w: 'https://support.boat-lifestyle.com', id: 'Invoice and registered mobile. Use "Claim your warranty" or "Track your Warranty Ticket" on the page', toll: '+91 22 4946 1882', email: 'info@imaginemarketingindia.com' },
   { k: 'philips', cats: 'audio', bg: '#0b5ed7', fg: '#fff', n: 'Philips', m: /philips/i, w: 'https://www.philips.co.in/c-w/support-home/warranty/warranty-bl', id: 'Purchase invoice and model number (12 months, PC monitors and accessories 36 months)', toll: '1800 102 2929', toll2: '1800 572 1800', email: 'philipshomeliving.shopsupport.india@versuni.com', loc: 'https://www.philips.co.in/c-w/service-locator.html' },
+  { k: 'tplink', cats: 'net,cctv', bg: '#4acbd6', fg: '#0b2b30', n: 'TP-Link', m: /tp[\s-]?link|tapo|archer|omada|vigi/i, w: 'https://www.tp-link.com/in/support/', id: 'Model number, serial number (label under the device) and the purchase invoice. Warranty and replacement line: 77700 13083, rma.in@tp-link.com', toll: '1800 209 4168', email: 'support.in@tp-link.com', loc: 'https://www.tp-link.com/in/support/replacement-warranty/' },
   { k: 'zebronics', cats: 'audio,cctv,acc', bg: '#1c1c1c', fg: '#ffcc00', n: 'Zebronics', m: /zebronics|zeb[\s-]?eye|zebster/i, w: 'https://support.zebronics.com/', id: 'Serial number and the purchase invoice (use "Register Warranty" / support on the page)', toll: '1800 121 1997', toll2: '044 4000 0004', email: 'support@zebronics.com', loc: 'https://zebronics.com/pages/service-centres' },
   { k: 'cpplus', cats: 'cctv', bg: '#0a3d91', fg: '#fff', n: 'CP Plus', m: /cp\s?plus/i, w: 'https://adityagroup.com/dedicated-servic-and-support', id: 'Serial number and the purchase invoice (warranty terms on cpplusworld.com)', toll: '1800 102 6526', email: 'support@cpplusworld.com' }
 ];
@@ -71,13 +72,13 @@ function currentPicked(p) { var b = $(p + '-brandsel') ? picked(p + '-brand') : 
 
 /* ---------- Support page: warranty check, brand support and Siliguri centres (office use) ---------- */
 var supCat = 'all', supQ = '';
-var SUP_CATS = [['all', 'All brands'], ['mobile', 'Mobiles'], ['laptop', 'Laptops & PCs'], ['printer', 'Printers'], ['audio', 'Speakers & Headphones'], ['cctv', 'CCTV'], ['cam', 'Cameras & Gaming'], ['acc', 'Accessories']];
+var SUP_CATS = [['all', 'All brands'], ['mobile', 'Mobiles'], ['laptop', 'Laptops & PCs'], ['printer', 'Printers'], ['audio', 'Speakers & Headphones'], ['cctv', 'CCTV'], ['net', 'Routers & Wi-Fi'], ['cam', 'Cameras & Gaming'], ['acc', 'Accessories']];
 function brandMark(b) {
   return '<span class="bm" style="background:' + b.bg + ';color:' + b.fg + '"><span>' + esc(b.n.slice(0, 2)) + '</span><img src="assets/brands/' + b.k + '.png" alt="" onerror="this.remove()"></span>';
 }
 function centreCats(c) { if (c.b === '*') return ['acc']; var b = SUPPORT.filter(function (x) { return x.k === c.b; })[0]; return b ? b.cats.split(',') : []; }
 function supBrandCard(b) {
-  var tags = b.cats.split(',').map(function (c) { return '<span class="tag">' + ({ mobile: 'Mobile', laptop: 'Laptop', printer: 'Printer', audio: 'Audio', cctv: 'CCTV', cam: 'Camera / Gaming' }[c] || c) + '</span>'; }).join('');
+  var tags = b.cats.split(',').map(function (c) { return '<span class="tag">' + ({ mobile: 'Mobile', laptop: 'Laptop', printer: 'Printer', audio: 'Audio', cctv: 'CCTV', net: 'Router', cam: 'Camera / Gaming' }[c] || c) + '</span>'; }).join('');
   return '<div class="bc">' + '<div class="bch">' + brandMark(b) + '<div><b>' + esc(b.n) + '</b><div>' + tags + '</div></div></div>' +
     '<div class="bnote">Warranty check needs: ' + esc(b.id) + '</div><div class="ab">' +
     '<button class="ap" data-act="supWarr" data-k="' + b.k + '">Check warranty</button>' +

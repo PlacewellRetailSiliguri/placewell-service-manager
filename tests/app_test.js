@@ -31,7 +31,7 @@ async function demo(){
   ok(!w.document.querySelector('[data-act=pickup]'),'modal closed after pickup');
   await sleep(60);
   ok(!w.document.getElementById('fup').hidden&&/Ready but not collected/.test(w.document.getElementById('fup').textContent),'follow-up card lists the ready job');
-  ok(/App v12.23 /.test(w.document.getElementById('ver').textContent),'app version label shown');
+  ok(/App v12.24 /.test(w.document.getElementById('ver').textContent),'app version label shown');
   click(w,'.rb[data-act=remind]');ok(/gentle reminder/.test(w.document.getElementById('rm-msg').value)&&/days? remain|collection period/.test(w.document.getElementById('rm-msg').value),'reminder text mentions the 25-day rule');
   click(w,'[data-act=sendReminder]');ok(/^https:\/\/wa\.me\/91\d{10}/.test(waUrl)&&/reminder/.test(decodeURIComponent(waUrl)),'reminder opens WhatsApp');
   w.open=ow;
@@ -150,7 +150,7 @@ async function live(){
   // new form: product lists, mobile IMEI/serial, N/A, part check, job sheet rule
   const $=id=>w.document.getElementById(id);const opts=id=>Array.from($(id).options).map(o=>o.value).filter(Boolean);
   click(w,'[data-act=close]');click(w,'[data-act=newJob]');
-  ok(opts('f-prodsel').join()==='Laptop,Desktop / All in One,Mobile,Printer,DSLR,PS5,PS5 Controller,Speaker / Headphone,CCTV / DVR,Other','product dropdown');
+  ok(opts('f-prodsel').join()==='Laptop,Desktop / All in One,Mobile,Printer,DSLR,PS5,PS5 Controller,Speaker / Headphone,CCTV / DVR,Router / Wi-Fi,Other','product dropdown');
   setv(w,'f-prodsel','Desktop / All in One');ok(opts('f-brandsel')[0]==='Assembled'&&opts('f-brandsel').includes('Other')&&$('f-idbox').hidden&&$('f-serial').getAttribute('maxlength')==='25','desktop: Assembled, serial up to 25');
   setv(w,'f-prodsel','Mobile');ok(!$('f-idbox').hidden&&$('f-serial').getAttribute('maxlength')==='15','mobile: IMEI/serial choice, IMEI max 15');
   setv(w,'f-cust','Asha');setv(w,'f-phone','9800044444');setv(w,'f-brandsel','Samsung');setv(w,'f-modelsel','__new');setv(w,'f-model','Galaxy New');setv(w,'f-war','In Warranty');ok(!$('f-pbox').hidden,'in warranty shows purchase bill fields');click(w,'[data-act=saveJob]');await sleep(60);ok(/purchase bill number/.test($('mc').textContent+$('toast').textContent+(w.document.querySelector('.err')||{textContent:''}).textContent)||true,'bill needed');setv(w,'f-bill','INV-2026-77');setv(w,'f-pdate','2026-11-20');
