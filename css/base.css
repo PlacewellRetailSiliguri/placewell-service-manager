@@ -269,3 +269,25 @@ body.r-tech .w{display:none!important}
 }
 
 .stlabel{display:none;font-family:var(--fh);font-size:12px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:var(--amber)}
+
+/* dashboard layout refinements */
+.qa{margin-bottom:14px}
+.qa-r{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.qa .supbtn{margin:10px 0 0}
+.qa .tb{min-height:46px;justify-content:center}
+@media(max-width:959px){
+  #p-dash.on{display:flex;flex-direction:column}
+  #p-dash>.instcard,#p-dash>.banner{order:0}
+  #p-dash>.stats{order:1}
+  #p-dash>#fup,#p-dash>#dashlist{order:2}
+  #p-dash>.qa{order:3}
+  #p-dash>#money{order:4}
+  #p-dash>.dash2{order:5}
+  #p-dash>#renew{order:6}
+  #p-dash>#coCard{order:7}
+  #p-dash>.ver{order:8}
+  .rens{display:flex;overflow-x:auto;gap:8px;padding-bottom:8px;scroll-snap-type:x proximity}
+  .rens .ren{flex:0 0 96px;scroll-snap-align:start}
+  .dash2{display:block}
+}
+#techBtn[hidden]{display:none!important}

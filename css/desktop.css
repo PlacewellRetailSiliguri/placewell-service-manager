@@ -12,7 +12,7 @@
   .stat b{font-size:32px}
   .ct{font-size:15px;letter-spacing:.2px;color:var(--ink)}
   #p-dash.on{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px;align-content:start}
-  #p-dash>.stats,#p-dash>.money,#p-dash>#renew,#p-dash>.ver,#p-dash>.banner,#p-dash>.dash2{grid-column:1/-1}
+  #p-dash>.stats,#p-dash>.qa,#p-dash>.money,#p-dash>#renew,#p-dash>.ver,#p-dash>.banner,#p-dash>.dash2{grid-column:1/-1}
   #p-dash>.card{margin-bottom:16px}
   #p-dash>.supbtn{grid-column:1/-1;justify-self:start;width:auto;padding:0 18px;margin-bottom:16px;background:rgba(255,152,0,.08);border-color:rgba(255,152,0,.35);color:var(--amber2)}
   .page{padding:28px 36px}
@@ -51,7 +51,8 @@
   .sheet .ab>*{flex:0 0 auto!important;width:auto!important}
 }
 
-@media(min-width:1300px){.stats{grid-template-columns:repeat(7,1fr)}}
+@media(min-width:1300px){.stats{grid-template-columns:repeat(4,1fr)}}
+@media(min-width:960px){.qa{display:grid;grid-template-columns:1fr 1fr 1.6fr;gap:12px}.qa .supbtn{margin:0;width:100%;justify-self:stretch}.qa-r{display:contents}}
 .tbl-wrap{display:none}.exp{display:none}
 .dash2{display:block}
 @media(min-width:960px){
