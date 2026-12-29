@@ -1,6 +1,6 @@
 // Settings you may edit: backend URL, UPI, version, stores
 'use strict';
-var APP_VERSION = 'v12.28 2026-12-29';   // shown at the bottom of Home; bump with tools/bump_version.py
+var APP_VERSION = 'v12.29 2026-12-29';   // shown at the bottom of Home; bump with tools/bump_version.py
 /* =====================================================================
    SETTINGS YOU MAY EDIT
    ===================================================================== */
@@ -34,5 +34,6 @@ var PICKUP_POINTS = [            // shown in the "Ready for pickup" message. Edi
   { name: 'City Centre', where: 'Placewell Retail, NH-31, Ground Floor, Shop No. B-18, City Centre, Siliguri', tel: '0353-2571291, 93331-17200',
     head: ['NH-31, Ground Floor, Shop No. B-18,', 'City Centre, Siliguri'] }
 ];
+var TECH_ALIAS = { BISWA: 'BISWAJIT' };   // short spellings that are the same person; saved under the full name
 var KNOWN_TECHS = ['ROHAN'];       // starting suggestions. Add your technicians here, e.g. ['Rohan', 'Name2', 'Name3']. Any new name typed in a job is also remembered.
 var KNOWN_VENDORS = [];            // same for vendors

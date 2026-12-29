@@ -27,7 +27,7 @@ function sec(t, inner) { return '<div class="ds"><div class="dt">' + esc(t) + '<
 function fg(label, id, attrs, value) { return '<div class="fg"><label class="fl" for="' + id + '">' + esc(label) + '</label><input class="fi" id="' + id + '" value="' + esc(value || '') + '" ' + (attrs || '') + '></div>'; }
 function sel(label, id, opts, cur) { return '<div class="fg"><label class="fl" for="' + id + '">' + esc(label) + '</label><select class="fi" id="' + id + '">' + opts.map(function (o) { return '<option' + (o === cur ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select></div>'; }
 function dl(id, arr) { return '<datalist id="' + id + '">' + arr.map(function (x) { return '<option value="' + esc(x) + '">'; }).join('') + '</datalist>'; }
-function techNames() { return uniq(KNOWN_TECHS.concat(jobs.map(function (j) { return j.Technician; })).map(normName)); }
+function techNames() { return uniq(KNOWN_TECHS.concat(jobs.map(function (j) { return j.Technician; })).map(normTech)); }
 function vendorNames() { return uniq(KNOWN_VENDORS.concat(vendors.map(function (v) { return v.VendorName; }))); }
 function v$(id) { var e = $(id); return e ? e.value.trim() : ''; }
 function jobOptions(cur) { return '<option value="">-- none --</option>' + jobs.map(function (j) { return '<option value="' + esc(j.JobID) + '"' + (j.JobID === cur ? ' selected' : '') + '>' + esc(j.JobID + ' · ' + j.Customer) + '</option>'; }).join(''); }

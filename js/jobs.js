@@ -16,7 +16,7 @@ function saveJob(btn) {
   var ph = normPhone(v$('f-phone'), true); if (ph.err) return fieldErr('f-phone', ph.err);
   var dup = openSerialDup(pk.Serial);
   if (dup && !confirm('This serial number is already in ' + dup.JobID + ' (' + dup.Customer + ', ' + dup.Status + '). Save another job anyway?')) return;
-  var data = { Date: v$('f-date'), DueDate: v$('f-due'), Customer: normName(v$('f-cust')), Phone: ph.v, Product: pk.Product, Brand: pk.Brand, Model: pk.Model, IDType: pk.IDType, Serial: pk.Serial, Problem: v$('f-prob'), Technician: normName(v$('f-tech')), Store: v$('f-store') };
+  var data = { Date: v$('f-date'), DueDate: v$('f-due'), Customer: normName(v$('f-cust')), Phone: ph.v, Product: pk.Product, Brand: pk.Brand, Model: pk.Model, IDType: pk.IDType, Serial: pk.Serial, Problem: v$('f-prob'), Technician: normTech(v$('f-tech')), Store: v$('f-store') };
   if (!addonErr('f')) return;
   var adds = readAddons('f'); Object.keys(adds).forEach(function (k) { if (adds[k]) data[k] = adds[k]; });
   var wr = readWarranty('f'); if (!wr) return;
@@ -113,7 +113,7 @@ function saveEdit(btn, id) {
   var j = byId(jobs, 'JobID', id); if (!j) return;
   var nm = normName(v$('e-cust')); if (!nm) return fieldErr('e-cust', 'Customer name is required');
   var pk = readPick('e', j.Serial || ''); if (!pk) return;
-  var data = { Customer: nm, Technician: normName(v$('e-tech')), DueDate: v$('e-due'), Phone: ph.v, Payment: v$('e-pay'), PaymentMode: v$('e-mode'), Remarks: v$('e-rem'), Store: v$('e-store') };
+  var data = { Customer: nm, Technician: normTech(v$('e-tech')), DueDate: v$('e-due'), Phone: ph.v, Payment: v$('e-pay'), PaymentMode: v$('e-mode'), Remarks: v$('e-rem'), Store: v$('e-store') };
   if (!addonErr('e')) return;
   Object.assign(data, readResult('e'), readParts('e'), readAddons('e'));
   if (ROLE === 'owner' && $('e-date') && v$('e-date') && v$('e-date') !== toISO(j.Date)) data.Date = v$('e-date');

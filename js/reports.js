@@ -50,7 +50,7 @@ function techData(days) {
   var from = days ? dayStart(-days) : 0, m = {};
   jobs.filter(inStore).forEach(function (j) {
     var d = parseDMY(j.Date); if (from && (!d || d.getTime() < from)) return;
-    var n = normName(j.Technician) || '(not assigned)';
+    var n = normTech(j.Technician) || '(not assigned)';
     var r = m[n] || (m[n] = { n: n, jobs: 0, dlv: 0, open: 0, unrep: 0, days: 0, dn: 0, cash: 0, profit: 0 });
     r.jobs++;
     if (j.Status === 'Delivered') {
