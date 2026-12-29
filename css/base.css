@@ -293,3 +293,4 @@ body.r-tech .w{display:none!important}
   .dash2{display:block}
 }
 #techBtn[hidden]{display:none!important}
+.ap.ghost{background:transparent!important;color:var(--amber);border:2px solid var(--amber)}

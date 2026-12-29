@@ -136,10 +136,11 @@ function openEditVendor(id) {
     fg('Vendor address', 'x-vaddr', 'maxlength="200"', v.VendorAddress) +
     '<div class="f2">' + (BACKEND_V127 ? fg('Sent on', 'x-sent', 'type="date"', toISO(v.SentDate)) : '') + fg('Expected back', 'x-exp', 'type="date"', toISO(v.ExpectedReturn)) + '</div>' +
     fg(BACKEND_V127 ? 'Work done by vendor' : 'Work done / reason for charge', 'x-work', '', v.WorkDone) +
-    (BACKEND_V127 ? '<div class="fg"><label class="fl" for="x-reason">Reason for the charge / details</label><textarea class="fi" id="x-reason" rows="3" maxlength="400" placeholder="e.g. Motherboard repair, replaced charging IC">' + esc(v.ChargeReason || '') + '</textarea></div>' : '') +
-    fg('Vendor fee / charge (Rs.)', 'x-chg', 'type="number" inputmode="decimal" min="0"', v.VendorCharge) +
     '<div class="fg"><label class="fl" for="x-status">Status</label><select class="fi" id="x-status">' + st + '</select></div>' +
-    '<button class="go" data-act="saveEditVendor" data-id="' + esc(id) + '">Save changes</button><button class="ap" data-act="saveEditVendor" data-print="1" data-id="' + esc(id) + '">Save &amp; print payment memo</button><button class="no" data-act="close">Cancel</button>');
+    (BACKEND_V127 ? '<div class="fg"><label class="fl" for="x-reason">Reason for the charge / details</label><textarea class="fi" id="x-reason" rows="2" maxlength="400" placeholder="e.g. Motherboard repair, replaced charging IC">' + esc(v.ChargeReason || '') + '</textarea></div>' : '') +
+    fg('Vendor fee / charge (Rs.)', 'x-chg', 'type="number" inputmode="decimal" min="0"', v.VendorCharge) +
+    '<p class="hint" style="margin:4px 0 10px"><b>Save changes</b> only saves. <b>Save &amp; print memo</b> saves and then opens the vendor payment memo (product, work done, reason and fee) so you can print it for the vendor.</p>' +
+    '<button class="go" data-act="saveEditVendor" data-id="' + esc(id) + '">Save changes</button><button class="ap ghost" title="Saves, then opens the vendor payment memo to print" data-act="saveEditVendor" data-print="1" data-id="' + esc(id) + '">Save &amp; print memo</button><button class="no" data-act="close">Cancel</button>');
 }
 function saveEditVendor(btn, id, print) {
   if (BACKEND_V127 && !v$('x-vendor')) return fieldErr('x-vendor', 'Vendor name is required');

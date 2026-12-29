@@ -22,6 +22,8 @@
   .sheet #mc>*{grid-column:1/-1}
   .sheet #mc>.fg{grid-column:auto}
   .sheet #mc>.fg:has(#f-store),.sheet #mc>.fg:has(#e-store){grid-column:1/-1}
+  .sheet #mc>.fg:has(#x-job){grid-column:1/-1}
+  .sheet #mc>.fg:has(#x-reason){grid-column:span 2}
   #p-dash>#fup,#p-dash>#dashlist{grid-column:1/-1}
   #p-dash:has(#dashlist:not([hidden])):has(#fup:not([hidden]))>#fup,#p-dash:has(#dashlist:not([hidden])):has(#fup:not([hidden]))>#dashlist{grid-column:auto}
   .sheet .mh{position:sticky;top:-12px;background:var(--s1);z-index:3;padding:6px 0 10px}
