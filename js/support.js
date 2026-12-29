@@ -171,7 +171,7 @@ function renderCompany() {
     return '<div class="cost"><b>' + esc(x.name) + '</b><span>' + esc(x.head.join(' ')) + '</span></div>';
   }).join('');
   if ($('tbPh')) $('tbPh').innerHTML = svc ? 'Service <a href="tel:+91' + svc + '">' + esc(svc) + '</a>' : '';
-  if ($('tbInfo')) $('tbInfo').innerHTML = '<b>' + esc(COMPANY.legal) + '</b><span>' + [svc ? 'Service ' + svc : '', ivr ? 'IVR ' + ivr : '', web[0] || '', web[1] || ''].filter(Boolean).map(esc).join(' &nbsp;&middot;&nbsp; ') + '</span><span>' + (gst ? 'GSTIN ' + esc(gst) + ' &nbsp;&middot;&nbsp; ' : '') + esc((PICKUP_POINTS[0].head.join(' ') || '')) + '</span>';
+  if ($('tbInfo')) $('tbInfo').innerHTML = '<b>' + esc(COMPANY.legal) + '</b><span>' + [svc ? 'Service ' + svc : '', ivr ? 'IVR ' + ivr : ''].filter(Boolean).map(esc).join(' &nbsp;&middot;&nbsp; ') + '</span><span class="tbx">' + [web[0] || '', web[1] || ''].filter(Boolean).map(esc).join(' &nbsp;&middot;&nbsp; ') + '</span><span class="tbx">' + (gst ? 'GSTIN ' + esc(gst) + ' &nbsp;&middot;&nbsp; ' : '') + esc((PICKUP_POINTS[0].head.join(' ') || '')) + '</span>';
   host.innerHTML = '<div class="coh"><img src="assets/logo.jpg" alt="Placewell Retail"><div><div class="ct">' + esc(COMPANY.legal) + '</div><div class="cosub">Siliguri, North Bengal and Sikkim</div></div></div>' +
     '<div class="cost-w">' + stores + '</div>' +
     '<div class="cob">' +
