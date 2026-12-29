@@ -200,7 +200,8 @@ svg.ic{width:20px;height:20px;flex-shrink:0;display:block}
 .eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:46px;height:46px;border:0;background:none;color:var(--ink2);display:flex;align-items:center;justify-content:center;cursor:pointer;border-radius:10px}
 .eye svg.ic{width:24px;height:24px}
 body.r-tech .w{display:none!important}
-.sidelogo,.sidecap,.tbtitle{display:none}
+.sidelogo,.sidecap{display:none}
+.tbinfo{display:none}
 @media(hover:hover){.item:hover{border-color:var(--amber)}.tab:hover{border-color:var(--amber);color:var(--ink)}.pi:hover{border-color:var(--amber)}.tb:hover{border-color:var(--amber)}.go:hover,.add:hover,.fab:hover{filter:brightness(1.08)}.nav:hover{color:var(--ink)}.act:hover{background:rgba(255,255,255,.03)}.ab button:hover,.ab a:hover{background:rgba(255,255,255,.05)}.no:hover{border-color:var(--ink3)}}
 /* tablets and up: centred dialogs instead of bottom sheets */
 @media(min-width:720px){
@@ -250,3 +251,18 @@ body.r-tech .w{display:none!important}
 .cob a{text-decoration:none;display:inline-flex;align-items:center}
 .cogst{font-size:12px;color:var(--ink2)}
 .sclr2{margin-left:6px;min-height:26px;padding:0 10px;font-size:12px;border-radius:6px}
+
+/* header: company name/phone beside the logo (phone) and a details block in the middle (desktop) */
+.tbtitle{min-width:0;line-height:1.15}
+@media(max-width:959px){.topbar .tbtitle{order:1}}
+.tbtitle b{display:block;font-family:var(--fh);font-size:14px;font-weight:800;white-space:nowrap}
+.tbtitle span{display:block;font-size:11px;color:var(--ink3);white-space:nowrap}
+.tbtitle .tbph a{color:var(--amber);text-decoration:none;font-weight:700}
+.tbsub{display:none!important}
+@media(min-width:960px){
+  .tbsub{display:block!important}.tbph{display:none!important}
+  .tbtitle b{font-size:22px;line-height:1.1}.tbtitle span{font-size:13px}
+  .tbinfo{display:block;margin:0 auto;padding:0 24px;font-size:12px;line-height:1.5;color:var(--ink2);text-align:center;min-width:0}
+  .tbinfo b{display:block;font-family:var(--fh);font-size:14px;color:var(--ink);letter-spacing:.2px}
+  .tbinfo span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
