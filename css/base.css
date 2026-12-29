@@ -238,3 +238,15 @@ body.r-tech .w{display:none!important}
   .main{scroll-behavior:smooth}
 }
 @media(min-width:1500px){.page{max-width:1400px}}
+
+/* company card (Home) */
+.co{margin-top:16px}
+.coh{display:flex;gap:12px;align-items:center;margin-bottom:10px}
+.coh img{width:64px;height:auto;border-radius:6px;flex:none}
+.cosub{font-size:12px;color:var(--ink3)}
+.cost-w{display:grid;gap:8px;margin-bottom:10px}
+.cost{font-size:13px;line-height:1.35}.cost b{display:block}.cost span{color:var(--ink2)}
+.cob{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.cob a{text-decoration:none;display:inline-flex;align-items:center}
+.cogst{font-size:12px;color:var(--ink2)}
+.sclr2{margin-left:6px;min-height:26px;padding:0 10px;font-size:12px;border-radius:6px}

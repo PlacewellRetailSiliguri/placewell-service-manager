@@ -4,6 +4,7 @@
    EVENTS (no inline handlers; ids are read from data- attributes)
    ===================================================================== */
 var ACTS = {
+  copyGst: function (d) { try { navigator.clipboard.writeText(d.v); toast('GSTIN copied'); } catch (e) { toast(d.v); } },
   login: function (d, el) { doLogin(el); }, logout: function () { logout(); }, sync: function () { syncAll(false); },
   nav: function (d) { document.querySelectorAll('.page').forEach(function (p) { p.classList.remove('on'); }); $('p-' + d.page).classList.add('on'); document.querySelectorAll('.nav').forEach(function (n) { n.classList.toggle('on', n.dataset.page === d.page); }); setFab(d.page); if (d.page === 'sup') renderSupport(); if (LIVE) syncAll(true); },
   importOpen: function () { openImport(); }, monthOpen: monthOpen, monthGo: monthGo, impTemplate: impTemplate, impGo: function (d, el) { impGo(el); },

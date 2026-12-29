@@ -16,7 +16,7 @@ function monthBars() {
         return '<button type="button" class="mchip' + (c[2] ? ' on' : '') + '" data-act="mfSet" data-type="' + t + '" data-v="' + c[0] + '" aria-pressed="' + c[2] + '">' + c[1] + '</button>'; }).join('');
   });
 }
-function renderAll() { monthBars(); renderFollowup(); renderDash(); renderJobs(); renderChallans(); renderVendors(); }
+function renderAll() { monthBars(); renderCompany(); renderFollowup(); renderDash(); renderJobs(); renderChallans(); renderVendors(); }
 
 var dashSel = '', renSel = '';   // which dashboard box / renewal month is open
 function dateVal(s) { var d = parseDMY(s); return d ? d.getTime() : 0; }

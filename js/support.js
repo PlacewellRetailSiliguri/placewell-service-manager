@@ -48,11 +48,11 @@ function warrantyCheck(brand, serial) {
 function supportCard(b) {
   var cs = SILIGURI_CENTRES.filter(function (c) { return c.b === b.k; });
   return '<div class="sup"><div class="supt"><b>' + esc(b.n) + '</b><small>Needs: ' + esc(b.id) + '</small></div><div class="ab">' +
-    '<a class="as" href="' + esc(b.w) + '" target="_blank" rel="noopener">Check warranty</a>' +
+    '<a class="tb as" href="' + esc(b.w) + '" target="_blank" rel="noopener">Check warranty</a>' +
     '<a class="ag" href="tel:' + esc(telDigits(b.toll)) + '">' + ic('phone') + ' ' + esc(b.toll) + '</a>' +
     (b.toll2 ? '<a class="ag" href="tel:' + esc(telDigits(b.toll2)) + '">' + esc(b.toll2) + '</a>' : '') +
-    (b.email ? '<a class="as" href="mailto:' + esc(b.email) + '">Email</a>' : '') +
-    '<a class="as" href="' + esc(mapsLink(b.n + ' authorised service centre Siliguri')) + '" target="_blank" rel="noopener">Find centre in Siliguri</a></div>' +
+    (b.email ? '<a class="tb as" href="mailto:' + esc(b.email) + '">Email</a>' : '') +
+    '<a class="tb as" href="' + esc(mapsLink(b.n + ' authorised service centre Siliguri')) + '" target="_blank" rel="noopener">Find centre in Siliguri</a></div>' +
     (cs.length ? '<div class="supc">' + cs.map(function (c) { return '<div><b>' + esc(c.name) + '</b><span>' + esc(c.addr) + '</span>' + (c.items ? '<span>Handles: ' + esc(c.items) + '</span>' : '') +
       '<span>' + (c.phone ? 'Phone: <a href="tel:' + esc(telDigits(c.phone.split('/')[0])) + '">' + esc(c.phone) + '</a>' : 'Phone: not listed') + (c.email ? ' &middot; <a href="mailto:' + esc(c.email) + '">' + esc(c.email) + '</a>' : '') + '</span></div>'; }).join('') + '</div>' : '') + '</div>';
 }
@@ -82,17 +82,17 @@ function supBrandCard(b) {
     '<div class="bnote">Warranty check needs: ' + esc(b.id) + '</div><div class="ab">' +
     '<button class="ap" data-act="supWarr" data-k="' + b.k + '">Check warranty</button>' +
     '<a class="ag" href="tel:' + esc(telDigits(b.toll)) + '">' + ic('phone') + ' ' + esc(b.toll) + '</a>' +
-    (b.email ? '<a class="as" href="mailto:' + esc(b.email) + '">Email</a>' : '') +
-    '<a class="as" href="' + esc(mapsLink(b.n + ' authorised service centre Siliguri')) + '" target="_blank" rel="noopener">Find centre</a>' +
-    (b.loc ? '<a class="as" href="' + esc(b.loc) + '" target="_blank" rel="noopener">Official centre list</a>' : '') + '</div></div>';
+    (b.email ? '<a class="tb as" href="mailto:' + esc(b.email) + '">Email</a>' : '') +
+    '<a class="tb as" href="' + esc(mapsLink(b.n + ' authorised service centre Siliguri')) + '" target="_blank" rel="noopener">Find centre</a>' +
+    (b.loc ? '<a class="tb as" href="' + esc(b.loc) + '" target="_blank" rel="noopener">Official centre list</a>' : '') + '</div></div>';
 }
 function supCentreCard(c) {
   var br = SUPPORT.filter(function (x) { return x.k === c.b; })[0];
   return '<div class="bc">' + '<div class="bch">' + (br ? brandMark(br) : '<span class="bm" style="background:#555;color:#fff"><span>+</span></span>') + '<div><b>' + esc(c.name) + '</b><div><span class="tag">Confirm by phone</span></div></div></div>' +
     '<div class="bnote">' + esc(c.addr) + '</div>' + (c.items ? '<div class="bnote">Handles: ' + esc(c.items) + '</div>' : '') + '<div class="ab">' +
     (c.phone ? '<a class="ag" href="tel:' + esc(telDigits(c.phone.split('/')[0])) + '">' + ic('phone') + ' ' + esc(c.phone) + '</a>' : '<span class="bnote">Phone not listed</span>') +
-    (c.email ? '<a class="as" href="mailto:' + esc(c.email) + '">Email</a>' : '') +
-    '<a class="as" href="' + esc(mapsLink(c.name + ' ' + c.addr)) + '" target="_blank" rel="noopener">Directions</a></div></div>';
+    (c.email ? '<a class="tb as" href="mailto:' + esc(c.email) + '">Email</a>' : '') +
+    '<a class="tb as" href="' + esc(mapsLink(c.name + ' ' + c.addr)) + '" target="_blank" rel="noopener">Directions</a></div></div>';
 }
 function renderSupport() {
   var host = $('supPage'); if (!host) return;
@@ -157,3 +157,24 @@ function saveVBack(btn, id) {
   busy(btn, updRec('vendors', id, { Status: 'Received Back', WorkDone: v$('b-work'), VendorCharge: v$('b-chg') })).then(function (rec) { replaceLocal('vendors', rec); closeModal(); renderAll(); toast('Marked received back'); }).catch(explain);
 }
 function vDone(id) { updRec('vendors', id, { Status: 'Delivered' }).then(function (rec) { replaceLocal('vendors', rec); closeModal(); renderAll(); toast('Marked delivered'); }).catch(explain); }
+
+/* Company details card at the bottom of Home: everything comes from COMPANY and PICKUP_POINTS in config.js */
+function renderCompany() {
+  var host = $('coCard'); if (!host) return;
+  var tel = function (n) { return String(n).replace(/[^0-9]/g, ''); };
+  var svc = (/Service No:\s*([0-9]+)/.exec(COMPANY.contacts) || [])[1], ivr = (/IVR No:\s*([0-9]+)/.exec(COMPANY.contacts) || [])[1];
+  var web = (COMPANY.lines[COMPANY.lines.length - 1] || '').split(/\s*\|\s*/);
+  var gst = (/GSTIN\s*:\s*([0-9A-Z]+)/.exec(COMPANY.taxLine) || [])[1] || '';
+  var stores = PICKUP_POINTS.map(function (x) {
+    return '<div class="cost"><b>' + esc(x.name) + '</b><span>' + esc(x.head.join(' ')) + '</span></div>';
+  }).join('');
+  host.innerHTML = '<div class="coh"><img src="assets/logo.jpg" alt="Placewell Retail"><div><div class="ct">' + esc(COMPANY.legal) + '</div><div class="cosub">Siliguri, North Bengal and Sikkim</div></div></div>' +
+    '<div class="cost-w">' + stores + '</div>' +
+    '<div class="cob">' +
+      (svc ? '<a class="tb as" href="tel:+91' + svc + '">Service ' + esc(svc) + '</a>' : '') +
+      (ivr ? '<a class="tb as" href="tel:+91' + ivr + '">IVR ' + esc(ivr) + '</a>' : '') +
+      (web[1] ? '<a class="tb as" href="mailto:' + esc(web[1]) + '">Email</a>' : '') +
+      (web[0] ? '<a class="tb as" href="https://' + esc(web[0].replace(/^https?:\/\//, '')) + '" target="_blank" rel="noopener">Website</a>' : '') +
+    '</div>' +
+    (gst ? '<div class="cogst">GSTIN <b class="mono">' + esc(gst) + '</b> &middot; West Bengal (19) <button type="button" class="tb sclr2" data-act="copyGst" data-v="' + esc(gst) + '">Copy</button></div>' : '');
+}
