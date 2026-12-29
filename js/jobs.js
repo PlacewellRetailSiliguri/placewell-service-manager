@@ -46,7 +46,7 @@ function openJob(id) {
   openModal('<div class="mh"><div class="mt">' + esc(j.JobID) + '</div>' + badge(k) + '</div>' +
     sec('Customer', kv('Store', j.Store || '-') + kv('Name', j.Customer) + kv('Phone', j.Phone, 'mono') + (fullAddr(j) ? kv('Address', fullAddr(j), '', true) : '') + (j.Email ? kv('Email', j.Email) : '')) +
     sec('Product', kv('Product', j.Product) + kv('Brand', j.Brand) + kv('Model', j.Model) + kv(j.IDType === 'IMEI' ? 'IMEI' : 'Serial no.', j.Serial, 'mono') + kv('Warranty', j.Warranty) + (j.PurchaseBillNo ? kv('Purchase bill', j.PurchaseBillNo) + kv('Purchase date', j.PurchaseDate) : '') + kv('Technician', j.Technician || 'Unassigned') + kv('Problem', j.Problem, '', true) + (j.Remarks ? kv('Remarks', j.Remarks, '', true) : '')) +
-    sec('Dates & money', kv('Received', j.Date, 'mono') + kv('Due', j.DueDate, 'mono') + (resultOf(j) ? kv('Repair result', resultOf(j)) : '') + (isUnrep(j) ? kv('Service charge', money(j.ServiceCharge), 'mono') : kv('Final amount', money(j.FinalAmount), 'mono')) + addonsOf(j).map(function (a) { return kv(a[0], money(a[1]), 'mono'); }).join('') + kv('Payment', j.Payment) + kv('Payment option', modeName(j.PaymentMode)) + kv('GST (18%)', j.GST ? money(j.GST) : '', 'mono') + kv('Total', hasBill(j) ? money(totalOf(j)) : '', 'mono') + (renewDue(j) ? kv('Renewal due', fmt(renewDue(j)), 'mono') : '') + kv('Delivered', j.DeliveryDate, 'mono')) +
+    sec('Dates & money', kv('Received', j.Date, 'mono') + kv('Due', j.DueDate, 'mono') + (resultOf(j) ? kv('Repair result', resultOf(j)) : '') + (isUnrep(j) ? kv('Service charge', money(j.ServiceCharge), 'mono') : kv('Final amount', money(j.FinalAmount), 'mono')) + addonsOf(j).map(function (a) { return kv(a[0], money(a[1]), 'mono'); }).join('') + (can('owner') && j.PartsCost !== '' && j.PartsCost != null ? kv('Parts cost', money(j.PartsCost), 'mono') + (profitOf(j) !== '' ? kv('Profit (before GST)', money(profitOf(j)), 'mono') : '') : '') + kv('Payment', j.Payment) + kv('Payment option', modeName(j.PaymentMode)) + kv('GST (18%)', j.GST ? money(j.GST) : '', 'mono') + kv('Total', hasBill(j) ? money(totalOf(j)) : '', 'mono') + (renewDue(j) ? kv('Renewal due', fmt(renewDue(j)), 'mono') : '') + kv('Delivered', j.DeliveryDate, 'mono')) +
     (j.PartCheck ? sec('Part check', parseParts(j.PartCheck).map(function (r) { return kv(r.n, r.s + (r.t ? ' - ' + r.t : '')); }).join('')) : '') +
     (j.PhotoFolder ? '<div class="ds"><div class="dt">Intake photos</div><div class="ab"><button class="as" data-act="photos" data-id="' + esc(id) + '">View photos</button>' + (ROLE === 'owner' ? '<a class="ag" data-act="noop" target="_blank" rel="noopener" href="' + esc(j.PhotoFolder) + '">Open in Drive</a>' : '') + '</div></div>' : sec('Intake photos', kv('Photos', 'None'))) +
     othersSec(j) +
@@ -84,7 +84,7 @@ function saveStatus(btn, id) {
 function deliverMenu(id) {
   var j = byId(jobs, 'JobID', id); if (!j) return;
   openModal('<div class="mh"><div class="mt">Deliver ' + esc(id) + '</div></div><p style="color:var(--ink3);font-size:12px;margin-bottom:12px">' + esc(j.Customer) + ' · ' + esc(j.Product) + '</p>' +
-    resultBox('d', j) + addonBox('d', j) + sel('Payment', 'd-pay', ['Paid', 'Due'], j.Payment === 'Due' ? 'Paid' : j.Payment) +
+    resultBox('d', j) + partsBox('d', j) + addonBox('d', j) + sel('Payment', 'd-pay', ['Paid', 'Due'], j.Payment === 'Due' ? 'Paid' : j.Payment) +
     modeSel('d-pay-mode', j.PaymentMode) + '<div class="hint" id="gsthint"></div><div id="upiqr" hidden></div>' +
     '<label class="chk"><input type="checkbox" id="d-sheet"> Customer has returned the job sheet (No Job Sheet, No Return)</label>' +
     '<button class="go" data-act="saveDeliver" data-id="' + esc(id) + '">Mark delivered</button><button class="no" data-act="close">Cancel</button>');
@@ -94,7 +94,7 @@ function saveDeliver(btn, id) {
   if (!$('d-sheet').checked) return fieldErr('d-sheet', 'No Job Sheet, No Return. Collect the job sheet first.');
   if (v$('d-pay') !== 'Due' && !v$('d-pay-mode')) return fieldErr('d-pay-mode', 'Choose a payment option');
   if (!addonErr('d')) return;
-  busy(btn, updRec('jobs', id, Object.assign({ Status: 'Delivered', Payment: v$('d-pay'), PaymentMode: v$('d-pay-mode'), JobSheet: 'Yes' }, readResult('d'), readAddons('d')))).then(function (rec) { replaceLocal('jobs', rec); closeModal(); renderAll(); toast(id + ' delivered'); }).catch(explain);
+  busy(btn, updRec('jobs', id, Object.assign({ Status: 'Delivered', Payment: v$('d-pay'), PaymentMode: v$('d-pay-mode'), JobSheet: 'Yes' }, readResult('d'), readParts('d'), readAddons('d')))).then(function (rec) { replaceLocal('jobs', rec); closeModal(); renderAll(); toast(id + ' delivered'); }).catch(explain);
 }
 
 function openEditJob(id) {
@@ -102,7 +102,7 @@ function openEditJob(id) {
   openModal('<div class="mh"><div class="mt">Edit ' + esc(id) + '</div></div>' +
     fg('Customer name', 'e-cust', 'maxlength="80"', j.Customer) + storeSel('e-store', j.Store) + fg('Technician', 'e-tech', 'list="techs"', j.Technician) + dl('techs', techNames()) +
     '<div class="f2">' + (ROLE === 'owner' ? fg('Entry (received) date', 'e-date', 'type="date"', toISO(j.Date)) : '') + fg('Due date', 'e-due', 'type="date"', toISO(j.DueDate)) + fg('Mobile number', 'e-phone', 'type="tel" inputmode="numeric" maxlength="16"', j.Phone) + '</div>' +
-    addrBlock('e', j) + picker('e', j) + warrantySel('e-war', j.Warranty, j) + resultBox('e', j) + addonBox('e', j) +
+    addrBlock('e', j) + picker('e', j) + warrantySel('e-war', j.Warranty, j) + resultBox('e', j) + partsBox('e', j) + addonBox('e', j) +
     sel('Payment', 'e-pay', j.Payment === 'Advance' ? ['Due', 'Advance', 'Paid'] : ['Due', 'Paid'], j.Payment) + modeSel('e-mode', j.PaymentMode) + '<div class="hint" id="gsthint"></div><div id="upiqr" hidden></div>' +
     '<div class="fg"><label class="fl" for="e-rem">Remarks</label><textarea class="fi" id="e-rem" rows="2">' + esc(j.Remarks) + '</textarea></div>' +
     '<button class="go" data-act="saveEdit" data-id="' + esc(id) + '">Save changes</button><button class="no" data-act="close">Cancel</button>');
@@ -115,7 +115,7 @@ function saveEdit(btn, id) {
   var pk = readPick('e', j.Serial || ''); if (!pk) return;
   var data = { Customer: nm, Technician: normName(v$('e-tech')), DueDate: v$('e-due'), Phone: ph.v, Payment: v$('e-pay'), PaymentMode: v$('e-mode'), Remarks: v$('e-rem'), Store: v$('e-store') };
   if (!addonErr('e')) return;
-  Object.assign(data, readResult('e'), readAddons('e'));
+  Object.assign(data, readResult('e'), readParts('e'), readAddons('e'));
   if (ROLE === 'owner' && $('e-date') && v$('e-date') && v$('e-date') !== toISO(j.Date)) data.Date = v$('e-date');
   var wr = readWarranty('e'); if (!wr) return;
   Object.keys(wr).forEach(function (k) { data[k] = wr[k]; });

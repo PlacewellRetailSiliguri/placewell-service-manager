@@ -18,7 +18,7 @@
  */
 
 var TZ = 'Asia/Kolkata';
-var BACKEND_VERSION = 'v12.9 payment-options 2026-12-29';   // open your /exec link in a browser: it should show this
+var BACKEND_VERSION = 'v12.10 parts-cost 2026-12-29';   // open your /exec link in a browser: it should show this
 var MAX_BODY = 20000;                 // characters; rejects oversized requests (normal requests)
 var MAX_BODY_PHOTO = 4000000;         // a new job with its 4 intake photos
 var PHOTOS_REQUIRED = false;    // false = photos optional (any of the 4 may be sent). Set true to make all 4 compulsory again
@@ -42,7 +42,7 @@ var CFG = {
       'Status', 'DeliveryDate', 'ChallanNo', 'Remarks', 'CreatedByRole', 'CreatedAt', 'UpdatedAt', 'Store',
       'Model', 'IDType', 'Warranty', 'PartCheck', 'JobSheet', 'PaymentMode', 'GST',
       'Landmark', 'City', 'District', 'State', 'Pincode', 'Email', 'ReadyDate', 'LastReminder', 'PhotoFolder',
-      'PurchaseBillNo', 'PurchaseDate', 'Antivirus', 'AMC', 'RenewDate', 'AVEngineer', 'Outcome', 'ServiceCharge'],
+      'PurchaseBillNo', 'PurchaseDate', 'Antivirus', 'AMC', 'RenewDate', 'AVEngineer', 'Outcome', 'ServiceCharge', 'PartsCost'],
     photos: true,
     add: ['Date', 'DueDate', 'Customer', 'Phone', 'Address', 'Product', 'Brand', 'Serial',
       'Problem', 'Technician', 'Estimate', 'Remarks', 'Store', 'Model', 'IDType', 'Warranty',
@@ -50,7 +50,7 @@ var CFG = {
     update: ['Date', 'DueDate', 'Customer', 'Phone', 'Address', 'Product', 'Brand', 'Serial', 'Problem',
       'Technician', 'Estimate', 'FinalAmount', 'Payment', 'Status', 'DeliveryDate', 'Remarks', 'Store',
       'Model', 'IDType', 'Warranty', 'PartCheck', 'JobSheet', 'PaymentMode',
-      'Landmark', 'City', 'District', 'State', 'Pincode', 'Email', 'ReadyDate', 'LastReminder', 'PurchaseBillNo', 'PurchaseDate', 'Antivirus', 'AMC', 'RenewDate', 'AVEngineer', 'Outcome', 'ServiceCharge'],
+      'Landmark', 'City', 'District', 'State', 'Pincode', 'Email', 'ReadyDate', 'LastReminder', 'PurchaseBillNo', 'PurchaseDate', 'Antivirus', 'AMC', 'RenewDate', 'AVEngineer', 'Outcome', 'ServiceCharge', 'PartsCost'],
     required: ['Customer', 'Phone', 'Product'],
     enums: { Outcome: ['Repaired', 'Unrepaired'], Status: ['Pending', 'In Progress', 'Delivered'], Payment: ['Due', 'Advance', 'Paid'], Store: STORES,
       IDType: ['IMEI', 'Serial'], Warranty: ['In Warranty', 'Out of Warranty'], JobSheet: ['Yes'], PaymentMode: ['Cash', 'UPI', 'Credit Card', 'Debit Card'] },
@@ -106,7 +106,7 @@ var FIELD_TYPE = {
   Date: 'date', DueDate: 'date', DeliveryDate: 'date', SentDate: 'date',
   ExpectedReturn: 'date', ActualReturn: 'date', ReadyDate: 'date', LastReminder: 'date', PurchaseDate: 'date', RenewDate: 'date',
   Phone: 'phone', VendorContact: 'phone', Serial: 'serial', Pincode: 'pin', Email: 'email',
-  Estimate: 'num', FinalAmount: 'num', Advance: 'num', VendorCharge: 'num', Antivirus: 'num', AMC: 'num', ServiceCharge: 'num'
+  Estimate: 'num', FinalAmount: 'num', Advance: 'num', VendorCharge: 'num', Antivirus: 'num', AMC: 'num', ServiceCharge: 'num', PartsCost: 'num'
 };
 var LONG_FIELDS = { Problem: 1, Remarks: 1, Address: 1, WorkDone: 1 };   // 300 chars; others 120
 
@@ -465,7 +465,7 @@ function handle_(req) {
     case 'getAll':
       return {
         ok: true, role: role,
-        jobs: readAll_(CFG.jobs), challans: readAll_(CFG.challans), vendors: readAll_(CFG.vendors)
+        jobs: maskCost_(role, readAll_(CFG.jobs)), challans: readAll_(CFG.challans), vendors: readAll_(CFG.vendors)
       };
     case 'getSettings':
       if (role !== 'owner') throw user_('Only the owner can open settings');
@@ -577,6 +577,7 @@ function importJobs_(role, rows) {
 function update_(role, type, id, data) {
   var cfg = cfgFor_(type);
   data = data || {};
+  if (data.PartsCost !== undefined && role !== 'owner') throw user_('Only the owner can enter parts cost');
   var allowed = cfg.update;
   if (role === 'tech') {
     if (type !== 'jobs') throw user_('Your access level cannot change this');
@@ -639,6 +640,7 @@ function update_(role, type, id, data) {
   cfg.headers.forEach(function (h, i) { rec[h] = vals[i]; });
 
   log_(role, 'UPDATE', type, id, Object.keys(clean).filter(function (k) { return k !== 'UpdatedAt'; }).join(','));
+  if (role !== 'owner' && rec) rec.PartsCost = '';
   return { ok: true, record: rec };
 }
 
@@ -667,6 +669,11 @@ function sheetFor_(cfg) {
   return sh;
 }
 
+// Parts cost is your purchase cost: only the owner may read or write it
+function maskCost_(role, rows) {
+  if (role !== 'owner') rows.forEach(function (r) { r.PartsCost = ''; });
+  return rows;
+}
 function readAll_(cfg) {
   var sh = sheetFor_(cfg);
   var last = sh.getLastRow();

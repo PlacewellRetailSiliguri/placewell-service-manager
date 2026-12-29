@@ -20,7 +20,7 @@ const E=withCodes('ownercode1','staffcode1','techcode11');
 E.ctx.setAccessCodes();E.ctx.setupSheets();
 ok(Object.keys(E.props).every(k=>!/ownercode1|staffcode1|techcode11/.test(E.props[k])),'plain codes not stored');
 ok(!!E.sheets.ServiceJobs&&!!E.sheets.Challans&&!!E.sheets.VendorJobs&&!!E.sheets.ActivityLog,'4 tabs created');
-ok(E.sheets.ServiceJobs.d[0][0]==='JobID'&&E.sheets.ServiceJobs.d[0].length===46&&E.sheets.ServiceJobs.d[0][21]==='Store'&&E.sheets.ServiceJobs.d[0][28]==='GST'&&E.sheets.ServiceJobs.d[0][34]==='Email'&&E.sheets.ServiceJobs.d[0][36]==='LastReminder','job headers (new columns come after Store)');
+ok(E.sheets.ServiceJobs.d[0][0]==='JobID'&&E.sheets.ServiceJobs.d[0].length===47&&E.sheets.ServiceJobs.d[0][21]==='Store'&&E.sheets.ServiceJobs.d[0][28]==='GST'&&E.sheets.ServiceJobs.d[0][34]==='Email'&&E.sheets.ServiceJobs.d[0][36]==='LastReminder','job headers (new columns come after Store)');
 const PH=()=>{const j='data:image/jpeg;base64,'+Buffer.from([255,216,255,224,0,16,74,70,73,70]).toString('base64');return{front:j,back:j,left:j,right:j}};
 let _n=0;
 const P=(o)=>{ if(typeof o!=='string'&&o.action==='add'&&(o.type==='jobs'||o.type==='challans')&&o.data&&!o.strict){o=JSON.parse(JSON.stringify(o)); if(!o.data.Photos)o.data.Photos=PH(); if(!o.data.Email&&!o.data.Phone)o.data.Phone=o.data.Phone; o.data.ForceShared="Yes"; o.code=O;}
@@ -155,6 +155,15 @@ const gid=mk({}).record.JobID;const up=(d,c)=>P({code:c||S,action:'update',type:
 ok(!up({PaymentMode:'Online'}).ok&&!up({PaymentMode:'Offline'}).ok,'Online and Offline are no longer accepted payment options');
 up({PaymentMode:'UPI',FinalAmount:'1000'}); ok(up({FinalAmount:'500'}).record.GST==='90','GST follows a changed amount');
 ok(up({PaymentMode:'Cash'}).record.GST==='','cash: no GST');
+// parts cost: owner only, hidden from staff and tech
+ok(!up({PartsCost:'300'}).ok&&/owner/i.test(up({PartsCost:'300'}).error||''),'staff cannot enter parts cost');
+ok(!up({PartsCost:'300'},T).ok,'tech cannot enter parts cost');
+{ const r=up({PartsCost:'300'},O); ok(r.ok&&r.record.PartsCost==='300','owner saves parts cost');
+  ok(P({code:O,action:'getAll'}).jobs.find(j=>j.JobID===gid).PartsCost==='300','owner reads parts cost');
+  ok(P({code:S,action:'getAll'}).jobs.every(j=>j.PartsCost===''),'staff never sees parts cost');
+  ok(P({code:T,action:'getAll'}).jobs.every(j=>j.PartsCost===''),'tech never sees parts cost');
+  ok(up({Remarks:'x'}).record.PartsCost==='','staff update result hides parts cost');
+  ok(!up({PartsCost:'abc'},O).ok,'parts cost must be a number'); up({PartsCost:''},O); }
 ok(!up({GST:'0'}).ok,'client cannot set GST');
 
 for(const m of ['UPI','Credit Card','Debit Card'])ok(up({PaymentMode:m}).record.GST==='90',m+': 18% GST');

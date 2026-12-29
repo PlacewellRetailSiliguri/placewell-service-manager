@@ -4,7 +4,7 @@
    REGISTER TABLES (desktop) + CSV EXPORT
    ===================================================================== */
 var TBL = {
-  jobs: { idk: 'JobID', cols: [['JobID', 'Job No', 'id'], ['Date', 'Received', 'date'], ['DueDate', 'Due', 'date'], ['_status', 'Status'], ['Store', 'Store'], ['Customer', 'Customer'], ['Phone', 'Phone'], ['Product', 'Product / Model', 'txt', 'prod'], ['Serial', 'Serial / IMEI'], ['Warranty', 'Warranty'], ['Problem', 'Problem', 'txt', 'wide'], ['Technician', 'Technician'], ['_result', 'Result'], ['FinalAmount', 'Final', 'num'], ['ServiceCharge', 'Service charge', 'num'], ['Antivirus', 'Antivirus', 'num'], ['AMC', 'AMC', 'num'], ['GST', 'GST', 'num'], ['Payment', 'Payment'], ['PaymentMode', 'Mode'], ['DeliveryDate', 'Delivered', 'date']] },
+  jobs: { idk: 'JobID', cols: [['JobID', 'Job No', 'id'], ['Date', 'Received', 'date'], ['DueDate', 'Due', 'date'], ['_status', 'Status'], ['Store', 'Store'], ['Customer', 'Customer'], ['Phone', 'Phone'], ['Product', 'Product / Model', 'txt', 'prod'], ['Serial', 'Serial / IMEI'], ['Warranty', 'Warranty'], ['Problem', 'Problem', 'txt', 'wide'], ['Technician', 'Technician'], ['_result', 'Result'], ['FinalAmount', 'Final', 'num'], ['ServiceCharge', 'Service charge', 'num'], ['Antivirus', 'Antivirus', 'num'], ['AMC', 'AMC', 'num'], ['PartsCost', 'Parts cost', 'num'], ['_profit', 'Profit', 'num'], ['GST', 'GST', 'num'], ['Payment', 'Payment'], ['PaymentMode', 'Mode'], ['DeliveryDate', 'Delivered', 'date']] },
   challans: { idk: 'ChallanID', cols: [['ChallanID', 'Challan No', 'id'], ['Date', 'Date', 'date'], ['Store', 'Store'], ['Customer', 'Customer'], ['Phone', 'Phone'], ['Product', 'Product / Model', 'txt', 'prod'], ['Serial', 'Serial / IMEI'], ['CallType', 'Call type'], ['ServiceType', 'Service'], ['JobNo', 'Job No', 'id'], ['Problem', 'Problem', 'txt', 'wide']] },
   vendors: { idk: 'VendorJobID', cols: [['VendorJobID', 'Vendor Job', 'id'], ['JobNo', 'Job No', 'id'], ['SentDate', 'Sent', 'date'], ['_status', 'Status'], ['_progress', 'Product status', 'txt', 'wide'], ['Customer', 'Customer'], ['Product', 'Product'], ['VendorName', 'Vendor'], ['WorkDone', 'Work done / reason', 'txt', 'wide'], ['Problem', 'Problem reported', 'txt', 'wide'], ['ExpectedReturn', 'Due back', 'date'], ['ActualReturn', 'Returned', 'date'], ['VendorCharge', 'Vendor fee', 'num'], ['Serial', 'Serial / IMEI'], ['Store', 'Store'], ['VendorContact', 'Vendor phone'], ['VendorAddress', 'Vendor address', 'txt']] }
 };
@@ -16,6 +16,7 @@ function cellText(type, r, k) {
   if (k === '_status') return type === 'jobs' ? statusLabel(effStatus(r)) : r.Status;
   if (k === '_progress') return vendorProgress(r);
   if (k === '_result') return resultOf(r);
+  if (k === '_profit') return profitOf(r) === '' ? '' : String(profitOf(r));
   return r[k] == null ? '' : String(r[k]);
 }
 function sortKeyVal(type, r, c) {
@@ -122,4 +123,10 @@ function csvCell(v) {
   var s = v == null ? '' : String(v);
   if (/^[=+\-@\t\r]/.test(s) && !/^-?\d+(\.\d+)?$/.test(s)) s = "'" + s;       // stop spreadsheet formulas
   return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+
+// owner-only columns (parts cost, profit) are dropped for staff and technicians
+function syncCols() {
+  var T = TBL.jobs; T.all = T.all || T.cols.slice();
+  T.cols = T.all.filter(function (c) { return can('owner') || (c[0] !== 'PartsCost' && c[0] !== '_profit'); });
 }

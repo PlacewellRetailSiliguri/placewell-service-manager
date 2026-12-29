@@ -31,7 +31,7 @@ async function demo(){
   ok(!w.document.querySelector('[data-act=pickup]'),'modal closed after pickup');
   await sleep(60);
   ok(!w.document.getElementById('fup').hidden&&/Ready but not collected/.test(w.document.getElementById('fup').textContent),'follow-up card lists the ready job');
-  ok(/App v12.22 /.test(w.document.getElementById('ver').textContent),'app version label shown');
+  ok(/App v12.23 /.test(w.document.getElementById('ver').textContent),'app version label shown');
   click(w,'.rb[data-act=remind]');ok(/gentle reminder/.test(w.document.getElementById('rm-msg').value)&&/days? remain|collection period/.test(w.document.getElementById('rm-msg').value),'reminder text mentions the 25-day rule');
   click(w,'[data-act=sendReminder]');ok(/^https:\/\/wa\.me\/91\d{10}/.test(waUrl)&&/reminder/.test(decodeURIComponent(waUrl)),'reminder opens WhatsApp');
   w.open=ow;
@@ -77,7 +77,8 @@ async function demo(){
   click(w,'[data-act=close]');
   // desktop register tables
   const tr=w.document.querySelectorAll('#jobTable tbody tr');ok(tr.length===w.document.querySelectorAll('#jobList .item').length&&tr.length>=5,'job table has a row per job');
-  ok(w.document.querySelectorAll('#jobTable thead th').length===21,'job table shows 21 columns');
+  ok(w.document.querySelectorAll('#jobTable thead th').length===23,'job table shows 23 columns for the owner (incl. parts cost and profit)');
+  { const keep=w.ROLE; w.ROLE='staff'; w.renderAll(); ok(w.document.querySelectorAll('#jobTable thead th').length===21&&!/Profit|Parts cost/.test(w.document.getElementById('jobTable').textContent),'staff does not get the parts cost / profit columns'); w.ROLE=keep; w.renderAll(); }
   ok(/Final billed.*Add-ons/.test(w.document.querySelector('#jobTable .tbl-sum').textContent),'table summary shows totals');
   click(w,'#jobTable th[data-k=Customer]');const asc=w.document.querySelector('#jobTable tbody tr').dataset.id;click(w,'#jobTable th[data-k=Customer]');const desc=w.document.querySelector('#jobTable tbody tr').dataset.id;
   ok(asc!==desc&&w.document.querySelector('#jobTable th[data-k=Customer]').getAttribute('aria-sort')==='descending','column sort toggles');
