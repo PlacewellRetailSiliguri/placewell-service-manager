@@ -545,7 +545,7 @@ var KNOWN_TECHS = ['Rohan'];       // starting suggestions. Add your technicians
 var KNOWN_VENDORS = [];            // same for vendors
 
 /* ---- product lists. Add names here; anything else can be typed through "Other". ---- */
-var APP_VERSION = 'v12.16 2026-12-29';
+var APP_VERSION = 'v12.17 2026-12-29';
 var STUCK_DAYS = 7, REMIND_EVERY = 7, SCRAP_DAYS = 25;
 var GST_RATE = 0.18;               // added to online payments only. Must match GST_RATE in Code.gs.
 var DESKTOP = 'Desktop / All in One';
@@ -1275,9 +1275,9 @@ function brandModel(r) {
   if (b && m.toLowerCase().indexOf(b.toLowerCase() + ' ') === 0) m = m.slice(b.length + 1);   // never print the brand twice
   return [b, m].filter(function (x) { return x; }).join(' ');
 }
-// Cash has no extra charge; UPI / credit / debit card add 18% GST. 'Offline'/'Online' are what older records hold.
-function isDigital(mode) { return ['UPI', 'Credit Card', 'Debit Card', 'Online'].indexOf(mode) >= 0; }
-function modeName(mode) { return mode === 'Offline' ? 'Cash' : (mode === 'Online' ? 'UPI / Card' : (mode || '')); }
+// Payment options: Cash / UPI / Debit Card / Credit Card. Cash has no extra charge; the other three add 18% GST.
+function isDigital(mode) { return ['UPI', 'Credit Card', 'Debit Card'].indexOf(mode) >= 0; }
+function modeName(mode) { return mode || ''; }
 function gstOn(amount, mode) { var n = Number(amount) || 0; return isDigital(mode) ? Math.round(n * GST_RATE * 100) / 100 : 0; }
 function addonsOf(j) { return ADDONS.filter(function (a) { return Number(j[a[0]]) > 0; }).map(function (a) { return [a[0], Number(j[a[0]])]; }); }
 function addonTotal(j) { return addonsOf(j).reduce(function (t, a) { return t + a[1]; }, 0); }
@@ -1403,10 +1403,9 @@ function readResult(p) {
   return un ? { Outcome: 'Unrepaired', FinalAmount: '', ServiceCharge: v$(p + '-sc') } : { Outcome: 'Repaired', FinalAmount: v$(p + '-final'), ServiceCharge: '' };
 }
 function modeSel(id, cur) {
-  var v = cur === 'Offline' ? 'Cash' : (cur || '');
-  var list = v === 'Online' ? PAY_MODES.concat(['Online']) : PAY_MODES;   // an old 'Online' record keeps its value until changed (shown as an old option)
+  var v = cur || '', list = PAY_MODES;
   return '<div class="fg"><label class="fl" for="' + id + '">Payment option</label><select class="fi" id="' + id + '" data-gst="1"><option value="">-- select --</option>' +
-    list.map(function (m) { return '<option value="' + esc(m) + '"' + (m === v ? ' selected' : '') + '>' + esc(m === 'Online' ? 'Online (old record) - choose UPI / Card' : m + (isDigital(m) ? ' (+18% GST)' : ' (no GST)')) + '</option>'; }).join('') + '</select></div>';
+    list.map(function (m) { return '<option value="' + esc(m) + '"' + (m === v ? ' selected' : '') + '>' + esc(m + (isDigital(m) ? ' (+18% GST)' : ' (no GST)')) + '</option>'; }).join('') + '</select></div>';
 }
 function addonBox(p, j) {
   j = j || {};

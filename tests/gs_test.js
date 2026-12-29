@@ -152,9 +152,9 @@ ok(!mk({Antivirus:'50'}).ok&&mk({Antivirus:'50',AVEngineer:'Rohan'}).ok,'new job
 { const vv=P({code:S,action:'add',type:'vendors',data:{VendorName:'Vend A',Product:'Laptop',VendorAddress:'Hill Cart Rd, Siliguri',VendorCharge:'650'}});
   ok(vv.ok&&vv.record.VendorAddress==='Hill Cart Rd, Siliguri'&&vv.record.VendorCharge==='650'&&vv.record.ReceiptNo==='','vendor job saves address and fee at dispatch, receipt no. not needed'); }
 const gid=mk({}).record.JobID;const up=(d,c)=>P({code:c||S,action:'update',type:'jobs',id:gid,data:d});
-ok(up({FinalAmount:'1000',PaymentMode:'Online'}).record.GST==='180','online: 18% GST');
-ok(up({FinalAmount:'500'}).record.GST==='90','GST follows a changed amount');
-ok(up({PaymentMode:'Offline'}).record.GST==='','offline: no GST');
+ok(!up({PaymentMode:'Online'}).ok&&!up({PaymentMode:'Offline'}).ok,'Online and Offline are no longer accepted payment options');
+up({PaymentMode:'UPI',FinalAmount:'1000'}); ok(up({FinalAmount:'500'}).record.GST==='90','GST follows a changed amount');
+ok(up({PaymentMode:'Cash'}).record.GST==='','cash: no GST');
 ok(!up({GST:'0'}).ok,'client cannot set GST');
 
 for(const m of ['UPI','Credit Card','Debit Card'])ok(up({PaymentMode:m}).record.GST==='90',m+': 18% GST');
@@ -172,12 +172,12 @@ ok(up({RenewDate:'2028-01-15'}).record.RenewDate==='15/01/28','renewal date stor
 ok(!up({Antivirus:'abc'}).ok&&!up({PaymentMode:'Cheque'}).ok,'bad add-on amount / payment option rejected');
 ok(!up({AMC:'100'},T).ok,'technician cannot change add-ons');
 ok(up({PartCheck:'Battery | Faulty | swollen'},T).record.PartCheck==='Battery | Faulty | swollen','technician can save part check');
-ok(!up({PaymentMode:'Online'},T).ok,'technician cannot change payment mode');
+ok(!up({PaymentMode:'UPI'},T).ok,'technician cannot change payment mode');
 // vendor job with a 15-digit serial that is not an IMEI (laptop): allowed when the app says it is a Serial
 r=P({code:S,action:'add',type:'vendors',data:{VendorName:'V2',Product:'Laptop',Serial:'123456789012345',IDType:'Serial'}});ok(r.ok&&r.record.Serial==='123456789012345','vendor job accepts a 15-digit non-IMEI serial when IDType is Serial');
 r=P({code:S,action:'add',type:'vendors',data:{VendorName:'V3',Product:'Mobile',Serial:'123456789012345',IDType:'IMEI'}});ok(!r.ok,'vendor job still checks the IMEI check digit when IDType is IMEI');
 // ---- import jobs from Excel (owner only) ----
-{ const rows=[{Date:'2026-11-30',Customer:'Imp One',Phone:'9811200001',Product:'Laptop',Brand:'Acer',Serial:'IMP111',Problem:'Dead',Technician:'Bimal',Estimate:'1500',FinalAmount:'1500',PaymentMode:'Offline',Payment:'Paid',Status:'Delivered',DeliveryDate:'2026-12-01',Remarks:'Register job 338'},
+{ const rows=[{Date:'2026-11-30',Customer:'Imp One',Phone:'9811200001',Product:'Laptop',Brand:'Acer',Serial:'IMP111',Problem:'Dead',Technician:'Bimal',Estimate:'1500',FinalAmount:'1500',PaymentMode:'Cash',Payment:'Paid',Status:'Delivered',DeliveryDate:'2026-12-01',Remarks:'Register job 338'},
   {Date:'2026-12-02',Customer:'Imp Two',Phone:'9811200002',Product:'Mobile',Status:'In Progress',ReadyDate:'2026-12-03'},
   {Customer:'',Phone:'9811200003',Product:'Laptop'}];
   ok(!PS({code:S,action:'importJobs',rows}).ok,'staff cannot import');

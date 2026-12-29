@@ -18,7 +18,7 @@
  */
 
 var TZ = 'Asia/Kolkata';
-var BACKEND_VERSION = 'v12.8 repair-outcome 2026-12-28';   // open your /exec link in a browser: it should show this
+var BACKEND_VERSION = 'v12.9 payment-options 2026-12-29';   // open your /exec link in a browser: it should show this
 var MAX_BODY = 20000;                 // characters; rejects oversized requests (normal requests)
 var MAX_BODY_PHOTO = 4000000;         // a new job with its 4 intake photos
 var PHOTOS_REQUIRED = false;    // false = photos optional (any of the 4 may be sent). Set true to make all 4 compulsory again
@@ -53,7 +53,7 @@ var CFG = {
       'Landmark', 'City', 'District', 'State', 'Pincode', 'Email', 'ReadyDate', 'LastReminder', 'PurchaseBillNo', 'PurchaseDate', 'Antivirus', 'AMC', 'RenewDate', 'AVEngineer', 'Outcome', 'ServiceCharge'],
     required: ['Customer', 'Phone', 'Product'],
     enums: { Outcome: ['Repaired', 'Unrepaired'], Status: ['Pending', 'In Progress', 'Delivered'], Payment: ['Due', 'Advance', 'Paid'], Store: STORES,
-      IDType: ['IMEI', 'Serial'], Warranty: ['In Warranty', 'Out of Warranty'], JobSheet: ['Yes'], PaymentMode: ['Cash', 'UPI', 'Credit Card', 'Debit Card', 'Offline', 'Online'] },
+      IDType: ['IMEI', 'Serial'], Warranty: ['In Warranty', 'Out of Warranty'], JobSheet: ['Yes'], PaymentMode: ['Cash', 'UPI', 'Credit Card', 'Debit Card'] },
     fixed: { FinalAmount: '', Payment: 'Due', Status: 'Pending', DeliveryDate: '' },
     defaults: function () { return { Date: today_(), Store: STORES[0] }; },
     afterId: function (rec) { rec.ChallanNo = rec.JobID; }
@@ -794,7 +794,7 @@ function findRow_(sh, cfg, id) {
 
 function gstFor_(amount, mode) {
   var n = Number(amount) || 0;
-  return ['UPI', 'Credit Card', 'Debit Card', 'Online'].indexOf(mode) >= 0 && n ? Math.round(n * GST_RATE * 100) / 100 : '';
+  return ['UPI', 'Credit Card', 'Debit Card'].indexOf(mode) >= 0 && n ? Math.round(n * GST_RATE * 100) / 100 : '';
 }
 
 function cleanField_(cfg, key, val, idType) {
