@@ -31,7 +31,7 @@ function normName(x) { return String(x == null ? '' : x).replace(/\s+/g, ' ').tr
 function impRow(raw, map, n) {
   var r = {}, note = [], err = [];
   IMP_FIELDS.forEach(function (f) { r[f] = map[f] === undefined ? '' : String(raw[map[f]] == null ? '' : raw[map[f]]).trim(); });
-  r.Customer = normName(r.Customer);
+  r.Customer = normName(r.Customer); r.Technician = normName(r.Technician);
   // register style: the "Payment" column may hold a payment option instead of Paid / Due
   var mv = (r.PaymentMode || r.Payment).toLowerCase().trim(), pm = '';
   if (/^(cash|offline)$/.test(mv)) pm = 'Cash';

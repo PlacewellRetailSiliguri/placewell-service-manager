@@ -31,7 +31,7 @@ async function demo(){
   ok(!w.document.querySelector('[data-act=pickup]'),'modal closed after pickup');
   await sleep(60);
   ok(!w.document.getElementById('fup').hidden&&/Ready but not collected/.test(w.document.getElementById('fup').textContent),'follow-up card lists the ready job');
-  ok(/App v12.20 /.test(w.document.getElementById('ver').textContent),'app version label shown');
+  ok(/App v12.21 /.test(w.document.getElementById('ver').textContent),'app version label shown');
   click(w,'.rb[data-act=remind]');ok(/gentle reminder/.test(w.document.getElementById('rm-msg').value)&&/days? remain|collection period/.test(w.document.getElementById('rm-msg').value),'reminder text mentions the 25-day rule');
   click(w,'[data-act=sendReminder]');ok(/^https:\/\/wa\.me\/91\d{10}/.test(waUrl)&&/reminder/.test(decodeURIComponent(waUrl)),'reminder opens WhatsApp');
   w.open=ow;
@@ -394,7 +394,7 @@ ok(/Intake photos/.test($('mc').textContent)&&!!w.document.querySelector('[data-
     ok(!$('f-avbox').hidden,'engineer field appears when antivirus is ticked');
     $('f-avtech').value='';const n0=S.d.length;click(w,'[data-act=saveJob]');await sleep(150);ok(S.d.length===n0,'job not saved without the antivirus engineer name');
     $('f-avtech').value='Rohan';click(w,'[data-act=saveJob]');await sleep(150);
-    let r=S.d[S.d.length-1];ok(r[43]==='Rohan','antivirus engineer stored');const id=r[0];ok(r[40]==='50'&&r[41]===''&&r[10]==='','add-on stored, no diagnosis amount: '+JSON.stringify([r[40],r[41],r[10]]));
+    let r=S.d[S.d.length-1];ok(r[43]==='ROHAN','antivirus engineer stored');const id=r[0];ok(r[40]==='50'&&r[41]===''&&r[10]==='','add-on stored, no diagnosis amount: '+JSON.stringify([r[40],r[41],r[10]]));
     click(w,'[data-act=deliver]');ok(Array.from($('d-pay-mode').options).map(o=>o.value).filter(Boolean).join()==='Cash,UPI,Credit Card,Debit Card'&&$('d-ad-Antivirus').checked,'payment options and add-on carried to delivery');
     $('d-ad-AMC').checked=true;setv(w,'d-final','1000');setv(w,'d-pay-mode','Cash');ok(/Total Rs\. 1,150/.test($('gsthint').textContent)&&!/GST/.test($('gsthint').textContent),'cash: no GST '+$('gsthint').textContent);
     for(const m of ['UPI','Credit Card','Debit Card']){setv(w,'d-pay-mode',m);ok(/GST 18% Rs\. 207 = Total Rs\. 1,357/.test($('gsthint').textContent),m+': 18% GST '+$('gsthint').textContent);}
@@ -405,7 +405,7 @@ ok(/Intake photos/.test($('mc').textContent)&&!!w.document.querySelector('[data-
     click(w,'.stat[data-k=done]');ok($('dashlist').hidden,'second click closes the list');
     const nx=new Date(new Date().getFullYear()+1,new Date().getMonth(),1),mk=nx.getFullYear()+'-'+String(nx.getMonth()+1).padStart(2,'0');
     const chip=$('renew').querySelector('[data-m="'+mk+'"]');ok(chip&&+chip.querySelector('b').textContent>=1&&$('renew').querySelectorAll('.ren').length>=13,'renewals counted month-wise');
-    click(w,'[data-m="'+mk+'"]');ok(!!$('renew').querySelector('[data-id='+id+']')&&/Antivirus Rs\. 50( \(installed by Rohan\))?, AMC Rs\. 100/.test($('renew').textContent),'month opens its renewal list');
+    click(w,'[data-m="'+mk+'"]');ok(!!$('renew').querySelector('[data-id='+id+']')&&/Antivirus Rs\. 50( \(installed by ROHAN\))?, AMC Rs\. 100/.test($('renew').textContent),'month opens its renewal list');
     w.confirm=()=>true;click(w,'#renew [data-id='+id+']');click(w,'[data-act=renewed]');await sleep(150);
     r=S.d.find(x=>x[0]===id);const y2=String(new Date().getFullYear()+2).slice(-2);ok(r[42].slice(-2)===y2,'mark renewed moves the date a year: '+r[42]);click(w,'[data-act=close]');
     click(w,'.stat[data-k=vendor]');ok(!$('dashlist').hidden,'At Vendor box opens');click(w,'.stat[data-k=vendor]');

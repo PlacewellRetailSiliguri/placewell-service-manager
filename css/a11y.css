@@ -57,6 +57,6 @@ table.reg td.wide{min-width:190px}
 @media(min-width:720px){.mgrid{grid-template-columns:repeat(3,1fr)}}
 @media(min-width:1100px){.mgrid{grid-template-columns:repeat(6,1fr)}.mt2 b{font-size:20px}}
 @media(min-width:960px){.stat{transition:transform .12s,border-color .12s}.stat:hover{transform:translateY(-2px)}.card{box-shadow:0 1px 0 rgba(255,255,255,.03) inset}}
-input[id$='-cust']{text-transform:uppercase}
+input[id$='-cust'],input[id$='-tech'],input[id$='-avtech']{text-transform:uppercase}
 .sb{position:relative}.sb .sclr{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:30px;height:30px;border-radius:50%;border:0;background:rgba(255,255,255,.1);color:var(--ink);font-size:18px;line-height:1;cursor:pointer}.sb .sclr:hover{background:var(--amber);color:#131311}
 .sinfo{font-size:12px;font-weight:700;color:var(--amber);margin:-6px 2px 10px;min-height:0}.sinfo:empty{display:none}

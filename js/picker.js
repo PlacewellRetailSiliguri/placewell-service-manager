@@ -152,7 +152,7 @@ function readAddons(p) {
   var out = {};
   ADDONS.forEach(function (a) { var e = $(p + '-ad-' + a[0]); if (e) out[a[0]] = e.checked ? e.getAttribute('data-price') : ''; });
   var av = $(p + '-ad-Antivirus'), en = $(p + '-avtech');
-  if (av && en) out.AVEngineer = av.checked ? en.value.trim() : '';
+  if (av && en) out.AVEngineer = av.checked ? normName(en.value) : '';
   return out;
 }
 function addonErr(p) {
