@@ -1,0 +1,90 @@
+/* Desktop layout (960px and wider): sidebar, two-column home, form grids */
+/* ---- desktop polish (960px and up): calmer surfaces, two-column dashboard, compact controls. Phones are unchanged. ---- */
+@media(min-width:960px){
+  body{background:#0e0e0c}
+  .topbar{background:rgba(0,0,0,.55);backdrop-filter:blur(8px);position:sticky;top:0;z-index:20}
+  .nav{font-weight:600;transition:background .15s}
+  .nav:not(.on):hover{background:rgba(255,255,255,.05)}
+  .instcard{display:none!important}
+  .card,.stat,.item{border-radius:16px;border-color:rgba(255,255,255,.07);box-shadow:0 1px 0 rgba(255,255,255,.03) inset,0 6px 18px rgba(0,0,0,.28)}
+  .stat{border-left-width:1px;border-top:3px solid var(--ink3);padding:16px 18px;transition:transform .15s,background .15s}
+  .stat:hover{transform:translateY(-2px)}
+  .stat b{font-size:32px}
+  .ct{font-size:15px;letter-spacing:.2px;color:var(--ink)}
+  #p-dash.on{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px;align-content:start}
+  #p-dash>.stats,#p-dash>.money,#p-dash>#renew,#p-dash>.ver,#p-dash>.banner,#p-dash>.dash2{grid-column:1/-1}
+  #p-dash>.card{margin-bottom:16px}
+  #p-dash>.supbtn{grid-column:1/-1;justify-self:start;width:auto;padding:0 18px;margin-bottom:16px;background:rgba(255,152,0,.08);border-color:rgba(255,152,0,.35);color:var(--amber2)}
+  .page{padding:28px 36px}
+  .sh .st,.st{letter-spacing:-.2px}
+  .sheet{max-width:860px;border:1px solid rgba(255,255,255,.08);border-top:3px solid var(--amber)}
+  .sheet #mc{display:grid;grid-template-columns:1fr 1fr;column-gap:16px;align-content:start}
+  .sheet #mc>*{grid-column:1/-1}
+  .sheet #mc>.fg{grid-column:auto}
+  .sheet #mc>.fg:has(#f-store),.sheet #mc>.fg:has(#e-store){grid-column:1/-1}
+  #p-dash>#fup,#p-dash>#dashlist{grid-column:1/-1}
+  #p-dash:has(#dashlist:not([hidden])):has(#fup:not([hidden]))>#fup,#p-dash:has(#dashlist:not([hidden])):has(#fup:not([hidden]))>#dashlist{grid-column:auto}
+  .sheet .mh{position:sticky;top:-12px;background:var(--s1);z-index:3;padding:6px 0 10px}
+  .fi{border-radius:12px}
+  .fab{box-shadow:0 10px 28px rgba(255,152,0,.28)}
+  .tbl-scroll{border-radius:16px;box-shadow:0 6px 18px rgba(0,0,0,.28)}
+  table.reg tbody tr{transition:background .12s}
+  table.reg tbody tr:hover{background:rgba(255,152,0,.07)}
+}
+@media(min-width:1500px){#p-dash{column-gap:20px}}
+@media(min-width:960px){
+  #instBtn,#instCard,#setBtn,#logoutBtn{display:none!important}
+  .bottomnav .sidefoot{display:flex;flex-direction:column;gap:6px;margin-top:auto;padding-top:14px;border-top:1px solid var(--bd)}
+  .sidefoot .nav[hidden]{display:none}
+  .sheet{max-width:1020px}
+  .sheet #mc{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .sheet #mc>.fg:has(#f-store),.sheet #mc>.fg:has(#e-store){grid-column:auto}
+  .sheet #mc .f2{display:contents}
+  .sheet #mc .ab2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:16px}
+  .sheet #mc .ab2>.abh,.sheet #mc .ab2>*:not(.fg):not(.f2){grid-column:1/-1}
+  .sheet #mc .fg{margin-bottom:12px}
+  .sheet #mc #upiqr,.sheet #mc .hint{grid-column:1/-1}
+  .sheet #mc>.mfoot{grid-column:1/-1;display:flex;justify-content:flex-end;gap:12px;position:sticky;bottom:-28px;margin:8px -16px -28px;padding:14px 16px;background:var(--s1);border-top:1px solid var(--bd);z-index:4}
+  .mfoot .go,.mfoot .no,.mfoot .ap{width:auto;min-width:150px;padding:0 26px;margin:0;min-height:46px;font-size:15px;border-radius:12px}
+  .mfoot .no{order:1}.mfoot .ap{order:2}.mfoot .go{order:3}
+  .login .go,#loginBtn{max-width:360px}
+  .sheet .ab>*{flex:0 0 auto!important;width:auto!important}
+}
+
+@media(min-width:1300px){.stats{grid-template-columns:repeat(7,1fr)}}
+.tbl-wrap{display:none}.exp{display:none}
+.dash2{display:block}
+@media(min-width:960px){
+  #jobList,#chalList,#venList{display:none!important}
+  .tbl-wrap{display:block}
+  #p-job,#p-chal,#p-ven{max-width:none}
+  body.r-owner .exp{display:inline-flex}
+  .dash2{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+  .sh{margin-bottom:16px}.sh .exp{margin-left:auto}
+  .tbl-scroll{overflow:auto;max-height:calc(100vh - 330px);border:1px solid var(--bd);border-radius:12px;background:var(--s1)}
+  table.reg{border-collapse:separate;border-spacing:0;width:100%;font-size:13.5px}
+  table.reg th{position:sticky;top:0;z-index:2;background:#0c0c0a;color:var(--ink2);font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;text-align:left;padding:11px 10px;border-bottom:2px solid var(--amber);white-space:nowrap;cursor:pointer;user-select:none}
+  table.reg th:hover{color:var(--amber)}
+  table.reg th.on{color:var(--amber)}
+  table.reg th .sa{font-size:9px;margin-left:5px}
+  table.reg td{padding:9px 10px;border-bottom:1px solid var(--bd);white-space:nowrap;max-width:190px;overflow:hidden;text-overflow:ellipsis}
+  table.reg td.wide{white-space:normal;min-width:150px;max-width:220px;line-height:1.3}
+  table.reg td.prod{white-space:normal;min-width:120px;line-height:1.3}
+  table.reg td.prod small{display:block;color:var(--ink3);font-size:12px}
+  table.reg th:first-child,table.reg td:first-child{position:sticky;left:0;z-index:1;background:var(--s1)}
+  table.reg th:first-child{z-index:3;background:#0c0c0a}
+  table.reg tbody tr:nth-child(even) td:first-child{background:#20201d}
+  table.reg tbody tr:hover td:first-child{background:#2b2418}
+  table.reg th.r,table.reg td.r{text-align:right;font-variant-numeric:tabular-nums}
+  table.reg tbody tr{cursor:pointer}
+  table.reg tbody tr:nth-child(even){background:rgba(255,255,255,.02)}
+  table.reg tbody tr:hover{background:rgba(255,152,0,.09)}
+  table.reg tr.tr-over{box-shadow:inset 4px 0 0 var(--red)}
+  table.reg td.idc{color:var(--amber);font-weight:800;font-family:var(--fh)}
+  table.reg td.late{color:var(--red);font-weight:700}
+  table.reg .mute{color:var(--ink3)}
+  table.reg .badge{margin:0;font-size:11px;padding:2px 9px}
+  .tbl-sum{margin-top:10px;font-size:14px;color:var(--ink2)}.tbl-sum b{color:var(--ink)}
+  .sb{max-width:620px}
+}
+@media(min-width:720px) and (max-width:959px){.fab{right:calc(50% - 340px)}}

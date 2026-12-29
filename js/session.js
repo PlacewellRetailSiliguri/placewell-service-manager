@@ -1,0 +1,38 @@
+// Login and session
+'use strict';
+/* =====================================================================
+   LOGIN / SESSION
+   ===================================================================== */
+function showApp() {
+  if ($('navChal')) $('navChal').hidden = !SHOW_CHALLANS;
+  $('login').hidden = true; $('app').hidden = false;
+  document.body.className = 'r-' + ROLE;
+  $('roleChip').textContent = LIVE ? ROLE : 'demo';
+  var sv = lsGet('pw_filter'); storeFilter = STORES.indexOf(sv) >= 0 ? sv : 'All';
+  var ss = $('storeSel'); ss.innerHTML = ['All'].concat(STORES).map(function (x) { return '<option value="' + esc(x) + '">' + esc(x === 'All' ? 'All stores' : x) + '</option>'; }).join(''); ss.value = storeFilter;
+  ss.onchange = function () { storeFilter = ss.value; lsSet('pw_filter', storeFilter); renderAll(); };
+  $('logoutBtn').hidden = !LIVE; $('setBtn').hidden = !(LIVE && ROLE === 'owner'); $('sideOut').hidden = !LIVE; $('sideSet').hidden = !(LIVE && ROLE === 'owner'); refreshInstallUI();
+}
+function showLogin(msg) { var ci = $('codeInput'); if (ci && ci.type !== 'password') ACTS.togglePw(); refreshInstallUI(); $('app').hidden = true; $('login').hidden = false; $('loginErr').textContent = msg || ''; $('codeInput').value = ''; setTimeout(function () { $('codeInput').focus(); }, 50); }
+function doLogin(btn) {
+  var code = $('codeInput').value.trim();
+  if (!code) { $('loginErr').textContent = 'Please enter your access code'; return; }
+  CODE = code; btn.disabled = true; $('loginErr').textContent = '';
+  api('login').then(function (r) {
+    ROLE = r.role;
+    store('local').del('pw_code'); store('session').del('pw_code');
+    store($('remember').checked ? 'local' : 'session').set('pw_code', code);
+    showApp(); return syncAll(true);
+  }).catch(function (e) {
+    CODE = ''; $('loginErr').textContent = e.auth ? 'Wrong access code' : 'Could not connect. Check internet and the app URL.';
+  }).then(function () { btn.disabled = false; });
+}
+function logout(msg) {
+  store('local').del('pw_code'); store('session').del('pw_code');
+  CODE = ''; jobs = []; challans = []; vendors = []; closeModal(); showLogin(msg || '');
+}
+function connect() {
+  var u = v$('apiIn');
+  if (!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_\-]+\/exec$/.test(u)) return toast('That does not look like a Web App URL ending in /exec');
+  store('local').set('pw_api_url', u); location.reload();
+}

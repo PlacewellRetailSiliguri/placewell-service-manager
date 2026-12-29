@@ -1,0 +1,131 @@
+// Service jobs: new, edit, deliver
+'use strict';
+/* ---- service jobs ---- */
+function openNewJob() {
+  openModal('<div class="mh"><div class="mt">+ New Service Job</div></div>' +
+    '<div class="f2">' + fg('Received', 'f-date', 'type="date"', toISO(td())) + fg('Promise / due date', 'f-due', 'type="date"') + '</div>' + storeSel('f-store') +
+    fg('Customer name', 'f-cust', 'autocomplete="off"') + fg('Mobile number', 'f-phone', 'type="tel" inputmode="numeric" maxlength="16" autocomplete="off" placeholder="10-digit mobile"') + '<div class="hist" id="f-hist" hidden></div>' + addrBlock('f') +
+    picker('f') + warrantySel('f-war', '') + '<div class="fg"><label class="fl" for="f-prob">Problem</label><textarea class="fi" id="f-prob" rows="2"></textarea></div>' + photoTiles() +
+    fg('Technician', 'f-tech', 'list="techs"') + dl('techs', techNames()) + addonBox('f') +
+    '<button class="go" data-act="saveJob">Save job</button><button class="no" data-act="close">Cancel</button>');
+  setPick('f', '', '');
+}
+function saveJob(btn) {
+  if (!v$('f-cust')) return fieldErr('f-cust', 'Customer name is required');
+  var pk = readPick('f'); if (!pk) return;
+  var ph = normPhone(v$('f-phone'), true); if (ph.err) return fieldErr('f-phone', ph.err);
+  var dup = openSerialDup(pk.Serial);
+  if (dup && !confirm('This serial number is already in ' + dup.JobID + ' (' + dup.Customer + ', ' + dup.Status + '). Save another job anyway?')) return;
+  var data = { Date: v$('f-date'), DueDate: v$('f-due'), Customer: normName(v$('f-cust')), Phone: ph.v, Product: pk.Product, Brand: pk.Brand, Model: pk.Model, IDType: pk.IDType, Serial: pk.Serial, Problem: v$('f-prob'), Technician: v$('f-tech').trim(), Store: v$('f-store') };
+  if (!addonErr('f')) return;
+  var adds = readAddons('f'); Object.keys(adds).forEach(function (k) { if (adds[k]) data[k] = adds[k]; });
+  var wr = readWarranty('f'); if (!wr) return;
+  Object.keys(wr).forEach(function (k) { data[k] = wr[k]; });
+  var ad = readAddr('f'); if (!ad) return;
+  Object.keys(ad).forEach(function (k) { data[k] = ad[k]; });
+  if (!photosReady()) return;
+  if (!identityOk(data)) return;
+  remStore(data.Store);
+  var hasPh = PHOTO_SIDES.some(function (p) { return PHOTOS[p[0]]; });
+  if (LIVE && hasPh) { data.Photos = {}; PHOTO_SIDES.forEach(function (p) { if (PHOTOS[p[0]]) data.Photos[p[0]] = PHOTOS[p[0]]; }); }
+  busy(btn, addRec('jobs', data), LIVE && hasPh ? 'Saving photos… please wait' : 0).then(function (rec) {
+    PHOTOS = {};
+    replaceLocal('jobs', rec); closeModal(); renderAll(); toast('Saved ' + rec.JobID);
+    openJob(rec.JobID); checkBackend(rec); if (LIVE && rec.Antivirus === undefined && (data.Antivirus || data.AMC)) toast(OLD_BACKEND); if (LIVE && hasPh && rec.PhotoFolder === undefined) toast('WARNING: photos NOT saved. ' + OLD_BACKEND);
+  }).catch(explain);
+}
+
+function othersSec(j) {
+  var h = historyFor(j.Phone, j.JobID); if (!h.length) return '';
+  return '<div class="ds"><div class="dt">Customer history (' + h.length + ' other job' + (h.length === 1 ? '' : 's') + ')</div>' + h.slice(0, 4).map(function (x) { return '<div class="fr"><div class="i" data-act="job" data-id="' + esc(x.JobID) + '"><div class="n">' + esc(x.JobID) + ' &middot; ' + esc(x.Date) + '</div><div class="s">' + esc([x.Brand, x.Model || x.Product].filter(Boolean).join(' ')) + ' &middot; ' + esc(statusLabel(effStatus(x))) + '</div></div></div>'; }).join('') + '</div>';
+}
+function openJob(id) {
+  var j = byId(jobs, 'JobID', id); if (!j) return;
+  var k = effStatus(j);
+  var write = can('write');
+  openModal('<div class="mh"><div class="mt">' + esc(j.JobID) + '</div>' + badge(k) + '</div>' +
+    sec('Customer', kv('Store', j.Store || '-') + kv('Name', j.Customer) + kv('Phone', j.Phone, 'mono') + (fullAddr(j) ? kv('Address', fullAddr(j), '', true) : '') + (j.Email ? kv('Email', j.Email) : '')) +
+    sec('Product', kv('Product', j.Product) + kv('Brand', j.Brand) + kv('Model', j.Model) + kv(j.IDType === 'IMEI' ? 'IMEI' : 'Serial no.', j.Serial, 'mono') + kv('Warranty', j.Warranty) + (j.PurchaseBillNo ? kv('Purchase bill', j.PurchaseBillNo) + kv('Purchase date', j.PurchaseDate) : '') + kv('Technician', j.Technician || 'Unassigned') + kv('Problem', j.Problem, '', true) + (j.Remarks ? kv('Remarks', j.Remarks, '', true) : '')) +
+    sec('Dates & money', kv('Received', j.Date, 'mono') + kv('Due', j.DueDate, 'mono') + (resultOf(j) ? kv('Repair result', resultOf(j)) : '') + (isUnrep(j) ? kv('Service charge', money(j.ServiceCharge), 'mono') : kv('Final amount', money(j.FinalAmount), 'mono')) + addonsOf(j).map(function (a) { return kv(a[0], money(a[1]), 'mono'); }).join('') + kv('Payment', j.Payment) + kv('Payment option', modeName(j.PaymentMode)) + kv('GST (18%)', j.GST ? money(j.GST) : '', 'mono') + kv('Total', hasBill(j) ? money(totalOf(j)) : '', 'mono') + (renewDue(j) ? kv('Renewal due', fmt(renewDue(j)), 'mono') : '') + kv('Delivered', j.DeliveryDate, 'mono')) +
+    (j.PartCheck ? sec('Part check', parseParts(j.PartCheck).map(function (r) { return kv(r.n, r.s + (r.t ? ' - ' + r.t : '')); }).join('')) : '') +
+    (j.PhotoFolder ? '<div class="ds"><div class="dt">Intake photos</div><div class="ab"><button class="as" data-act="photos" data-id="' + esc(id) + '">View photos</button>' + (ROLE === 'owner' ? '<a class="ag" data-act="noop" target="_blank" rel="noopener" href="' + esc(j.PhotoFolder) + '">Open in Drive</a>' : '') + '</div></div>' : sec('Intake photos', kv('Photos', 'None'))) +
+    othersSec(j) +
+    '<div class="ab">' + (telHref(j.Phone) ? '<a class="ag" data-act="noop" href="' + esc(telHref(j.Phone)) + '">' + ic('phone') + ' Call customer</a>' : '') +
+    '<button class="ap" data-act="statusMenu" data-id="' + esc(id) + '">Update status</button>' +
+    '<button class="as" data-act="wa" data-id="' + esc(id) + '">WhatsApp</button>' +
+    '<button class="av" data-act="parts" data-id="' + esc(id) + '">Part check</button>' +
+    '<button class="as" data-act="warrJob" data-id="' + esc(id) + '">Check warranty</button>' +
+    (write && j.Status !== 'Delivered' ? '<button class="ap" data-act="pickup" data-id="' + esc(id) + '">Ready for pickup</button>' : '') +
+    (write && renewDue(j) ? '<button class="as" data-act="renewed" data-id="' + esc(id) + '">Mark renewed</button>' : '') +
+    (write ? '<button class="ag" data-act="deliver" data-id="' + esc(id) + '">Mark delivered</button><button class="as" data-act="editJob" data-id="' + esc(id) + '">Edit / billing</button><button class="av" data-act="newVendor" data-id="' + esc(id) + '">Send to vendor</button>' : '') +
+    (can('del') ? '<button class="ad" data-act="del" data-type="jobs" data-id="' + esc(id) + '">Delete</button>' : '') + '</div>' +
+    '<div class="ds" style="margin-top:16px"><div class="dt">Print documents</div>' +
+    pItem('pChallan', id, 'Customer challan', 'Intake receipt for the customer') + pItem('pJobCard', id, 'Job card', 'Technician work order') +
+    pItem('pDelivery', id, 'Delivery receipt', 'Customer sign-off on collection') + pItem('pReport', '', 'Register report', 'All jobs, current status') + '</div><button class="no" data-act="close">Close</button>');
+}
+function pItem(act, id, t, s) { return '<div class="pi" data-act="' + act + '" data-id="' + esc(id) + '"><span class="pic">' + ic('printer') + '</span><div><b>' + esc(t) + '</b><small>' + esc(s) + '</small></div></div>'; }
+
+function openStatusMenu(id) {
+  var j = byId(jobs, 'JobID', id); if (!j) return;
+  var opts = ROLE === 'tech' ? ['Pending', 'In Progress'] : ['Pending', 'In Progress', 'Delivered'];
+  openModal('<div class="mh"><div class="mt">Update ' + esc(id) + '</div></div>' +
+    opts.map(function (o) { return '<label class="opt"><input type="radio" name="st" value="' + esc(o) + '"' + (j.Status === o ? ' checked' : '') + '> ' + esc(o) + '</label>'; }).join('') +
+    '<div class="fg"><label class="fl" for="st-rem">Note / remarks</label><textarea class="fi" id="st-rem" rows="2">' + esc(j.Remarks) + '</textarea></div>' +
+    '<button class="go" data-act="saveStatus" data-id="' + esc(id) + '">Save</button><button class="no" data-act="close">Cancel</button>');
+}
+function saveStatus(btn, id) {
+  var r = document.querySelector('input[name="st"]:checked');
+  var data = { Remarks: v$('st-rem') };
+  if (r) data.Status = r.value;
+  if (data.Status === 'Delivered') return deliverMenu(id);
+  busy(btn, updRec('jobs', id, data)).then(function (rec) { replaceLocal('jobs', rec); closeModal(); renderAll(); toast(id + ' updated'); }).catch(explain);
+}
+
+function deliverMenu(id) {
+  var j = byId(jobs, 'JobID', id); if (!j) return;
+  openModal('<div class="mh"><div class="mt">Deliver ' + esc(id) + '</div></div><p style="color:var(--ink3);font-size:12px;margin-bottom:12px">' + esc(j.Customer) + ' · ' + esc(j.Product) + '</p>' +
+    resultBox('d', j) + addonBox('d', j) + sel('Payment', 'd-pay', ['Paid', 'Due'], j.Payment === 'Due' ? 'Paid' : j.Payment) +
+    modeSel('d-pay-mode', j.PaymentMode) + '<div class="hint" id="gsthint"></div><div id="upiqr" hidden></div>' +
+    '<label class="chk"><input type="checkbox" id="d-sheet"> Customer has returned the job sheet (No Job Sheet, No Return)</label>' +
+    '<button class="go" data-act="saveDeliver" data-id="' + esc(id) + '">Mark delivered</button><button class="no" data-act="close">Cancel</button>');
+  gstHint();
+}
+function saveDeliver(btn, id) {
+  if (!$('d-sheet').checked) return fieldErr('d-sheet', 'No Job Sheet, No Return. Collect the job sheet first.');
+  if (v$('d-pay') !== 'Due' && !v$('d-pay-mode')) return fieldErr('d-pay-mode', 'Choose a payment option');
+  if (!addonErr('d')) return;
+  busy(btn, updRec('jobs', id, Object.assign({ Status: 'Delivered', Payment: v$('d-pay'), PaymentMode: v$('d-pay-mode'), JobSheet: 'Yes' }, readResult('d'), readAddons('d')))).then(function (rec) { replaceLocal('jobs', rec); closeModal(); renderAll(); toast(id + ' delivered'); }).catch(explain);
+}
+
+function openEditJob(id) {
+  var j = byId(jobs, 'JobID', id); if (!j) return;
+  openModal('<div class="mh"><div class="mt">Edit ' + esc(id) + '</div></div>' +
+    fg('Customer name', 'e-cust', 'maxlength="80"', j.Customer) + storeSel('e-store', j.Store) + fg('Technician', 'e-tech', 'list="techs"', j.Technician) + dl('techs', techNames()) +
+    '<div class="f2">' + (ROLE === 'owner' ? fg('Entry (received) date', 'e-date', 'type="date"', toISO(j.Date)) : '') + fg('Due date', 'e-due', 'type="date"', toISO(j.DueDate)) + fg('Mobile number', 'e-phone', 'type="tel" inputmode="numeric" maxlength="16"', j.Phone) + '</div>' +
+    addrBlock('e', j) + picker('e', j) + warrantySel('e-war', j.Warranty, j) + resultBox('e', j) + addonBox('e', j) +
+    sel('Payment', 'e-pay', j.Payment === 'Advance' ? ['Due', 'Advance', 'Paid'] : ['Due', 'Paid'], j.Payment) + modeSel('e-mode', j.PaymentMode) + '<div class="hint" id="gsthint"></div><div id="upiqr" hidden></div>' +
+    '<div class="fg"><label class="fl" for="e-rem">Remarks</label><textarea class="fi" id="e-rem" rows="2">' + esc(j.Remarks) + '</textarea></div>' +
+    '<button class="go" data-act="saveEdit" data-id="' + esc(id) + '">Save changes</button><button class="no" data-act="close">Cancel</button>');
+  setPick('e', j.Product, j.Brand, j.Model); gstHint();
+}
+function saveEdit(btn, id) {
+  var ph = normPhone(v$('e-phone'), true); if (ph.err) return fieldErr('e-phone', ph.err);
+  var j = byId(jobs, 'JobID', id); if (!j) return;
+  var nm = normName(v$('e-cust')); if (!nm) return fieldErr('e-cust', 'Customer name is required');
+  var pk = readPick('e', j.Serial || ''); if (!pk) return;
+  var data = { Customer: nm, Technician: v$('e-tech'), DueDate: v$('e-due'), Phone: ph.v, Payment: v$('e-pay'), PaymentMode: v$('e-mode'), Remarks: v$('e-rem'), Store: v$('e-store') };
+  if (!addonErr('e')) return;
+  Object.assign(data, readResult('e'), readAddons('e'));
+  if (ROLE === 'owner' && $('e-date') && v$('e-date') && v$('e-date') !== toISO(j.Date)) data.Date = v$('e-date');
+  var wr = readWarranty('e'); if (!wr) return;
+  Object.keys(wr).forEach(function (k) { data[k] = wr[k]; });
+  var ad = readAddr('e'); if (!ad) return;
+  Object.keys(ad).forEach(function (k) { data[k] = ad[k]; });
+  Object.keys(pk).forEach(function (k) { data[k] = pk[k]; });
+  if (data.Phone !== j.Phone || String(data.Email || '').toLowerCase() !== String(j.Email || '').toLowerCase()) {
+    var t = { Customer: nm, Phone: data.Phone, Email: data.Email };
+    if (!identityOk(t, id)) return;
+    if (t.ForceShared) data.ForceShared = 'Yes';
+  }
+  busy(btn, updRec('jobs', id, data)).then(function (rec) { replaceLocal('jobs', rec); closeModal(); renderAll(); toast(id + ' updated'); }).catch(explain);
+}

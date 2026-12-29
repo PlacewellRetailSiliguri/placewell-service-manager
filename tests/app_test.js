@@ -1,6 +1,6 @@
 const {JSDOM}=require('jsdom');const fs=require('fs');const vm=require('vm');const makeEnv=require('./gs_harness');
 let pass=0,fail=0;const ok=(c,m)=>{if(c)pass++;else{fail++;console.log('FAIL:',m)}};
-const html=fs.readFileSync('../index.html','utf8').replace(/<link[^>]*fonts[^>]*>/,'').replace(/var SHEET_API_FIXED = '[^']*';/,"var SHEET_API_FIXED = '';");
+const html=require('./load_html')().replace(/<link[^>]*fonts[^>]*>/,'').replace(/var SHEET_API_FIXED = '[^']*';/,"var SHEET_API_FIXED = '';");
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const click=(w,sel)=>{const el=typeof sel==='string'?w.document.querySelector(sel):sel;if(!el)throw new Error('no '+sel);if((sel==='[data-act=saveJob]'||sel==='[data-act=saveChallan]')&&!w.__noph){const j='data:image/jpeg;base64,/9j/4AAQ';w.PHOTOS={front:j,back:j,left:j,right:j}}el.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
 const setv=(w,id,v)=>{const e=w.document.getElementById(id);e.value=v;e.dispatchEvent(new w.Event('input',{bubbles:true}));e.dispatchEvent(new w.Event('change',{bubbles:true}))};
@@ -31,7 +31,7 @@ async function demo(){
   ok(!w.document.querySelector('[data-act=pickup]'),'modal closed after pickup');
   await sleep(60);
   ok(!w.document.getElementById('fup').hidden&&/Ready but not collected/.test(w.document.getElementById('fup').textContent),'follow-up card lists the ready job');
-  ok(/App v12.17 /.test(w.document.getElementById('ver').textContent),'app version label shown');
+  ok(/App v12.18 /.test(w.document.getElementById('ver').textContent),'app version label shown');
   click(w,'.rb[data-act=remind]');ok(/gentle reminder/.test(w.document.getElementById('rm-msg').value)&&/days? remain|collection period/.test(w.document.getElementById('rm-msg').value),'reminder text mentions the 25-day rule');
   click(w,'[data-act=sendReminder]');ok(/^https:\/\/wa\.me\/91\d{10}/.test(waUrl)&&/reminder/.test(decodeURIComponent(waUrl)),'reminder opens WhatsApp');
   w.open=ow;
