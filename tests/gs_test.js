@@ -57,7 +57,7 @@ ok(/valid amount/.test(P({code:S,action:'add',type:'jobs',data:{Customer:'a',Pro
 ok(/Invalid date/.test(P({code:S,action:'add',type:'jobs',data:{Customer:'a',Product:'b',Phone:'9876543210',Date:'32/13/26'}}).error),'bad date');
 const bp=(ph)=>P({code:S,action:'add',type:'jobs',data:{Customer:'a',Product:'b',Phone:ph}});
 ok(/10-digit/.test(bp('<script>').error)&&/10-digit/.test(bp('12345').error)&&/10-digit/.test(bp('5876543210').error)&&/10-digit/.test(bp('98765432101').error),'bad phones rejected (letters, short, starts 5, 11 digits)');
-ok(bp('098765 43210').ok&&bp('0353-2538672').ok&&/required/.test(bp('').error),'0-prefix mobile + STD landline accepted; phone required');
+ok(bp('098765 43210').ok&&!bp('0353-2538672').ok&&/10-digit mobile/.test(bp('0353-2538672').error)&&/required/.test(bp('').error),'0-prefix mobile accepted; customer landline refused; phone required');
 ok(bp('9876543210').record.Phone==='9876543210'&&bp('+91-98765-43210').record.Phone==='9876543210','phone normalised');
 const sr=(sn)=>P({code:S,action:'add',type:'jobs',data:{Customer:'a',Product:'b',Phone:'9876543210',Serial:sn}});
 ok(sr('ab 12-34/x').record.Serial==='AB1234-34/X'||sr('ab 12-34/x').record.Serial==='AB12-34/X','serial upper-cased, spaces removed');

@@ -58,14 +58,23 @@ function vStatusKey(v) { return v.Status === 'Delivered' ? 'Delivered' : (v.Stat
 function telHref(p) { var d = String(p || '').replace(/[^0-9+]/g, ''); return d.length >= 8 ? 'tel:' + d : ''; }
 function callBtn(p, big) { var h = telHref(p); return h ? '<a class="call" data-act="noop" href="' + esc(h) + '">' + ic('phone') + ' Call</a>' : ''; }
 /* ---- input rules (same rules are enforced again on the server) ---- */
-function normPhone(p, required) {
+function normPhone(p, required, mobileOnly) {
   var s = String(p || '').trim();
   if (!s) return required ? { err: 'Phone number is required' } : { v: '' };
   var d = s.replace(/\D/g, '');
   if (d.length === 12 && d.indexOf('91') === 0) d = d.slice(2);
   if (d.length === 11 && d.charAt(0) === '0' && /^[6-9]/.test(d.charAt(1))) d = d.slice(1);
-  if (/^[6-9]\d{9}$/.test(d) || /^0\d{9,10}$/.test(d)) return { v: d };
-  return { err: 'Enter a 10-digit mobile number starting with 6, 7, 8 or 9 (landline: with STD code)' };
+  if (/^[6-9]\d{9}$/.test(d)) return { v: d };
+  if (!mobileOnly && /^0\d{9,10}$/.test(d)) return { v: d };
+  return { err: mobileOnly ? 'Enter a 10-digit mobile number starting with 6, 7, 8 or 9' : 'Enter a 10-digit mobile number starting with 6, 7, 8 or 9 (landline: with STD code)' };
+}
+// Customer phone boxes accept digits only, at most 10: a pasted +91 / 0 prefix and spaces are dropped as you type
+function cleanPhoneBox(el) {
+  var d = String(el.value || '').replace(/\D/g, '');
+  if (d.length === 12 && d.indexOf('91') === 0) d = d.slice(2);
+  else if (d.length === 11 && d.charAt(0) === '0') d = d.slice(1);
+  d = d.slice(0, 10);
+  if (el.value !== d) el.value = d;
 }
 function luhn(num) {
   var sum = 0;

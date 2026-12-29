@@ -5,7 +5,7 @@ function openNewChallan() {
   openModal('<div class="mh"><div class="mt">+ New Challan</div></div>' +
     '<div class="f2">' + fg('Entry date', 'c-date', 'type="date"', toISO(td())) + '</div>' + storeSel('c-store') + '<div class="fg"><label class="fl" for="c-job">Link to service job</label><select class="fi" id="c-job">' + jobOptions('') + '</select></div>' +
     sel('Call type', 'c-type', ['Regular Sales', 'Free Replacement', 'After Rectification', 'Warranty Replace', 'Given as Standby', 'Stock Transfer'], 'Regular Sales') +
-    fg('Customer name', 'c-cust') + '<div class="f2">' + fg('Mobile number', 'c-phone', 'type="tel" inputmode="numeric" maxlength="16" placeholder="10-digit mobile"') + '</div><div class="hist" id="c-hist" hidden></div>' + addrBlock('c') +
+    fg('Customer name', 'c-cust') + '<div class="f2">' + fg('Mobile number', 'c-phone', 'type="tel" inputmode="numeric" maxlength="10" placeholder="10-digit mobile"') + '</div><div class="hist" id="c-hist" hidden></div>' + addrBlock('c') +
     picker('c') + fg('Problem', 'c-prob') + photoTiles() +
     sel('Service type', 'c-svc', ['Repair', 'Replace', 'Demo', 'Installation', 'AMC'], 'Repair') +
     '<button class="go" data-act="saveChallan">Save challan</button><button class="no" data-act="close">Cancel</button>');
@@ -14,7 +14,7 @@ function openNewChallan() {
 function saveChallan(btn) {
   if (!v$('c-cust')) return fieldErr('c-cust', 'Customer name is required');
   var pk = readPick('c'); if (!pk) return;
-  var ph = normPhone(v$('c-phone'), true); if (ph.err) return fieldErr('c-phone', ph.err);
+  var ph = normPhone(v$('c-phone'), true, true); if (ph.err) return fieldErr('c-phone', ph.err);
   var data = { Date: v$('c-date'), JobNo: v$('c-job'), CallType: v$('c-type'), Customer: normName(v$('c-cust')), Phone: ph.v, Product: pk.Product, Brand: pk.Brand, Model: pk.Model, IDType: pk.IDType, Serial: pk.Serial, Problem: v$('c-prob'), ServiceType: v$('c-svc'), Store: v$('c-store') };
   var ad = readAddr('c'); if (!ad) return;
   Object.keys(ad).forEach(function (k) { data[k] = ad[k]; });
@@ -41,7 +41,7 @@ function openNewVendor(jobId) {
     storeSel('v-store', j.Store) + '<div class="fg"><label class="fl" for="v-job">Service job</label><select class="fi" id="v-job">' + jobOptions(jobId) + '</select></div>' +
     fg('Customer', 'v-cust', '', j.Customer) + '<div class="f2">' + fg('Product', 'v-prod', '', j.Product) + fg('Brand / model', 'v-brand', '', brandModel(j)) + '</div>' +
     fg('Serial no. / IMEI', 'v-serial', 'autocapitalize="characters" maxlength="25"', j.Serial) + fg('Problem', 'v-prob', '', j.Problem) +
-    '<div class="f2">' + fg('Vendor', 'v-vendor', 'list="vnames"') + fg('Vendor phone', 'v-vphone', 'type="tel" inputmode="numeric" maxlength="16" placeholder="10-digit mobile"') + '</div>' + dl('vnames', vendorNames()) +
+    '<div class="f2">' + fg('Vendor', 'v-vendor', 'list="vnames"') + fg('Vendor phone', 'v-vphone', 'type="tel" inputmode="numeric" maxlength="10" placeholder="10-digit mobile"') + '</div>' + dl('vnames', vendorNames()) +
     '<div class="f2">' + fg('Sent on', 'v-sent', 'type="date"', toISO(td())) + fg('Expected back', 'v-exp', 'type="date"') + '</div>' +
     fg('Vendor address', 'v-vaddr', 'autocomplete="off" maxlength="200"') +
     fg('Vendor fee / charge (Rs.) - if already agreed', 'v-fee', 'type="number" inputmode="decimal" min="0"') +

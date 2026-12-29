@@ -18,7 +18,7 @@
  */
 
 var TZ = 'Asia/Kolkata';
-var BACKEND_VERSION = 'v12.10 parts-cost 2026-12-29';   // open your /exec link in a browser: it should show this
+var BACKEND_VERSION = 'v12.11 phone-10-digits 2026-12-29';   // open your /exec link in a browser: it should show this
 var MAX_BODY = 20000;                 // characters; rejects oversized requests (normal requests)
 var MAX_BODY_PHOTO = 4000000;         // a new job with its 4 intake photos
 var PHOTOS_REQUIRED = false;    // false = photos optional (any of the 4 may be sent). Set true to make all 4 compulsory again
@@ -842,8 +842,8 @@ function normPhone_(key, s) {
   if (d.length === 12 && d.indexOf('91') === 0) d = d.slice(2);
   if (d.length === 11 && d.charAt(0) === '0' && /^[6-9]/.test(d.charAt(1))) d = d.slice(1);
   if (/^[6-9]\d{9}$/.test(d)) return d;
-  if (/^0\d{9,10}$/.test(d)) return d;
-  throw user_(key + ' must be a 10-digit mobile number (or a landline with STD code)');
+  if (key !== 'Phone' && /^0\d{9,10}$/.test(d)) return d;   // only the vendor's contact may be a landline
+  throw user_(key === 'Phone' ? 'Phone must be a 10-digit mobile number' : key + ' must be a 10-digit mobile number (or a landline with STD code)');
 }
 
 // Serial / IMEI. "N/A" is allowed. An IMEI is exactly 15 digits with a valid check digit.
