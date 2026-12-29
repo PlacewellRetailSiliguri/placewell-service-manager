@@ -419,6 +419,7 @@ table.reg td.wide{min-width:190px}
 @media(min-width:720px){.mgrid{grid-template-columns:repeat(3,1fr)}}
 @media(min-width:1100px){.mgrid{grid-template-columns:repeat(6,1fr)}.mt2 b{font-size:20px}}
 @media(min-width:960px){.stat{transition:transform .12s,border-color .12s}.stat:hover{transform:translateY(-2px)}.card{box-shadow:0 1px 0 rgba(255,255,255,.03) inset}}
+input[id$='-cust']{text-transform:uppercase}
 </style>
 </head>
 <body>
@@ -469,18 +470,18 @@ table.reg td.wide{min-width:190px}
     </div>
     <div class="page" id="p-sup"><div id="supPage"></div></div>
     <div class="page" id="p-job">
-      <div class="sh"><div class="st">Service Register</div><div class="mfw"><button type="button" class="tb ordbtn" data-act="ordTog" aria-label="Change list order">Oldest first</button><div class="mbar" id="mb-jobs"></div></div><button class="tb exp" data-act="importOpen"><span data-ic="download"></span> Import Excel</button><button class="tb exp" style="margin-left:8px" data-act="monthOpen"><span data-ic="download"></span> Monthly Excel</button></div>
+      <div class="sh"><div class="st">Service Register</div><div class="mfw"><button type="button" class="tb ordbtn" data-act="ordTog" aria-label="Change list order">Newest first</button><div class="mbar" id="mb-jobs"></div></div><button class="tb exp" data-act="importOpen"><span data-ic="download"></span> Import Excel</button><button class="tb exp" style="margin-left:8px" data-act="monthOpen"><span data-ic="download"></span> Monthly Excel</button></div>
       <div class="sb"><span data-ic="search"></span><input id="sSearch" type="search" placeholder="Search job, customer, product, phone"></div>
       <div class="tabs" id="sTabs"></div>
       <div id="jobList"></div><div class="tbl-wrap" id="jobTable"></div>
     </div>
     <div class="page" id="p-chal">
-      <div class="sh"><div class="st">Challans</div><div class="mfw"><button type="button" class="tb ordbtn" data-act="ordTog" aria-label="Change list order">Oldest first</button><div class="mbar" id="mb-challans"></div></div></div>
+      <div class="sh"><div class="st">Challans</div><div class="mfw"><button type="button" class="tb ordbtn" data-act="ordTog" aria-label="Change list order">Newest first</button><div class="mbar" id="mb-challans"></div></div></div>
       <div class="sb"><span data-ic="search"></span><input id="cSearch" type="search" placeholder="Search challan, customer, product"></div>
       <div id="chalList"></div><div class="tbl-wrap" id="chalTable"></div>
     </div>
     <div class="page" id="p-ven">
-      <div class="sh"><div class="st">Vendor Job Work</div><div class="mfw"><button type="button" class="tb ordbtn" data-act="ordTog" aria-label="Change list order">Oldest first</button><div class="mbar" id="mb-vendors"></div></div><button class="tb exp" data-act="monthOpen"><span data-ic="download"></span> Monthly Excel</button></div>
+      <div class="sh"><div class="st">Vendor Job Work</div><div class="mfw"><button type="button" class="tb ordbtn" data-act="ordTog" aria-label="Change list order">Newest first</button><div class="mbar" id="mb-vendors"></div></div><button class="tb exp" data-act="monthOpen"><span data-ic="download"></span> Monthly Excel</button></div>
       <div class="tabs" id="vTabs"></div>
       <div id="venList"></div><div class="tbl-wrap" id="venTable"></div>
     </div>
@@ -841,6 +842,7 @@ function demoUpd(type, id, data) {
    RENDERING
    ===================================================================== */
 function monthBars() {
+  [].forEach.call(document.querySelectorAll('.ordbtn'), function (b) { b.textContent = listOrder > 0 ? 'Oldest first' : 'Newest first'; });
   var now = ymNow(), last = ymShift(now, -1);
   ['jobs', 'challans', 'vendors'].forEach(function (t) {
     var box = $('mb-' + t); if (!box) return;
@@ -1077,8 +1079,8 @@ var TBL = {
   challans: { idk: 'ChallanID', cols: [['ChallanID', 'Challan No', 'id'], ['Date', 'Date', 'date'], ['Store', 'Store'], ['Customer', 'Customer'], ['Phone', 'Phone'], ['Product', 'Product / Model', 'txt', 'prod'], ['Serial', 'Serial / IMEI'], ['CallType', 'Call type'], ['ServiceType', 'Service'], ['JobNo', 'Job No', 'id'], ['Problem', 'Problem', 'txt', 'wide']] },
   vendors: { idk: 'VendorJobID', cols: [['VendorJobID', 'Vendor Job', 'id'], ['JobNo', 'Job No', 'id'], ['SentDate', 'Sent', 'date'], ['_status', 'Status'], ['_progress', 'Product status', 'txt', 'wide'], ['Customer', 'Customer'], ['Product', 'Product'], ['VendorName', 'Vendor'], ['WorkDone', 'Work done / reason', 'txt', 'wide'], ['Problem', 'Problem reported', 'txt', 'wide'], ['ExpectedReturn', 'Due back', 'date'], ['ActualReturn', 'Returned', 'date'], ['VendorCharge', 'Vendor fee', 'num'], ['Serial', 'Serial / IMEI'], ['Store', 'Store'], ['VendorContact', 'Vendor phone'], ['VendorAddress', 'Vendor address', 'txt']] }
 };
-var listOrder = 1; try { if (localStorage.getItem('pw_order') === '-1') listOrder = -1; } catch (e) {}   // 1 = oldest first (like the paper register), -1 = newest first
-var sortState = { jobs: { k: 'Date', d: 1 }, challans: { k: 'Date', d: 1 }, vendors: { k: 'SentDate', d: 1 } };
+var listOrder = -1; try { if (localStorage.getItem('pw_order2') === '1') listOrder = 1; } catch (e) {}   // -1 = newest first (default), 1 = oldest first (like the paper register)
+var sortState = { jobs: { k: 'Date', d: listOrder }, challans: { k: 'Date', d: listOrder }, vendors: { k: 'SentDate', d: listOrder } };
 function ordered(rows, dk, ik) { return rows.slice().sort(function (a, b) { var x = (parseDMY(a[dk]) || 0) - (parseDMY(b[dk]) || 0); if (x) return x * listOrder; var m = /(\d+)$/, p = m.exec(a[ik]), r = m.exec(b[ik]); return ((p ? +p[1] : 0) - (r ? +r[1] : 0)) * listOrder; }); }
 function numOf(v) { var n = parseFloat(String(v).replace(/,/g, '')); return isFinite(n) ? n : null; }
 function cellText(type, r, k) {
@@ -1578,7 +1580,7 @@ function saveJob(btn) {
   var ph = normPhone(v$('f-phone'), true); if (ph.err) return fieldErr('f-phone', ph.err);
   var dup = openSerialDup(pk.Serial);
   if (dup && !confirm('This serial number is already in ' + dup.JobID + ' (' + dup.Customer + ', ' + dup.Status + '). Save another job anyway?')) return;
-  var data = { Date: v$('f-date'), DueDate: v$('f-due'), Customer: v$('f-cust'), Phone: ph.v, Product: pk.Product, Brand: pk.Brand, Model: pk.Model, IDType: pk.IDType, Serial: pk.Serial, Problem: v$('f-prob'), Technician: v$('f-tech').trim(), Store: v$('f-store') };
+  var data = { Date: v$('f-date'), DueDate: v$('f-due'), Customer: normName(v$('f-cust')), Phone: ph.v, Product: pk.Product, Brand: pk.Brand, Model: pk.Model, IDType: pk.IDType, Serial: pk.Serial, Problem: v$('f-prob'), Technician: v$('f-tech').trim(), Store: v$('f-store') };
   if (!addonErr('f')) return;
   var adds = readAddons('f'); Object.keys(adds).forEach(function (k) { if (adds[k]) data[k] = adds[k]; });
   var wr = readWarranty('f'); if (!wr) return;
@@ -1673,7 +1675,7 @@ function openEditJob(id) {
 function saveEdit(btn, id) {
   var ph = normPhone(v$('e-phone'), true); if (ph.err) return fieldErr('e-phone', ph.err);
   var j = byId(jobs, 'JobID', id); if (!j) return;
-  var nm = v$('e-cust').trim(); if (!nm) return fieldErr('e-cust', 'Customer name is required');
+  var nm = normName(v$('e-cust')); if (!nm) return fieldErr('e-cust', 'Customer name is required');
   var pk = readPick('e', j.Serial || ''); if (!pk) return;
   var data = { Customer: nm, Technician: v$('e-tech'), DueDate: v$('e-due'), Phone: ph.v, Payment: v$('e-pay'), PaymentMode: v$('e-mode'), Remarks: v$('e-rem'), Store: v$('e-store') };
   if (!addonErr('e')) return;
@@ -1718,9 +1720,12 @@ function impDate(v) {
   if (+m[2] < 1 || +m[2] > 12 || +m[1] < 1 || +m[1] > 31) return null;
   return y + '-' + p2(+m[2]) + '-' + p2(+m[1]);
 }
+// Customer names are stored in ONE style: CAPITALS, single spaces (like the paper register)
+function normName(x) { return String(x == null ? '' : x).replace(/\s+/g, ' ').trim().toUpperCase(); }
 function impRow(raw, map, n) {
   var r = {}, note = [], err = [];
   IMP_FIELDS.forEach(function (f) { r[f] = map[f] === undefined ? '' : String(raw[map[f]] == null ? '' : raw[map[f]]).trim(); });
+  r.Customer = normName(r.Customer);
   // register style: the "Payment" column may hold a payment option instead of Paid / Due
   var mv = (r.PaymentMode || r.Payment).toLowerCase().trim(), pm = '';
   if (/^(cash|offline)$/.test(mv)) pm = 'Cash';
@@ -1851,7 +1856,7 @@ function saveChallan(btn) {
   if (!v$('c-cust')) return fieldErr('c-cust', 'Customer name is required');
   var pk = readPick('c'); if (!pk) return;
   var ph = normPhone(v$('c-phone'), true); if (ph.err) return fieldErr('c-phone', ph.err);
-  var data = { Date: v$('c-date'), JobNo: v$('c-job'), CallType: v$('c-type'), Customer: v$('c-cust'), Phone: ph.v, Product: pk.Product, Brand: pk.Brand, Model: pk.Model, IDType: pk.IDType, Serial: pk.Serial, Problem: v$('c-prob'), ServiceType: v$('c-svc'), Store: v$('c-store') };
+  var data = { Date: v$('c-date'), JobNo: v$('c-job'), CallType: v$('c-type'), Customer: normName(v$('c-cust')), Phone: ph.v, Product: pk.Product, Brand: pk.Brand, Model: pk.Model, IDType: pk.IDType, Serial: pk.Serial, Problem: v$('c-prob'), ServiceType: v$('c-svc'), Store: v$('c-store') };
   var ad = readAddr('c'); if (!ad) return;
   Object.keys(ad).forEach(function (k) { data[k] = ad[k]; });
   if (!photosReady()) return;
@@ -1890,7 +1895,7 @@ function saveVendor(btn) {
   var linked = byId(jobs, 'JobID', v$('v-job'));
   var idt = linked && linked.IDType ? linked.IDType : 'Serial';
   var sn = linked && linked.Serial && linked.Serial === v$('v-serial') ? { v: linked.Serial } : normSerial(v$('v-serial'), idt); if (sn.err) return fieldErr('v-serial', sn.err);
-  var data = { JobNo: v$('v-job'), Customer: v$('v-cust'), Product: v$('v-prod'), Brand: v$('v-brand'), Serial: sn.v, IDType: idt, Problem: v$('v-prob'), VendorName: v$('v-vendor'), VendorContact: vp.v, SentDate: v$('v-sent'), ExpectedReturn: v$('v-exp'), VendorAddress: v$('v-vaddr'), Store: v$('v-store') };
+  var data = { JobNo: v$('v-job'), Customer: normName(v$('v-cust')), Product: v$('v-prod'), Brand: v$('v-brand'), Serial: sn.v, IDType: idt, Problem: v$('v-prob'), VendorName: v$('v-vendor'), VendorContact: vp.v, SentDate: v$('v-sent'), ExpectedReturn: v$('v-exp'), VendorAddress: v$('v-vaddr'), Store: v$('v-store') };
   if (v$('v-fee') !== '') data.VendorCharge = v$('v-fee');
   remStore(data.Store);
   busy(btn, addRec('vendors', data)).then(function (rec) { replaceLocal('vendors', rec); closeModal(); renderAll(); toast('Saved ' + rec.VendorJobID); }).catch(explain);
@@ -2039,7 +2044,7 @@ function saveEditVendor(btn, id, print) {
   if (BACKEND_V127 && !v$('x-vendor')) return fieldErr('x-vendor', 'Vendor name is required');
   if (BACKEND_V127 && !v$('x-prod')) return fieldErr('x-prod', 'Product is required');
   var vp = normPhone(v$('x-vph'), false); if (vp.err) return fieldErr('x-vph', vp.err);
-  var data = !BACKEND_V127 ? { VendorContact: vp.v, VendorAddress: v$('x-vaddr'), ExpectedReturn: v$('x-exp'), WorkDone: v$('x-work'), VendorCharge: v$('x-chg'), Status: v$('x-status') } : { JobNo: v$('x-job'), Customer: v$('x-cust'), Product: v$('x-prod'), Brand: v$('x-brand'), Serial: v$('x-serial'), Problem: v$('x-prob'), VendorName: v$('x-vendor'), VendorContact: vp.v, VendorAddress: v$('x-vaddr'),
+  var data = !BACKEND_V127 ? { VendorContact: vp.v, VendorAddress: v$('x-vaddr'), ExpectedReturn: v$('x-exp'), WorkDone: v$('x-work'), VendorCharge: v$('x-chg'), Status: v$('x-status') } : { JobNo: v$('x-job'), Customer: normName(v$('x-cust')), Product: v$('x-prod'), Brand: v$('x-brand'), Serial: v$('x-serial'), Problem: v$('x-prob'), VendorName: v$('x-vendor'), VendorContact: vp.v, VendorAddress: v$('x-vaddr'),
     SentDate: v$('x-sent'), ExpectedReturn: v$('x-exp'), WorkDone: v$('x-work'), ChargeReason: v$('x-reason'), VendorCharge: v$('x-chg'), Status: v$('x-status') };
   busy(btn, updRec('vendors', id, data)).then(function (rec) { replaceLocal('vendors', rec); closeModal(); renderAll(); toast(id + ' updated'); if (print) pVPay(id); }).catch(explain);
 }
@@ -2649,7 +2654,7 @@ var ACTS = {
   warrJob: function (d) { var j = byId(jobs, 'JobID', d.id); if (j) warrantyCheck(j.Brand, j.Serial); },
   supportOpen: function () { openSupport(''); }, pVPay: function (d) { pVPay(d.id); },
   resetFilters: function () { sFilter = 'All'; vFilter = 'All'; ['mf-jobs', 'mf-challans', 'mf-vendors', 'sSearch'].forEach(function (i) { if ($(i)) $(i).value = ''; }); monF = { jobs: '', challans: '', vendors: '' }; renderAll(); },
-  ordTog: function () { listOrder = -listOrder; try { localStorage.setItem('pw_order', String(listOrder)); } catch (e) {} ['jobs', 'challans', 'vendors'].forEach(function (t) { sortState[t].d = listOrder; }); [].forEach.call(document.querySelectorAll('.ordbtn'), function (b) { b.textContent = listOrder > 0 ? 'Oldest first' : 'Newest first'; }); renderAll(); },
+  ordTog: function () { listOrder = -listOrder; try { localStorage.setItem('pw_order2', String(listOrder)); } catch (e) {} ['jobs', 'challans', 'vendors'].forEach(function (t) { sortState[t].d = listOrder; }); [].forEach.call(document.querySelectorAll('.ordbtn'), function (b) { b.textContent = listOrder > 0 ? 'Oldest first' : 'Newest first'; }); renderAll(); },
   mfStep: function (d) { var n = ymNow(), b = monF[d.type] || n, x = ymShift(b, +d.step); monF[d.type] = x > n ? n : x; renderAll(); },
   mfSet: function (d) { monF[d.type] = d.v === 'this' ? ymNow() : (d.v === 'last' ? ymShift(ymNow(), -1) : ''); renderAll(); },
   mfClear: function (d) { monF[d.type] = ''; var e = $('mf-' + d.type); if (e) e.value = ''; renderAll(); },

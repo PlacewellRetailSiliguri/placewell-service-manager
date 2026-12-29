@@ -17,7 +17,7 @@ async function demo(){
   click(w,'[data-act=newJob]');setv(w,'f-cust','<b>Test</b>');setv(w,'f-prodsel','Laptop');setv(w,'f-phone','9800011111');
   click(w,'[data-act=saveJob]');await sleep(30);
   ok(w.document.querySelectorAll('#jobList .item').length===5,'job added');
-  ok(!w.document.querySelector('#jobList .item:last-child .nm b')&&/<b>Test<\/b>/.test(w.document.querySelector('#jobList .item:last-child .nm').textContent),'customer name HTML escaped in list');
+  ok(!w.document.querySelector('#jobList .item:first-child .nm b')&&/<B>TEST<\/B>/.test(w.document.querySelector('#jobList .item:first-child .nm').textContent),'customer name HTML escaped in list');
   ok(/PW-0006/.test(w.document.getElementById('mc').textContent),'detail opens with new id');
   // deliver flow
   click(w,'[data-act=deliver]');setv(w,'d-final','1200');setv(w,'d-pay','Paid');setv(w,'d-pay-mode','Cash');w.document.getElementById('d-sheet').checked=true;click(w,'[data-act=saveDeliver]');await sleep(30);
@@ -60,7 +60,7 @@ async function demo(){
   click(w,'[data-act=close]');
   // XSS in print
   click(w,'[data-act=newJob]');setv(w,'f-cust','<script>X</script>');setv(w,'f-prodsel','PS5');setv(w,'f-phone','9800022222');click(w,'[data-act=saveJob]');await sleep(30);
-  click(w,'[data-act=pChallan]');ok(!/<script>X/.test(printed)&&/&lt;script&gt;X/.test(printed),'print output escaped');
+  click(w,'[data-act=pChallan]');ok(!/<script>X/i.test(printed)&&/&lt;script&gt;X/i.test(printed),'print output escaped');
   // nav
   click(w,'[data-act=nav][data-page=ven]');ok(w.document.getElementById('p-ven').classList.contains('on'),'nav to vendor');
   click(w,'[data-act=vendor]');click(w,'[data-act=vBack]');setv(w,'b-work','Board');setv(w,'b-chg','500');click(w,'[data-act=saveVBack]');await sleep(30);
@@ -132,7 +132,7 @@ async function live(){
   // add job through real backend
   click(w,'[data-act=newJob]');setv(w,'f-cust','Ravi Kumar');setv(w,'f-prodsel','Laptop');setv(w,'f-phone','98320-91450');setv(w,'f-due',(()=>{const d=new Date();d.setDate(d.getDate()-1);return d.toISOString().slice(0,10)})());
   click(w,'[data-act=saveJob]');await sleep(80);
-  ok(E.sheets.ServiceJobs.d[1]&&E.sheets.ServiceJobs.d[1][0]==='PW-0001'&&E.sheets.ServiceJobs.d[1][3]==='Ravi Kumar','job really written to (mock) sheet with server id');
+  ok(E.sheets.ServiceJobs.d[1]&&E.sheets.ServiceJobs.d[1][0]==='PW-0001'&&E.sheets.ServiceJobs.d[1][3]==='RAVI KUMAR','job really written to (mock) sheet with server id');
   ok(w.document.querySelectorAll('#jobList .c-Overdue').length===1,'overdue computed client-side');
   // offline -> honest failure
   offline=true;click(w,'[data-act=editJob]');setv(w,'e-final','999');click(w,'[data-act=saveEdit]');await sleep(80);
@@ -172,7 +172,7 @@ async function live(){
   const ar=E.sheets.ServiceJobs.d[E.sheets.ServiceJobs.d.length-1];ok(ar[5]==='12 Hill Cart Rd'&&ar.includes('Siliguri')&&ar.includes('Darjeeling')&&ar.includes('734001')&&ar.includes('a@b.com')&&ar.includes('Test Book 14'),'address, email and typed model written to the sheet');
   click(w,'[data-act=newJob]');
   setv(w,'f-phone','9800066666');ok(!$('f-hist').hidden&&/Returning customer: 1 earlier job/.test($('f-hist').textContent),'history shows an earlier job for the same phone');
-  ok($('f-cust').value==='Addr Person'&&$('f-city').value==='Siliguri'&&$('f-dist').value==='Darjeeling','name and address auto-filled from history');
+  ok($('f-cust').value==='ADDR PERSON'&&$('f-city').value==='Siliguri'&&$('f-dist').value==='Darjeeling','name and address auto-filled from history');
   click(w,'[data-act=close]');click(w,'[data-act=newJob]');setv(w,'f-prodsel','Laptop');ok(opts('f-modelsel').includes('Test Book 14')&&opts('f-modelsel').includes('__new'),'a model typed once appears in the dropdown next time');
   click(w,'[data-act=close]');click(w,'.item[data-id=PW-0002]');click(w,'[data-act=deliver]');setv(w,'d-final','1000');setv(w,'d-pay-mode','UPI');
   ok(/1,180/.test($('gsthint').textContent),'GST total shown: '+$('gsthint').textContent);
@@ -214,7 +214,7 @@ async function live(){
   const n0=E.sheets.ServiceJobs.getLastRow();
   const jp='data:image/jpeg;base64,/9j/4AAQ';
   w.PHOTOS={front:jp,back:jp,left:jp,right:jp};click(w,'[data-act=saveJob]');await sleep(150);
-  const pj=E.sheets.ServiceJobs.d[E.sheets.ServiceJobs.d.length-1];ok(pj.includes('Photo Rule')&&pj.some(x=>/drive.google.com\/drive\/folders\//.test(String(x))),'job saved with the Drive photo folder link');
+  const pj=E.sheets.ServiceJobs.d[E.sheets.ServiceJobs.d.length-1];ok(pj.includes('PHOTO RULE')&&pj.some(x=>/drive.google.com\/drive\/folders\//.test(String(x))),'job saved with the Drive photo folder link');
 ok(/Intake photos/.test($('mc').textContent)&&!!w.document.querySelector('[data-act=photos]'),'job detail shows the photos button');
   click(w,'[data-act=photos]');await sleep(150);ok(w.document.querySelectorAll('#ph-body img.pbig').length===4,'photo viewer shows all 4 pictures');
   click(w,'[data-act=close]');
@@ -256,8 +256,8 @@ ok(/Intake photos/.test($('mc').textContent)&&!!w.document.querySelector('[data-
   // default order oldest first, toggle, and the vendor edit form without the v12.7 backend
   { const ids=()=>[...w.document.querySelectorAll('#jobList .item .id')].map(x=>x.textContent); w.renderJobs(); const a=ids();
     const dv=x=>{const m=/(\d+)\/(\d+)\/(\d+)/.exec(w.jobs.find(j=>j.JobID===x).Date);return m?+m[3]*10000+m[2]*100+ +m[1]:0};
-    ok(a.length>1&&a.every((x,i)=>i===0||dv(a[i-1])<=dv(x)),'registers default to oldest received first');
-    w.document.querySelector('[data-act=ordTog]').click(); const b2=ids(); ok(b2.length===a.length&&dv(b2[0])>=dv(b2[b2.length-1]),'toggle gives newest first'); w.document.querySelector('[data-act=ordTog]').click();
+    ok(a.length>1&&a.every((x,i)=>i===0||dv(a[i-1])>=dv(x)),'registers default to newest received first');
+    w.document.querySelector('[data-act=ordTog]').click(); const b2=ids(); ok(b2.length===a.length&&dv(b2[0])<=dv(b2[b2.length-1]),'toggle gives oldest first'); w.document.querySelector('[data-act=ordTog]').click();
     w.BACKEND_V127=false; w.vendors.push({VendorJobID:'PW-V-9999',Status:'At Vendor',Product:'X',VendorName:'V'}); w.openEditVendor('PW-V-9999'); ok(!w.document.getElementById('x-reason')&&!!w.document.getElementById('x-work')&&!!w.document.getElementById('x-status'),'vendor edit without new backend only shows supported fields'); w.closeModal(); w.vendors.pop(); w.BACKEND_V127=true; }
   // Support page
   { click(w,'[data-act=nav][data-page=sup]'); const pg=w.document.getElementById('p-sup'); const txt=()=>pg.textContent;
@@ -282,6 +282,9 @@ ok(/Intake photos/.test($('mc').textContent)&&!!w.document.querySelector('[data-
     ok(w.TBL.vendors.cols.some(c=>c[0]==='_progress'&&c[3]==='wide'),'vendor table has a wide Product status column'); }
   { const mk=v=>w.impRow(['9382099616','Test','Laptop','x','x',v],{Phone:0,Customer:1,Product:2,Brand:3,Problem:4,PaymentMode:5},2);
     ok(mk('Online').r.PaymentMode==='UPI'&&mk('GPay').r.PaymentMode==='UPI'&&mk('Credit card').r.PaymentMode==='Credit Card'&&mk('debit').r.PaymentMode==='Debit Card'&&mk('Offline').r.PaymentMode==='Cash'&&mk('Card').err.length>0,'import maps payment words to UPI / Cash / Debit Card / Credit Card'); }
+  ok(w.normName('  priya   sharma ')==='PRIYA SHARMA'&&w.normName('Dr.Sanjoy das')==='DR.SANJOY DAS','customer names are normalised to CAPITALS with single spaces');
+  ok(w.impRow(['9382099616','sita  devi','Laptop','x','x'],{Phone:0,Customer:1,Product:2,Brand:3,Problem:4},2).r.Customer==='SITA DEVI','import capitalises customer names');
+  ok(w.listOrder===-1&&w.sortState.jobs.d===-1,'registers default to newest first');
   // Repaired / Unrepaired
   { w.BACKEND_V128=true; const J={Status:'Delivered',FinalAmount:'900',ServiceCharge:'300',Outcome:'Unrepaired',GST:''};
     ok(w.subTotal(J)===300&&w.hasBill(J)&&w.resultOf(J)==='Unrepaired'&&w.resultOf({Status:'Delivered',FinalAmount:'500'})==='Repaired'&&w.subTotal({Status:'Delivered',FinalAmount:'500'})===500&&w.resultOf({Status:'Pending'})==='','unrepaired bills the service charge only; blank delivered result counts as Repaired');
@@ -346,7 +349,7 @@ ok(/Intake photos/.test($('mc').textContent)&&!!w.document.querySelector('[data-
   // phone belongs to one customer
   click(w,'[data-act=newJob]');setv(w,'f-cust','Someone Else');setv(w,'f-phone','9800099991');setv(w,'f-prodsel','Laptop');w.PHOTOS={front:jp,back:jp,left:jp,right:jp};
   const n1=E.sheets.ServiceJobs.getLastRow();
-  click(w,'[data-act=saveJob]');await sleep(60);ok(/already registered to "Photo Rule"/.test($('toast').textContent)&&E.sheets.ServiceJobs.getLastRow()===n1,'same phone with another name is blocked (staff)');
+  click(w,'[data-act=saveJob]');await sleep(60);ok(/already registered to "PHOTO RULE"/.test($('toast').textContent)&&E.sheets.ServiceJobs.getLastRow()===n1,'same phone with another name is blocked (staff)');
   click(w,'[data-act=close]');w.openNewChallan();
   ok(w.document.querySelectorAll('.ptile .phin').length===4,'New Challan has 4 photo tiles');
   setv(w,'c-cust','Challan Photo');setv(w,'c-phone','9800099992');setv(w,'c-prodsel','Laptop');w.PHOTOS={};
@@ -356,9 +359,9 @@ ok(/Intake photos/.test($('mc').textContent)&&!!w.document.querySelector('[data-
   w.__noph=false;click(w,'[data-act=close]');
   click(w,'#logoutBtn');setv(w,'codeInput','techcode11');click(w,'#loginBtn');await sleep(80);
   { click(w,'[data-act=close]');click(w,'#logoutBtn');setv(w,'codeInput','staffcode1');click(w,'#loginBtn');await sleep(80);
-    w.openEditJob(pj[0]);ok(!!w.document.getElementById('e-cust')&&w.document.getElementById('e-cust').value==='Photo Rule','edit form has the customer name field');
+    w.openEditJob(pj[0]);ok(!!w.document.getElementById('e-cust')&&w.document.getElementById('e-cust').value==='PHOTO RULE','edit form has the customer name field');
     setv(w,'e-cust','Photo Rule Corrected');setv(w,'e-phone','9800099995');click(w,'[data-act=saveEdit]');await sleep(150);
-    const rj=E.sheets.ServiceJobs.d.find(r=>r[0]===pj[0]);ok(rj.includes('Photo Rule Corrected')&&rj.includes('9800099995'),'name and phone edited after the job was made');
+    const rj=E.sheets.ServiceJobs.d.find(r=>r[0]===pj[0]);ok(rj.includes('PHOTO RULE CORRECTED')&&rj.includes('9800099995'),'name and phone edited after the job was made');
     click(w,'[data-act=close]');click(w,'#logoutBtn');setv(w,'codeInput','techcode11');click(w,'#loginBtn');await sleep(80); }
   // ---- v11: warranty needs bill, no charge, amount in words ----
   { ok(w.rupeesInWords(1000)==='Rupees One Thousand Only'&&w.rupeesInWords(125000)==='Rupees One Lakh Twenty-Five Thousand Only'&&w.rupeesInWords(10000000)==='Rupees One Crore Only'&&w.rupeesInWords(1180.5)==='Rupees One Thousand One Hundred Eighty and Fifty Paise Only'&&w.rupeesInWords(0)==='Zero Rupees Only'&&w.rupeesInWords('')==='','amount in words (Indian system)');
