@@ -31,7 +31,7 @@ async function demo(){
   ok(!w.document.querySelector('[data-act=pickup]'),'modal closed after pickup');
   await sleep(60);
   ok(!w.document.getElementById('fup').hidden&&/Ready but not collected/.test(w.document.getElementById('fup').textContent),'follow-up card lists the ready job');
-  ok(/App v12.15 /.test(w.document.getElementById('ver').textContent),'app version label shown');
+  ok(/App v12.16 /.test(w.document.getElementById('ver').textContent),'app version label shown');
   click(w,'.rb[data-act=remind]');ok(/gentle reminder/.test(w.document.getElementById('rm-msg').value)&&/days? remain|collection period/.test(w.document.getElementById('rm-msg').value),'reminder text mentions the 25-day rule');
   click(w,'[data-act=sendReminder]');ok(/^https:\/\/wa\.me\/91\d{10}/.test(waUrl)&&/reminder/.test(decodeURIComponent(waUrl)),'reminder opens WhatsApp');
   w.open=ow;
@@ -285,6 +285,16 @@ ok(/Intake photos/.test($('mc').textContent)&&!!w.document.querySelector('[data-
   ok(w.normName('  priya   sharma ')==='PRIYA SHARMA'&&w.normName('Dr.Sanjoy das')==='DR.SANJOY DAS','customer names are normalised to CAPITALS with single spaces');
   ok(w.impRow(['9382099616','sita  devi','Laptop','x','x'],{Phone:0,Customer:1,Product:2,Brand:3,Problem:4},2).r.Customer==='SITA DEVI','import capitalises customer names');
   ok(w.listOrder===-1&&w.sortState.jobs.d===-1,'registers default to newest first');
+  // Universal search
+  { const S=w.document.getElementById('sSearch'), ids=()=>[...w.document.querySelectorAll('#jobList .item .id')].map(x=>x.textContent);
+    const go=v=>{S.value=v;S.dispatchEvent(new w.Event('input',{bubbles:true}));};
+    ok(w.searchScore([['PW-0005',50],['Ravi Kumar',40]],'ravi kumar')>0&&w.searchScore([['PW-0005',50],['Ravi Kumar',40]],'ravi zzz')<0&&w.searchScore([['PW-0005',50]],'pw-0005')>w.searchScore([['PW-0005',50]],'0005'),'search needs every word; exact job ID outranks partial');
+    const all=ids().length; w.jobs.push(Object.assign({},w.jobs[0],{JobID:'PW-7777',Customer:'ZED HP USER',Product:'Mobile',Brand:'Vivo',Serial:'',Date:'01/01/20'}),Object.assign({},w.jobs[0],{JobID:'PW-7778',Customer:'HP FIRST',Product:'Laptop',Brand:'Dell',Serial:''}));
+    go('hp'); const r=ids(); ok(r.length>=2&&r.indexOf('PW-7778')<r.indexOf('PW-7777'),'best match first: customer starts with the word before a mid-name match: '+r);
+    ok(/match(es)? for "hp"/.test(w.document.getElementById('sInfo').textContent)&&!w.document.querySelector('#p-job .sclr').hidden,'result count and clear button shown');
+    go('pw-7777'); ok(ids()[0]==='PW-7777'&&ids().length===1,'exact job ID search finds it even in an old month');
+    w.document.querySelector('#p-job .sclr').click(); ok(S.value===''&&ids().length>=all&&w.document.getElementById('sInfo').textContent==='','clear button resets the search');
+    w.jobs.splice(w.jobs.findIndex(j=>j.JobID==='PW-7777'),1); w.jobs.splice(w.jobs.findIndex(j=>j.JobID==='PW-7778'),1); w.renderJobs(); }
   // Repaired / Unrepaired
   { w.BACKEND_V128=true; const J={Status:'Delivered',FinalAmount:'900',ServiceCharge:'300',Outcome:'Unrepaired',GST:''};
     ok(w.subTotal(J)===300&&w.hasBill(J)&&w.resultOf(J)==='Unrepaired'&&w.resultOf({Status:'Delivered',FinalAmount:'500'})==='Repaired'&&w.subTotal({Status:'Delivered',FinalAmount:'500'})===500&&w.resultOf({Status:'Pending'})==='','unrepaired bills the service charge only; blank delivered result counts as Repaired');

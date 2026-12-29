@@ -420,6 +420,8 @@ table.reg td.wide{min-width:190px}
 @media(min-width:1100px){.mgrid{grid-template-columns:repeat(6,1fr)}.mt2 b{font-size:20px}}
 @media(min-width:960px){.stat{transition:transform .12s,border-color .12s}.stat:hover{transform:translateY(-2px)}.card{box-shadow:0 1px 0 rgba(255,255,255,.03) inset}}
 input[id$='-cust']{text-transform:uppercase}
+.sb{position:relative}.sb .sclr{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:30px;height:30px;border-radius:50%;border:0;background:rgba(255,255,255,.1);color:var(--ink);font-size:18px;line-height:1;cursor:pointer}.sb .sclr:hover{background:var(--amber);color:#131311}
+.sinfo{font-size:12px;font-weight:700;color:var(--amber);margin:-6px 2px 10px;min-height:0}.sinfo:empty{display:none}
 </style>
 </head>
 <body>
@@ -471,13 +473,13 @@ input[id$='-cust']{text-transform:uppercase}
     <div class="page" id="p-sup"><div id="supPage"></div></div>
     <div class="page" id="p-job">
       <div class="sh"><div class="st">Service Register</div><div class="mfw"><button type="button" class="tb ordbtn" data-act="ordTog" aria-label="Change list order">Newest first</button><div class="mbar" id="mb-jobs"></div></div><button class="tb exp" data-act="importOpen"><span data-ic="download"></span> Import Excel</button><button class="tb exp" style="margin-left:8px" data-act="monthOpen"><span data-ic="download"></span> Monthly Excel</button></div>
-      <div class="sb"><span data-ic="search"></span><input id="sSearch" type="search" placeholder="Search job, customer, product, phone"></div>
+      <div class="sb"><span data-ic="search"></span><input id="sSearch" type="search" placeholder="Search job ID, customer, product, phone, serial   ( press / )" autocomplete="off"><button type="button" class="sclr" data-act="sClear" data-for="sSearch" aria-label="Clear search" hidden>&times;</button></div><div class="sinfo" id="sInfo" aria-live="polite"></div>
       <div class="tabs" id="sTabs"></div>
       <div id="jobList"></div><div class="tbl-wrap" id="jobTable"></div>
     </div>
     <div class="page" id="p-chal">
       <div class="sh"><div class="st">Challans</div><div class="mfw"><button type="button" class="tb ordbtn" data-act="ordTog" aria-label="Change list order">Newest first</button><div class="mbar" id="mb-challans"></div></div></div>
-      <div class="sb"><span data-ic="search"></span><input id="cSearch" type="search" placeholder="Search challan, customer, product"></div>
+      <div class="sb"><span data-ic="search"></span><input id="cSearch" type="search" placeholder="Search challan, customer, product, phone" autocomplete="off"><button type="button" class="sclr" data-act="sClear" data-for="cSearch" aria-label="Clear search" hidden>&times;</button></div><div class="sinfo" id="cInfo" aria-live="polite"></div>
       <div id="chalList"></div><div class="tbl-wrap" id="chalTable"></div>
     </div>
     <div class="page" id="p-ven">
@@ -542,7 +544,7 @@ var KNOWN_TECHS = ['Rohan'];       // starting suggestions. Add your technicians
 var KNOWN_VENDORS = [];            // same for vendors
 
 /* ---- product lists. Add names here; anything else can be typed through "Other". ---- */
-var APP_VERSION = 'v12.15 2026-12-29';
+var APP_VERSION = 'v12.16 2026-12-29';
 var STUCK_DAYS = 7, REMIND_EVERY = 7, SCRAP_DAYS = 25;
 var GST_RATE = 0.18;               // added to online payments only. Must match GST_RATE in Code.gs.
 var DESKTOP = 'Desktop / All in One';
@@ -1015,17 +1017,44 @@ function tabsHTML(list, cur, act, counts) {
   return list.map(function (t) { return '<button class="tab' + (t === cur ? ' on' : '') + '" data-act="' + act + '" data-val="' + esc(t) + '" aria-pressed="' + (t === cur) + '">' + esc(t) + (counts && counts[t] != null ? ' <span class="cnt">' + counts[t] + '</span>' : '') + '</button>'; }).join('');
 }
 
+// Universal search: every word must match somewhere; best matches (job ID, then customer, product ...) come first
+var relOn = { jobs: true, challans: true };   // true = best match first; clicking a column header switches to that column's order
+function searchScore(fields, qs) {
+  var words = qs.toLowerCase().split(/\s+/).filter(Boolean), total = 0;
+  for (var i = 0; i < words.length; i++) {
+    var w = words[i], best = 0;
+    for (var f = 0; f < fields.length; f++) {
+      var t = String(fields[f][0] == null ? '' : fields[f][0]).toLowerCase(), wt = fields[f][1];
+      if (!t) continue;
+      var at = t.indexOf(w); if (at < 0) continue;
+      var sc = wt * (t === w ? 4 : (at === 0 ? 3 : (t.charAt(at - 1) === ' ' ? 2 : 1)));
+      if (sc > best) best = sc;
+    }
+    if (!best) return -1;
+    total += best;
+  }
+  return total;
+}
+function jobFields(j) { return [[j.JobID, 50], [j.Customer, 40], [j.Product, 30], [j.Brand, 25], [j.Model, 25], [j.Phone, 20], [j.Serial, 20], [j.Technician, 10], [j.Problem, 10]]; }
+function searchInfo(id, n, q, extra) {
+  var el = $(id); if (!el) return;
+  el.innerHTML = q ? esc(n + (n === 1 ? ' match' : ' matches') + ' for "' + q + '"') + (extra || '') : '';
+  var c = el.parentNode.querySelector('.sclr'); if (c) c.hidden = !q;
+}
 function renderJobs() {
-  var q = $('sSearch').value.trim().toLowerCase(), cnt = { All: 0, Pending: 0, 'In Progress': 0, Delivered: 0, Overdue: 0 };
+  var q = $('sSearch').value.trim(), cnt = { All: 0, Pending: 0, 'In Progress': 0, Delivered: 0, Overdue: 0 }, sc = {};
   var base = jobs.filter(inStore).filter(function (j) {
-    if (!inMonthF('jobs', j)) return false;
-    var ok = !q || [j.JobID, j.Customer, j.Product, j.Phone, j.Brand, j.Model, j.Serial].join(' ').toLowerCase().indexOf(q) >= 0;
+    if (!q && !inMonthF('jobs', j)) return false;   // searching looks in ALL months
+    var ok = true;
+    if (q) { var v = searchScore(jobFields(j), q); ok = v >= 0; sc[j.JobID] = v; }
     if (ok) { cnt.All++; var l = statusLabel(effStatus(j)); if (cnt[l] != null) cnt[l]++; }
     return ok;
   });
   $('sTabs').innerHTML = tabsHTML(['All', 'Pending', 'In Progress', 'Delivered', 'Overdue'], sFilter, 'sf', cnt);
   var f = base.filter(function (j) { return sFilter === 'All' || statusLabel(effStatus(j)) === sFilter; });
   f = ordered(f, 'Date', 'JobID');
+  if (q && relOn.jobs) f.sort(function (a, b) { return (sc[b.JobID] - sc[a.JobID]); });   // stable: ties keep the date order
+  searchInfo('sInfo', f.length, q, $('mf-jobs').value ? ' (all months)' : '');
   $('jobList').innerHTML = f.length ? f.map(function (j) {
     var k = effStatus(j);
     return '<div class="item c-' + k + '" data-act="job" data-id="' + esc(j.JobID) + '" tabindex="0" role="button">' +
@@ -1034,13 +1063,18 @@ function renderJobs() {
       '<div class="meta"><span>Received <b>' + esc(j.Date) + '</b></span><span class="' + (k === 'Overdue' ? 'late' : '') + '">Due <b>' + esc(j.DueDate || '—') + '</b></span></div>' +
       '<div class="meta" style="margin-top:8px"><span>Amount <b>' + esc(hasBill(j) ? money(totalOf(j)) : '—') + '</b></span>' + (j.Technician ? '<span class="tech">' + esc(j.Technician) + '</span>' : '') + stTag(j) + callBtn(j.Phone) + '</div></div>';
   }).join('') : emptyBox(q || sFilter !== 'All' || $('mf-jobs').value, 'No jobs match', 'No jobs yet', 'newJob', '+ New Job');
-  $('jobTable').innerHTML = tableHTML('jobs', f);
+  $('jobTable').innerHTML = tableHTML('jobs', f, q && relOn.jobs ? 'rel' : '');
 }
 
 function renderChallans() {
-  var q = $('cSearch').value.trim().toLowerCase();
-  var f = challans.filter(inStore).filter(function (c) { return inMonthF('challans', c) && (!q || [c.ChallanID, c.Customer, c.Product, c.JobNo].join(' ').toLowerCase().indexOf(q) >= 0); });
+  var q = $('cSearch').value.trim(), sc = {};
+  var f = challans.filter(inStore).filter(function (c) {
+    if (!q) return inMonthF('challans', c);
+    var v = searchScore([[c.ChallanID, 50], [c.JobNo, 45], [c.Customer, 40], [c.Product, 30], [c.Brand, 25], [c.Phone, 20], [c.Serial, 20]], q); sc[c.ChallanID] = v; return v >= 0;
+  });
   f = ordered(f, 'Date', 'ChallanID');
+  if (q && relOn.challans) f.sort(function (a, b) { return sc[b.ChallanID] - sc[a.ChallanID]; });
+  searchInfo('cInfo', f.length, q, $('mf-challans').value ? ' (all months)' : '');
   $('chalList').innerHTML = f.length ? f.map(function (c) {
     return '<div class="item c-Progress" data-act="challan" data-id="' + esc(c.ChallanID) + '" tabindex="0" role="button">' +
       '<div class="it"><span class="id">' + esc(c.ChallanID) + '</span><span class="badge b-Progress">' + esc(c.CallType || '') + '</span></div>' +
@@ -1106,14 +1140,14 @@ function sortRows(type, rows) {
     return (x - y) * st.d;
   });
 }
-function tableHTML(type, rows) {
+function tableHTML(type, rows, rel) {
   var T = TBL[type], st = sortState[type];
   if (!rows.length) return '<div class="empty">Nothing to show</div>';
   var head = '<tr>' + T.cols.map(function (c) {
     var on = st.k === c[0];
     return '<th class="' + (c[2] === 'num' ? 'r ' : '') + (on ? 'on' : '') + '" data-act="sort" data-type="' + type + '" data-k="' + esc(c[0]) + '" aria-sort="' + (on ? (st.d > 0 ? 'ascending' : 'descending') : 'none') + '">' + esc(c[1]) + '<span class="sa">' + (on ? (st.d > 0 ? '▲' : '▼') : '') + '</span></th>';
   }).join('') + '</tr>';
-  var body = sortRows(type, rows).map(function (r) {
+  var body = (rel === 'rel' ? rows : sortRows(type, rows)).map(function (r) {
     var over = type === 'jobs' && effStatus(r) === 'Overdue';
     var late = type === 'vendors' && r.Status === 'At Vendor' && parseDMY(r.ExpectedReturn) && parseDMY(r.ExpectedReturn) < new Date(new Date().setHours(0, 0, 0, 0));
     return '<tr class="' + (over || late ? 'tr-over' : '') + '" data-act="' + (type === 'jobs' ? 'job' : (type === 'challans' ? 'challan' : 'vendor')) + '" data-id="' + esc(r[T.idk]) + '" tabindex="0">' + T.cols.map(function (c) {
@@ -2641,7 +2675,7 @@ var ACTS = {
   login: function (d, el) { doLogin(el); }, logout: function () { logout(); }, sync: function () { syncAll(false); },
   nav: function (d) { document.querySelectorAll('.page').forEach(function (p) { p.classList.remove('on'); }); $('p-' + d.page).classList.add('on'); document.querySelectorAll('.nav').forEach(function (n) { n.classList.toggle('on', n.dataset.page === d.page); }); setFab(d.page); if (d.page === 'sup') renderSupport(); if (LIVE) syncAll(true); },
   importOpen: function () { openImport(); }, monthOpen: monthOpen, monthGo: monthGo, impTemplate: impTemplate, impGo: function (d, el) { impGo(el); },
-  noop: function () {}, sort: function (d) { var st = sortState[d.type]; if (st.k === d.k) st.d = -st.d; else { st.k = d.k; st.d = 1; } if (d.type === 'jobs') renderJobs(); else if (d.type === 'challans') renderChallans(); else renderVendors(); }, togglePw: function () {
+  noop: function () {}, sort: function (d) { relOn[d.type] = false; var st = sortState[d.type]; if (st.k === d.k) st.d = -st.d; else { st.k = d.k; st.d = 1; } if (d.type === 'jobs') renderJobs(); else if (d.type === 'challans') renderChallans(); else renderVendors(); }, togglePw: function () {
     var i = $('codeInput'), b = $('eyeBtn'), show = i.type === 'password';
     i.type = show ? 'text' : 'password'; b.setAttribute('aria-pressed', show ? 'true' : 'false'); b.setAttribute('aria-label', show ? 'Hide access code' : 'Show access code');
     b.innerHTML = ic(show ? 'eyeoff' : 'eye'); i.focus();
@@ -2653,6 +2687,7 @@ var ACTS = {
   warrChk: function (d) { warrantyCheck(picked(d.p + '-brand'), v$(d.p + '-serial')); },
   warrJob: function (d) { var j = byId(jobs, 'JobID', d.id); if (j) warrantyCheck(j.Brand, j.Serial); },
   supportOpen: function () { openSupport(''); }, pVPay: function (d) { pVPay(d.id); },
+  sClear: function (d) { var i = $(d.for); if (i) { i.value = ''; i.focus(); } renderAll(); },
   resetFilters: function () { sFilter = 'All'; vFilter = 'All'; ['mf-jobs', 'mf-challans', 'mf-vendors', 'sSearch'].forEach(function (i) { if ($(i)) $(i).value = ''; }); monF = { jobs: '', challans: '', vendors: '' }; renderAll(); },
   ordTog: function () { listOrder = -listOrder; try { localStorage.setItem('pw_order2', String(listOrder)); } catch (e) {} ['jobs', 'challans', 'vendors'].forEach(function (t) { sortState[t].d = listOrder; }); [].forEach.call(document.querySelectorAll('.ordbtn'), function (b) { b.textContent = listOrder > 0 ? 'Oldest first' : 'Newest first'; }); renderAll(); },
   mfStep: function (d) { var n = ymNow(), b = monF[d.type] || n, x = ymShift(b, +d.step); monF[d.type] = x > n ? n : x; renderAll(); },
@@ -2687,6 +2722,7 @@ document.addEventListener('click', function (e) {
 });
 document.addEventListener('click', function (e) { var p = e.target.closest && e.target.closest('.mpill'); if (p) { var i = p.querySelector('input'); try { if (i && i.showPicker) i.showPicker(); } catch (x) {} } });
 document.addEventListener('keydown', function (e) {
+  if (e.key === '/' && !/^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName || '')) { var pg = document.querySelector('.page.on'), si = pg && pg.querySelector('.sb input'); if (si) { e.preventDefault(); si.focus(); si.select(); return; } }
   if (e.key === 'Tab' && $('ov').classList.contains('on')) {
     var fs = Array.prototype.filter.call($('ov').querySelectorAll('button,[href],input,select,textarea,[tabindex="0"]'), function (x) { return !x.disabled && !x.hidden && x.offsetParent !== null; });
     if (fs.length) { var f0 = fs[0], f1 = fs[fs.length - 1]; if (e.shiftKey && (document.activeElement === f0 || document.activeElement === $('ov').firstElementChild)) { e.preventDefault(); f1.focus(); } else if (!e.shiftKey && document.activeElement === f1) { e.preventDefault(); f0.focus(); } }
@@ -2698,7 +2734,7 @@ document.addEventListener('keydown', function (e) {
 });
 document.addEventListener('input', function (e) { if (e.target.id && /-(final|sc)$/.test(e.target.id)) gstHint(); });
 document.addEventListener('change', function (e) { var m = e.target.id && /^([de])-out$/.exec(e.target.id); if (m) { var un = e.target.value === 'Unrepaired'; $(m[1] + '-finw').hidden = un; $(m[1] + '-scw').hidden = !un; gstHint(); } });
-document.addEventListener('input', function (e) { if (e.target.id && /-serial$/.test(e.target.id)) { var p = e.target.selectionStart; e.target.value = e.target.value.toUpperCase(); try { e.target.setSelectionRange(p, p); } catch (x) {} } if (e.target.style && e.target.style.borderColor) e.target.style.borderColor = ''; if (e.target.id === 'd-final' || e.target.id === 'e-final') gstHint(); if (e.target.id === 'sSearch') renderJobs(); if (e.target.id === 'cSearch') renderChallans(); });
+document.addEventListener('input', function (e) { if (e.target.id && /-serial$/.test(e.target.id)) { var p = e.target.selectionStart; e.target.value = e.target.value.toUpperCase(); try { e.target.setSelectionRange(p, p); } catch (x) {} } if (e.target.style && e.target.style.borderColor) e.target.style.borderColor = ''; if (e.target.id === 'd-final' || e.target.id === 'e-final') gstHint(); if (e.target.id === 'sSearch') { relOn.jobs = true; renderJobs(); } if (e.target.id === 'cSearch') { relOn.challans = true; renderChallans(); } });
 document.addEventListener('change', function (e) {
   var t = e.target.id;
   if (e.target.getAttribute('data-pick')) syncPick(e.target.getAttribute('data-pick'), t);
