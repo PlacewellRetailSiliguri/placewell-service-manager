@@ -31,7 +31,7 @@ async function demo(){
   ok(!w.document.querySelector('[data-act=pickup]'),'modal closed after pickup');
   await sleep(60);
   ok(!w.document.getElementById('fup').hidden&&/Ready but not collected/.test(w.document.getElementById('fup').textContent),'follow-up card lists the ready job');
-  ok(/App v12.29 /.test(w.document.getElementById('ver').textContent),'app version label shown');
+  ok(/App v12.30 /.test(w.document.getElementById('ver').textContent),'app version label shown');
   click(w,'.rb[data-act=remind]');ok(/gentle reminder/.test(w.document.getElementById('rm-msg').value)&&/days? remain|collection period/.test(w.document.getElementById('rm-msg').value),'reminder text mentions the 25-day rule');
   click(w,'[data-act=sendReminder]');ok(/^https:\/\/wa\.me\/91\d{10}/.test(waUrl)&&/reminder/.test(decodeURIComponent(waUrl)),'reminder opens WhatsApp');
   w.open=ow;
@@ -281,10 +281,7 @@ ok(/Intake photos/.test($('mc').textContent)&&!!w.document.querySelector('[data-
     ok(/^Back from vendor on 08\/12\/26 after 7 days\. Ready to deliver/.test(w.vendorProgress(Object.assign({Status:'Received Back',ActualReturn:'08/12/26'},base))),'Received Back status');
     ok(/^Delivered/.test(w.vendorProgress({Status:'Delivered'})),'Delivered status');
     ok(w.TBL.vendors.cols.some(c=>c[0]==='_progress'&&c[3]==='wide'),'vendor table has a wide Product status column'); }
-  { const mk=v=>w.impRow(['9382099616','Test','Laptop','x','x',v],{Phone:0,Customer:1,Product:2,Brand:3,Problem:4,PaymentMode:5},2);
-    ok(mk('Online').r.PaymentMode==='UPI'&&mk('GPay').r.PaymentMode==='UPI'&&mk('Credit card').r.PaymentMode==='Credit Card'&&mk('debit').r.PaymentMode==='Debit Card'&&mk('Offline').r.PaymentMode==='Cash'&&mk('Card').err.length>0,'import maps payment words to UPI / Cash / Debit Card / Credit Card'); }
   ok(w.normName('  priya   sharma ')==='PRIYA SHARMA'&&w.normName('Dr.Sanjoy das')==='DR.SANJOY DAS','customer names are normalised to CAPITALS with single spaces');
-  ok(w.impRow(['9382099616','sita  devi','Laptop','x','x'],{Phone:0,Customer:1,Product:2,Brand:3,Problem:4},2).r.Customer==='SITA DEVI','import capitalises customer names');
   ok(w.listOrder===-1&&w.sortState.jobs.d===-1,'registers default to newest first');
   // Universal search
   { const S=w.document.getElementById('sSearch'), ids=()=>[...w.document.querySelectorAll('#jobList .item .id')].map(x=>x.textContent);
@@ -344,14 +341,6 @@ ok(/Intake photos/.test($('mc').textContent)&&!!w.document.querySelector('[data-
     ok(!w.canPayQr(Object.assign({},j0,{Payment:'Paid'}))&&!w.canPayQr(Object.assign({},j0,{FinalAmount:'',Antivirus:''}))&&!w.canPayQr(Object.assign({},j0,{Warranty:'In Warranty'})),'no QR when already paid, no amount, or in warranty');
     {const q=w.gPayQr(j0);ok(q===''||(/<svg/.test(q)&&/Pay Rs\. 1,239/.test(q)),'delivery receipt QR block shows the amount ('+(q?'drawn':'qr lib not loaded in test')+')');}
     w.UPI_ID='q85971618@ybl'; }
-  // Excel/CSV import: parsing, mapping and checks
-  { const csv='Rec Date,Customer Name,Phone NO,Product,Brand Name,Problem Details,Tech,Estimate,Final Amt,Payment,In-Process\n30.11.2026,Arnab Roy,93820 99616 / 98000 00000,laptop,Acer,No power,Biswajit,"1,500/-",1500,Cash,Ready\n,,9000,Laptop,,,,,,,\n01/12/2026,Kiran Singh,9101578164,Mobile,Motorola,Switch off,Bimal,750,750,Cash,Delivered';
-    const rows=w.csvParse(csv);ok(rows.length===4&&rows[1][2]==='93820 99616 / 98000 00000','CSV parser handles quotes and columns');
-    const map=w.impMapHeaders(rows[0]);ok(map.Customer===1&&map.Phone===2&&map.Estimate===7&&map.PaymentMode===undefined&&map.Payment===9&&map.Status===10&&map.Date===0,'register column names are recognised');
-    const a=w.impRow(rows[1],map,2),b=w.impRow(rows[2],map,3),c=w.impRow(rows[3],map,4);
-    ok(!a.err.length&&a.r.Phone==='9382099616'&&a.r.Product==='Laptop'&&a.r.PaymentMode==='Cash'&&a.r.Estimate==='1500'&&a.r.Status==='In Progress'&&a.r.ReadyDate==='today'&&a.r.Date==='2026-11-30','row 1 cleaned: first phone, Cash is the mode, Ready recognised, dd.mm.yyyy date');
-    ok(b.err.length>=2,'row with no customer and a bad phone is flagged: '+b.err.join('|'));
-    ok(!c.err.length&&c.r.Status==='Delivered'&&c.r.Payment==='Paid','delivered row with a final amount is marked Paid'); }
   // photos are optional: a job with no photos saves, and a job with only 2 photos saves
   click(w,'[data-act=newJob]');setv(w,'f-cust','No Photo Man');setv(w,'f-phone','9800077771');setv(w,'f-prodsel','Laptop');
   { const n=E.sheets.ServiceJobs.getLastRow();w.__noph=true;w.PHOTOS={};click(w,'[data-act=saveJob]');await sleep(150);w.__noph=false;

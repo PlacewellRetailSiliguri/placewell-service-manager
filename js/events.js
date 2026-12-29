@@ -10,7 +10,7 @@ var ACTS = {
   copyGst: function (d) { try { navigator.clipboard.writeText(d.v); toast('GSTIN copied'); } catch (e) { toast(d.v); } },
   login: function (d, el) { doLogin(el); }, logout: function () { logout(); }, sync: function () { syncAll(false); },
   nav: function (d) { document.querySelectorAll('.page').forEach(function (p) { p.classList.remove('on'); }); $('p-' + d.page).classList.add('on'); document.querySelectorAll('.nav').forEach(function (n) { n.classList.toggle('on', n.dataset.page === d.page); }); setFab(d.page); if (d.page === 'sup') renderSupport(); if (LIVE) syncAll(true); },
-  importOpen: function () { openImport(); }, monthOpen: monthOpen, monthGo: monthGo, impTemplate: impTemplate, impGo: function (d, el) { impGo(el); },
+  monthOpen: monthOpen, monthGo: monthGo,
   noop: function () {}, sort: function (d) { relOn[d.type] = false; var st = sortState[d.type]; if (st.k === d.k) st.d = -st.d; else { st.k = d.k; st.d = 1; } if (d.type === 'jobs') renderJobs(); else if (d.type === 'challans') renderChallans(); else renderVendors(); }, togglePw: function () {
     var i = $('codeInput'), b = $('eyeBtn'), show = i.type === 'password';
     i.type = show ? 'text' : 'password'; b.setAttribute('aria-pressed', show ? 'true' : 'false'); b.setAttribute('aria-label', show ? 'Hide access code' : 'Show access code');
@@ -85,7 +85,7 @@ document.addEventListener('change', function (e) {
   if (t === 'x-job') { var k2 = byId(jobs, 'JobID', e.target.value); if (k2) { setIf('x-cust', k2.Customer); setIf('x-prod', k2.Product); setIf('x-brand', brandModel(k2)); setIf('x-serial', k2.Serial); setIf('x-prob', k2.Problem); } }
   if (t === 'v-job') { var k = byId(jobs, 'JobID', e.target.value); if (k) { setIf('v-cust', k.Customer); setIf('v-prod', k.Product); setIf('v-brand', brandModel(k)); setIf('v-serial', k.Serial); setIf('v-prob', k.Problem); } }
 });
-document.addEventListener('change', function (e) { if (e.target.id === 'imp-file' && e.target.files[0]) { $('imp-prev').innerHTML = '<p style="color:var(--ink3)">Reading…</p>'; impReadFile(e.target.files[0]).then(impShow).catch(function (er) { $('imp-prev').innerHTML = '<p style="color:var(--red)">' + esc(er.message || 'Could not read the file') + '</p>'; }); }
+document.addEventListener('change', function (e) {
   if (e.target.classList && e.target.classList.contains('phin')) onPhotoPicked(e.target); });
 document.addEventListener('input', function (e) { var t = e.target.id; if (t === 'f-phone') showHist('f'); else if (t === 'c-phone') showHist('c'); });
 document.addEventListener('visibilitychange', function () { if (!document.hidden && LIVE && CODE) { syncAll(true); checkUpdate(); } });

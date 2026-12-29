@@ -5,7 +5,7 @@ Service register, challans, vendor job-work and print documents for Placewell Re
 - `index.html`: the page itself (HTML only). GitHub Pages serves it.
 - `css/`: styles. `base.css` (phone and shared), `desktop.css` (960px and wider), `a11y.css` (accessibility)
 - `js/`: the app code, one file per area. They are plain scripts loaded in this order from `index.html`, and they share one global scope, so the ORDER matters:
-  `config` (settings and version), `catalog` (product/brand lists), `state`, `icons`, `helpers`, `server` (talks to the backend), `demo`, `render` (screens), `tables`, `modals`, `picker`, `forms`, `jobs`, `import`, `challans-vendors`, `support`, `actions`, `settings`, `print`, `session`, `install`, `events` (click handlers), `start`
+  `config` (settings and version), `catalog` (product/brand lists), `state`, `icons`, `helpers`, `server` (talks to the backend), `demo`, `render` (screens), `tables`, `modals`, `picker`, `forms`, `jobs`, `text-utils`, `challans-vendors`, `support`, `actions`, `settings`, `print`, `session`, `install`, `events` (click handlers), `start`
 - `tools/bump_version.py`: `python3 tools/bump_version.py 12.19` sets the version everywhere (config.js, the `?v=` on every file in index.html, the service-worker cache name, the test)
 - `backend/Code.gs`: Google Apps Script backend (paste into the Sheet's Apps Script editor)
 - `SETUP_GUIDE.md`: step-by-step setup
