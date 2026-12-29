@@ -21,8 +21,8 @@ function amtRaw(j) { return isUnrep(j) ? j.ServiceCharge : j.FinalAmount; }
 function subTotal(j) { return (Number(amtRaw(j)) || 0) + addonTotal(j); }
 // Parts cost (your purchase cost) is owner-only; profit = amount billed before GST minus parts cost, for delivered jobs
 function profitOf(j) { var pc = j.PartsCost; if (pc === '' || pc == null || !hasBill(j) || j.Status !== 'Delivered') return ''; return subTotal(j) - (Number(pc) || 0); }
-function partsBox(p, j) { if (!can('owner')) return ''; return fg('Parts cost (Rs.) - owner only', p + '-parts', 'type="number" inputmode="decimal" min="0"', j.PartsCost) + '<div class="hint" style="margin:-6px 0 8px">What you paid for parts for this job. Staff and technicians never see it. Profit = amount before GST minus parts cost.</div>'; }
-function readParts(p) { return $(p + '-parts') ? { PartsCost: v$(p + '-parts') } : {}; }
+function partsBox(p, j) { if (!can('owner')) return ''; return fg('Parts cost (Rs.) - owner only', p + '-parts', 'type="number" inputmode="decimal" min="0" data-orig="' + esc(j.PartsCost == null ? '' : j.PartsCost) + '"', j.PartsCost) + '<div class="hint" style="margin:-6px 0 8px">What you paid for parts for this job. Staff and technicians never see it. Profit = amount before GST minus parts cost.</div>'; }
+function readParts(p) { var el = $(p + '-parts'); return el && v$(p + '-parts') !== el.getAttribute('data-orig') ? { PartsCost: v$(p + '-parts') } : {}; }   // only sent when changed
 function totalOf(j) { return subTotal(j) + (Number(j.GST) || 0); }
 function hasBill(j) { var a = amtRaw(j); return (a !== '' && a != null) || addonTotal(j) > 0; }
 // Antivirus / AMC run for one year from delivery; RenewDate is set once a renewal has been recorded.
