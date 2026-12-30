@@ -1,0 +1,80 @@
+/* Design layer (loads after a11y.css, before theme.css).
+   Principles (Refactoring UI): hierarchy by size, weight and colour rather than borders;
+   soft shadows for depth; a spacing scale of 4, 8, 12, 16, 24, 32, 48; fewer, quieter borders;
+   one clear primary action per area. Phone and desktop get separate treatments. */
+:root{
+  --r-sm:10px;--r-md:14px;--r-lg:18px;
+  --sh-1:0 1px 2px rgba(0,0,0,.30);--sh-2:0 4px 14px rgba(0,0,0,.28);--sh-3:0 12px 32px rgba(0,0,0,.40);
+  --hair:rgba(255,255,255,.06);--surface:#1a1a17;--page:#121210;
+}
+:root[data-theme=light]{
+  --sh-1:0 1px 2px rgba(40,30,10,.06);--sh-2:0 4px 14px rgba(40,30,10,.08);--sh-3:0 12px 32px rgba(40,30,10,.14);
+  --hair:rgba(40,30,10,.07);--surface:#ffffff;--page:#f3f1ea;
+}
+/* shared: quiet cards, no heavy outlines. Colour only, so each tile keeps its own accent width and colour. */
+.stat{--acc:var(--ink3)}.k-collect{--acc:var(--green)}.k-done{--acc:var(--green)}.k-dtoday{--acc:var(--green)}.k-ready{--acc:var(--green)}.k-over{--acc:var(--red)}.k-unrep{--acc:var(--red)}.k-pay{--acc:var(--amber2)}.k-pending{--acc:var(--orange)}.k-unassigned{--acc:var(--orange)}.k-progress{--acc:var(--blue)}.k-today{--acc:var(--amber)}.k-total{--acc:var(--amber)}.k-vendor{--acc:var(--purple)}
+.card,.stat,.item{background:var(--surface);border-color:var(--hair);box-shadow:var(--sh-1)}
+.stat{border-left:4px solid var(--acc)}
+.stat b{letter-spacing:-.02em}
+.stat small{color:var(--ink3);font-size:13px;font-weight:600}
+.ct{font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3);margin-bottom:12px}
+.stats.grp .slabel{color:var(--ink3);font-size:12px;letter-spacing:.1em;margin:12px 0 2px}
+.stat:hover,.stat.on{background:var(--s2)}
+.badge{padding:3px 10px;letter-spacing:.01em}
+.item:active,.stat:active,.tb:active,.go:active{transform:scale(.985)}
+.item,.stat,.go,.tb{transition:transform .12s,background .15s,box-shadow .15s,border-color .15s}
+.go{box-shadow:0 1px 0 rgba(255,255,255,.25) inset,0 2px 6px rgba(255,152,0,.25)}
+.tb{border-color:var(--hair);background:var(--s2)}
+
+/* ---------- PHONE: feels like an app (grouped surfaces, big touch targets, floating nav) ---------- */
+@media(max-width:959px){
+  body,.main{background:var(--bg)}
+  .page{padding:12px 12px 8px}
+  .card{border-radius:var(--r-lg);padding:16px;border-color:transparent;box-shadow:var(--sh-2)}
+  .stats{gap:12px}
+  .stat{border-radius:var(--r-lg);padding:16px;border-color:transparent;box-shadow:var(--sh-2);border-left:0;position:relative;overflow:hidden}
+  .stat::before{content:'';position:absolute;left:0;top:14px;bottom:14px;width:4px;border-radius:0 4px 4px 0;background:var(--acc)}
+  .stat b{font-size:36px;margin-bottom:6px}
+  .item{border-radius:var(--r-lg);padding:16px 16px 16px 20px;border-color:transparent;box-shadow:var(--sh-2);margin-bottom:12px}
+  .topbar{background:var(--hd);border-bottom:1px solid var(--hair)}
+  .tb{min-height:44px;min-width:44px;border-radius:12px}
+  /* floating bottom navigation with a pill under the active tab */
+  .bottomnav{position:relative;margin:0 12px calc(8px + var(--sab));border:1px solid var(--hair);border-radius:22px;box-shadow:var(--sh-3);padding-bottom:0;background:var(--surface)}
+  .nav{min-height:56px;border-radius:18px;margin:4px}
+  .nav.on{background:rgba(255,152,0,.14)}
+  .nav.on::before{display:none}
+  .nav span{font-size:11px;letter-spacing:.02em}
+  .fab{box-shadow:var(--sh-3)}
+  /* sheets: bigger radius, clear grabber */
+  .sheet{border-radius:26px 26px 0 0;border-top:0;box-shadow:0 -10px 40px rgba(0,0,0,.45)}
+  .tabs .tab,.tab{min-height:40px;border-radius:999px;padding:0 16px}
+}
+
+/* ---------- DESKTOP: dense, calm, workspace feel (sidebar, centred content, two columns) ---------- */
+@media(min-width:960px){
+  body{background:var(--page)}
+  .main{background:var(--page)}
+  .page{max-width:1180px;padding:32px 40px 48px}
+  .topbar{background:var(--surface);border-bottom:1px solid var(--hair);box-shadow:var(--sh-1);backdrop-filter:none;padding-left:40px;padding-right:40px}
+  .bottomnav{background:var(--surface);border-right:1px solid var(--hair);padding:24px 12px}
+  .nav{flex-direction:row;justify-content:flex-start;gap:12px;min-height:44px;padding:0 14px;border-radius:var(--r-sm);font-size:14px;color:var(--ink2)}
+  .nav span{font-size:14px;font-weight:600}
+  .nav:not(.on):hover{background:var(--s2);color:var(--ink)}
+  .nav.on{background:rgba(255,152,0,.14);color:var(--amber-t)}
+  .nav.on::before{left:0;right:auto;top:10px;bottom:10px;width:3px;height:auto;border-radius:0 3px 3px 0}
+  .card,.stat,.item{border-radius:var(--r-md);border-color:var(--hair);box-shadow:var(--sh-1)}
+  .card{padding:24px;margin-bottom:24px}
+  /* tiles: quiet surface, a coloured accent on the left only, number leads, label follows */
+  .stat{border-left:4px solid var(--acc);padding:20px 20px 18px;box-shadow:var(--sh-1)}
+  .stat b{font-size:34px;margin-bottom:6px}
+  .stat:hover{transform:translateY(-1px);box-shadow:var(--sh-2);background:var(--surface)}
+  .stats.grp{gap:16px}
+  .stats.grp .slabel{margin:16px 0 0}
+  .stats.grp .slabel:first-child{margin-top:0}
+  .tb{border-radius:var(--r-sm)}
+  .sheet{border-radius:var(--r-lg);border:1px solid var(--hair);border-top:3px solid var(--amber);box-shadow:var(--sh-3)}
+  table.reg{border-collapse:separate;border-spacing:0}
+  table.reg td{border-bottom:1px solid var(--hair)}
+  table.reg tbody tr:hover td{background:var(--s2)}
+  .fab{box-shadow:var(--sh-3)}
+}
