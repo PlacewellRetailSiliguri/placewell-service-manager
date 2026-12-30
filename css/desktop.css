@@ -92,4 +92,4 @@
 }
 @media(min-width:720px) and (max-width:959px){.fab{right:calc(50% - 340px)}}
 
-@media(min-width:960px){.stats.n8{grid-template-columns:repeat(4,1fr)}.stats.n5{grid-template-columns:repeat(5,1fr)}}
+@media(min-width:960px){.stats.grp{grid-template-columns:repeat(4,1fr)}.stats.grp.tech{grid-template-columns:repeat(5,1fr)}}

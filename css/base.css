@@ -312,3 +312,5 @@ body.r-tech .w{display:none!important}
 .hello{margin:0 0 12px;padding:12px 14px;border-radius:12px;background:var(--s1);border:1px solid var(--bd);font-size:14px;color:var(--ink2);line-height:1.5}.hello b{color:var(--ink)}.hello .linkbtn{display:inline;padding:0 4px;min-height:0;font-size:13px}
 .dash2.one{grid-template-columns:1fr!important}
 .k-today{border-left-color:var(--amber)}.k-today b{color:var(--amber)}.k-unassigned{border-left-color:var(--orange)}.k-unassigned b{color:var(--orange)}.k-ready{border-left-color:var(--green)}.k-ready b{color:var(--green)}.k-dtoday{border-left-color:var(--green)}.k-dtoday b{color:var(--green)}
+
+.stats.grp .slabel{grid-column:1/-1;font-family:var(--fh);font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);margin:6px 0 -2px}.stats.grp .slabel:first-child{margin-top:0}.k-collect{border-left-color:var(--green)}.k-collect b{color:var(--green);font-size:26px}

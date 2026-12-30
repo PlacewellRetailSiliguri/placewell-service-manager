@@ -31,7 +31,7 @@ async function demo(){
   ok(!w.document.querySelector('[data-act=pickup]'),'modal closed after pickup');
   await sleep(60);
   ok(!w.document.getElementById('fup').hidden&&/Ready but not collected/.test(w.document.getElementById('fup').textContent),'follow-up card lists the ready job');
-  ok(/App v12.39 /.test(w.document.getElementById('ver').textContent),'app version label shown');
+  ok(/App v12.40 /.test(w.document.getElementById('ver').textContent),'app version label shown');
   click(w,'.rb[data-act=remind]');ok(/gentle reminder/.test(w.document.getElementById('rm-msg').value)&&/days? remain|collection period/.test(w.document.getElementById('rm-msg').value),'reminder text mentions the 25-day rule');
   click(w,'[data-act=sendReminder]');ok(/^https:\/\/wa\.me\/91\d{10}/.test(waUrl)&&/reminder/.test(decodeURIComponent(waUrl)),'reminder opens WhatsApp');
   w.open=ow;
@@ -300,14 +300,14 @@ ok(/Intake photos/.test($('mc').textContent)&&!!w.document.querySelector('[data-
     w.jobs.length=0; const t0=w.dmyOf(w.dayStart(0)); const b=Object.assign({},keepJ[0],{Status:'Pending',Outcome:'',Technician:'',ReadyDate:'',Date:t0,DueDate:'01/01/30',Payment:'Due',PaymentMode:'',FinalAmount:'',DeliveryDate:'',UpiRef:''});
     w.jobs.push(Object.assign({},b,{JobID:'PW-9101',Technician:'ROHAN'}),Object.assign({},b,{JobID:'PW-9102',Technician:'BIMAL',Status:'In Progress'}),Object.assign({},b,{JobID:'PW-9103',Technician:''}),Object.assign({},b,{JobID:'PW-9104',Technician:'ROHAN',ReadyDate:t0}),Object.assign({},b,{JobID:'PW-9105',Status:'Delivered',DeliveryDate:t0,Payment:'Paid',PaymentMode:'UPI',FinalAmount:'500',Technician:'BIMAL'}));
     w.ROLE='staff'; w.renderAll(); const st=w.document.getElementById('stats').textContent;
-    ok(/Received today/.test(st)&&/Unassigned/.test(st)&&/Ready for pickup/.test(st)&&/Delivered today/.test(st)&&!/Total Jobs/.test(st),'staff dashboard: front-desk tiles');
+    ok(/Received today/.test(st)&&/Unassigned/.test(st)&&/Ready for pickup/.test(st)&&/Delivered today/.test(st)&&/Total Jobs/.test(st)&&/Unrepaired/.test(st)&&!/Collected today/.test(st),'staff dashboard: Today group + All jobs group (incl. Unrepaired), no money');
     ok(/Front desk today/.test(w.document.getElementById('dHello').textContent)&&w.document.getElementById('renew').hidden===false&&/UPI payments with no transaction ID/.test(w.document.getElementById('fup').textContent),'staff dashboard: hello line, follow-up incl. UPI without ID');
     w.ROLE='tech'; w.ME='ROHAN'; w.renderAll(); const tt=w.document.getElementById('stats').textContent;
     ok(/My open jobs/.test(tt)&&/To start/.test(tt)&&/Finished, waiting for pickup/.test(tt)&&!/Payment pending/.test(tt)&&!/At Vendor/.test(tt),'technician dashboard: only work tiles');
     ok(w.document.querySelector('.stat[data-k=total] b').textContent==='2'&&w.document.getElementById('feed').textContent.indexOf('PW-9102')<0&&w.document.getElementById('feed').textContent.indexOf('PW-9101')>=0,'technician sees only their own jobs');
     ok(w.document.getElementById('fup').hidden&&w.document.getElementById('vcard').hidden&&w.document.getElementById('renew').hidden&&w.document.getElementById('money').hidden,'technician dashboard hides follow-up, vendors, renewals and money');
     w.ME=''; w.renderAll(); ok(/Choose your name/.test(w.document.getElementById('dHello').textContent),'technician without a name is asked to choose one');
-    w.ROLE='owner'; w.renderAll(); ok(/Total Jobs/.test(w.document.getElementById('stats').textContent),'owner keeps the full dashboard');
+    w.ROLE='owner'; w.renderAll(); ok(/Total Jobs/.test(w.document.getElementById('stats').textContent)&&/Collected today/.test(w.document.getElementById('stats').textContent)&&/Rs\. 500/.test(w.document.getElementById('stats').textContent),'owner dashboard: Today group with money collected, plus All jobs');
     w.jobs.length=0; keepJ.forEach(x=>w.jobs.push(x)); w.ROLE=keep; w.ME=keepME; w.renderAll(); }
   // ---- v12.35: UPI transaction ID, Day Book, assign, My jobs ----
   { const t=w.dayStart(0), td=w.dmyOf(t);
