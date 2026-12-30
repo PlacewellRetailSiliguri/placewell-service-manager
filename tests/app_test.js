@@ -31,7 +31,7 @@ async function demo(){
   ok(!w.document.querySelector('[data-act=pickup]'),'modal closed after pickup');
   await sleep(60);
   ok(!w.document.getElementById('fup').hidden&&/Ready but not collected/.test(w.document.getElementById('fup').textContent),'follow-up card lists the ready job');
-  ok(/App v12.40 /.test(w.document.getElementById('ver').textContent),'app version label shown');
+  ok(/App v12.41 /.test(w.document.getElementById('ver').textContent),'app version label shown');
   click(w,'.rb[data-act=remind]');ok(/gentle reminder/.test(w.document.getElementById('rm-msg').value)&&/days? remain|collection period/.test(w.document.getElementById('rm-msg').value),'reminder text mentions the 25-day rule');
   click(w,'[data-act=sendReminder]');ok(/^https:\/\/wa\.me\/91\d{10}/.test(waUrl)&&/reminder/.test(decodeURIComponent(waUrl)),'reminder opens WhatsApp');
   w.open=ow;
@@ -455,6 +455,13 @@ ok(/Intake photos/.test($('mc').textContent)&&!!w.document.querySelector('[data-
     r=S.d.find(x=>x[0]===id);const y2=String(new Date().getFullYear()+2).slice(-2);ok(r[42].slice(-2)===y2,'mark renewed moves the date a year: '+r[42]);click(w,'[data-act=close]');
     click(w,'.stat[data-k=vendor]');ok(!$('dashlist').hidden,'At Vendor box opens');click(w,'.stat[data-k=vendor]');
     click(w,'#logoutBtn');setv(w,'codeInput','techcode11');click(w,'#loginBtn');await sleep(80); }
+  // theme
+  { const d=w.document.documentElement; w.lsSet('pw_theme','');w.applyTheme();w.matchMedia=()=>({matches:true,addEventListener(){}});w.applyTheme();ok(d.getAttribute('data-theme')==='dark','theme auto follows a dark device');w.matchMedia=()=>({matches:false,addEventListener(){}});w.applyTheme();ok(d.getAttribute('data-theme')==='light','theme auto follows a light device');
+    click(w,'#themeBtn');ok(d.getAttribute('data-theme')==='light'&&w.lsGet('pw_theme')==='light','theme button: Auto -> Light');
+    ok(/logo-light/.test(w.document.querySelector('.brand').getAttribute('src')),'light theme swaps to the light logo');
+    click(w,'#themeBtn');ok(d.getAttribute('data-theme')==='dark'&&w.lsGet('pw_theme')==='dark','theme button: Light -> Dark');
+    ok(/logo\.jpg/.test(w.document.querySelector('.brand').getAttribute('src')),'dark theme uses the dark logo');
+    click(w,'#themeBtn');ok(w.themeMode()==='auto','theme button: Dark -> Auto');}
   // revoked code mid-session
   E.props.CODE_TECH='deadbeef';await sleep(1);
   click(w,'[data-act=sync]');await sleep(1700);

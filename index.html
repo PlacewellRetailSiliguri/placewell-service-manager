@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Placewell Service Manager</title>
 <meta name="theme-color" content="#000000">
+<script>(function(){var t="dark";try{var m=localStorage.getItem("pw_theme"),mq=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)");t=(m==="light"||m==="dark")?m:(mq&&!mq.matches?"light":"dark")}catch(e){}document.documentElement.setAttribute("data-theme",t)})()</script>
 <meta name="description" content="Placewell Retail service management: jobs, challans and vendor tracking. Staff login required.">
 <link rel="canonical" href="https://placewellretailsiliguri.github.io/placewell-service-manager/">
 <meta property="og:type" content="website">
@@ -32,16 +33,17 @@
 <link rel="icon" type="image/png" href="assets/favicon.png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/base.css?v=12.40">
-<link rel="stylesheet" href="css/desktop.css?v=12.40">
-<link rel="stylesheet" href="css/a11y.css?v=12.40">
+<link rel="stylesheet" href="css/base.css?v=12.41">
+<link rel="stylesheet" href="css/desktop.css?v=12.41">
+<link rel="stylesheet" href="css/a11y.css?v=12.41">
+<link rel="stylesheet" href="css/theme.css?v=12.41">
 </head>
 <body>
 
 <!-- LOGIN -->
 <div class="login" id="login" hidden>
   <div class="login-card">
-    <img class="brand-lg" src="assets/logo.jpg" alt="Placewell Retail">
+    <img class="brand-lg" data-logo src="assets/logo.jpg" alt="Placewell Retail">
     <h1>Service Manager</h1>
     <p>Enter your access code to continue</p>
     <label class="fl" for="codeInput">Access code</label>
@@ -49,6 +51,7 @@
     <label class="remember"><input type="checkbox" id="remember" checked> Remember on this phone</label>
     <div class="err" id="loginErr" role="alert"></div>
     <button class="go" id="loginBtn" data-act="login">Log in</button>
+    <button class="linkbtn" data-act="theme" id="themeBtn2" type="button">Theme: Auto</button>
     <button class="linkbtn" data-act="install" id="loginInstall" hidden><span data-ic="download"></span> Add this app to your Home Screen</button>
   </div>
 </div>
@@ -56,7 +59,7 @@
 <!-- APP -->
 <div id="app" hidden>
   <div class="topbar">
-    <img class="brand" src="assets/logo.jpg" alt="Placewell Retail">
+    <img class="brand" data-logo src="assets/logo.jpg" alt="Placewell Retail">
     <div class="tbtitle"><b>Service Management</b><span class="tbsub">Placewell Retail &middot; Siliguri</span><span class="tbph" id="tbPh"></span></div>
     <div class="tbinfo" id="tbInfo"></div>
     <div class="topbar-r">
@@ -65,6 +68,7 @@
       <div class="dot" id="dot"></div>
       <button class="tb inst" data-act="install" id="instBtn" hidden><span data-ic="download"></span> Install</button>
       <button class="tb" data-act="settings" id="setBtn" aria-label="Settings" hidden><span data-ic="cog"></span></button>
+      <button class="tb themebtn" data-act="theme" id="themeBtn" aria-label="Theme"></button>
       <button class="tb" data-act="sync" aria-label="Sync"><span data-ic="refresh"></span></button>
       <button class="tb" data-act="logout" id="logoutBtn" aria-label="Log out" hidden><span data-ic="logout"></span><span class="lbl">Log out</span></button>
     </div>
@@ -109,7 +113,7 @@
   </div>
   <button class="fab w" id="fab" data-act="newJob"><i data-ic="plus"></i><span id="fabLbl">New Job</span></button>
   <div class="bottomnav">
-    <img class="sidelogo" src="assets/logo.jpg" alt="Placewell Retail"><div class="sidecap">Service Management</div>
+    <img class="sidelogo" data-logo src="assets/logo.jpg" alt="Placewell Retail"><div class="sidecap">Service Management</div>
     <button class="nav on" data-act="nav" data-page="dash"><i data-ic="home"></i><span>Home</span></button>
     <button class="nav" data-act="nav" data-page="job"><i data-ic="wrench"></i><span>Service</span></button>
     <button class="nav" id="navChal" data-act="nav" data-page="chal" hidden><i data-ic="clipboard"></i><span>Challan</span></button>
@@ -124,29 +128,30 @@
 <div class="toast" id="toast" role="status"></div>
 
 <script src="assets/qrcode.min.js"></script>
-<script src="js/config.js?v=12.40"></script>
-<script src="js/catalog.js?v=12.40"></script>
-<script src="js/state.js?v=12.40"></script>
-<script src="js/icons.js?v=12.40"></script>
-<script src="js/helpers.js?v=12.40"></script>
-<script src="js/server.js?v=12.40"></script>
-<script src="js/demo.js?v=12.40"></script>
-<script src="js/render.js?v=12.40"></script>
-<script src="js/tables.js?v=12.40"></script>
-<script src="js/modals.js?v=12.40"></script>
-<script src="js/picker.js?v=12.40"></script>
-<script src="js/forms.js?v=12.40"></script>
-<script src="js/jobs.js?v=12.40"></script>
-<script src="js/text-utils.js?v=12.40"></script>
-<script src="js/challans-vendors.js?v=12.40"></script>
-<script src="js/support.js?v=12.40"></script>
-<script src="js/actions.js?v=12.40"></script>
-<script src="js/reports.js?v=12.40"></script>
-<script src="js/settings.js?v=12.40"></script>
-<script src="js/print.js?v=12.40"></script>
-<script src="js/session.js?v=12.40"></script>
-<script src="js/install.js?v=12.40"></script>
-<script src="js/events.js?v=12.40"></script>
-<script src="js/start.js?v=12.40"></script>
+<script src="js/config.js?v=12.41"></script>
+<script src="js/catalog.js?v=12.41"></script>
+<script src="js/state.js?v=12.41"></script>
+<script src="js/icons.js?v=12.41"></script>
+<script src="js/helpers.js?v=12.41"></script>
+<script src="js/server.js?v=12.41"></script>
+<script src="js/demo.js?v=12.41"></script>
+<script src="js/render.js?v=12.41"></script>
+<script src="js/tables.js?v=12.41"></script>
+<script src="js/modals.js?v=12.41"></script>
+<script src="js/picker.js?v=12.41"></script>
+<script src="js/forms.js?v=12.41"></script>
+<script src="js/jobs.js?v=12.41"></script>
+<script src="js/text-utils.js?v=12.41"></script>
+<script src="js/challans-vendors.js?v=12.41"></script>
+<script src="js/support.js?v=12.41"></script>
+<script src="js/actions.js?v=12.41"></script>
+<script src="js/reports.js?v=12.41"></script>
+<script src="js/settings.js?v=12.41"></script>
+<script src="js/print.js?v=12.41"></script>
+<script src="js/session.js?v=12.41"></script>
+<script src="js/install.js?v=12.41"></script>
+<script src="js/theme.js?v=12.41"></script>
+<script src="js/events.js?v=12.41"></script>
+<script src="js/start.js?v=12.41"></script>
 </body>
 </html>
