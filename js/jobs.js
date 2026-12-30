@@ -61,8 +61,8 @@ function openJob(id) {
     (write ? '<button class="ag" data-act="deliver" data-id="' + esc(id) + '">Mark delivered</button><button class="as" data-act="editJob" data-id="' + esc(id) + '">Edit / billing</button><button class="av" data-act="newVendor" data-id="' + esc(id) + '">Send to vendor</button>' : '') +
     (can('del') ? '<button class="ad" data-act="del" data-type="jobs" data-id="' + esc(id) + '">Delete</button>' : '') + '</div>' +
     '<div class="ds" style="margin-top:16px"><div class="dt">Print documents</div>' +
-    pItem('pChallan', id, 'Customer challan', 'Intake receipt for the customer') + pItem('pJobCard', id, 'Job card', 'Technician work order') +
-    pItem('pDelivery', id, 'Delivery receipt', 'Customer sign-off on collection') + pItem('pReport', '', 'Register report', 'All jobs, current status') + '</div><button class="no" data-act="close">Close</button>');
+    (ROLE === 'tech' ? '' : pItem('pChallan', id, 'Customer challan', 'Intake receipt for the customer')) + pItem('pJobCard', id, 'Job card', 'Technician work order') +
+    (ROLE === 'tech' ? '' : pItem('pDelivery', id, 'Delivery receipt', 'Customer sign-off on collection') + pItem('pReport', '', 'Register report', 'All jobs, current status')) + '</div><button class="no" data-act="close">Close</button>');
 }
 function pItem(act, id, t, s) { return '<div class="pi" data-act="' + act + '" data-id="' + esc(id) + '"><span class="pic">' + ic('printer') + '</span><div><b>' + esc(t) + '</b><small>' + esc(s) + '</small></div></div>'; }
 
