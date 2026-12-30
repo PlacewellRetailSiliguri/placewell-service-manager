@@ -304,3 +304,6 @@ body.r-tech .w{display:none!important}
 }
 #techBtn[hidden]{display:none!important}
 .ap.ghost{background:transparent!important;color:var(--amber);border:2px solid var(--amber)}
+
+/* technician screen */
+.techbar{margin-top:14px}.techbar .go{margin:0 0 10px}.techbar .go.fin{background:#1f8a4c;color:#fff}.techst{padding:12px 14px;border-radius:12px;background:var(--card2,#1b1b18);border:1px solid var(--line,#2a2a26);font-weight:700;margin-bottom:10px}.techst.ok{color:#5fd38d}

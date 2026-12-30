@@ -50,7 +50,7 @@ function openJob(id) {
     (j.PartCheck ? sec('Part check', parseParts(j.PartCheck).map(function (r) { return kv(r.n, r.s + (r.t ? ' - ' + r.t : '')); }).join('')) : '') +
     (j.PhotoFolder ? '<div class="ds"><div class="dt">Intake photos</div><div class="ab"><button class="as" data-act="photos" data-id="' + esc(id) + '">View photos</button>' + (ROLE === 'owner' ? '<a class="ag" data-act="noop" target="_blank" rel="noopener" href="' + esc(j.PhotoFolder) + '">Open in Drive</a>' : '') + '</div></div>' : sec('Intake photos', kv('Photos', 'None'))) +
     othersSec(j) +
-    '<div class="ab">' + (telHref(j.Phone) ? '<a class="ag" data-act="noop" href="' + esc(telHref(j.Phone)) + '">' + ic('phone') + ' Call customer</a>' : '') +
+    (ROLE === 'tech' ? techBar(j) : '<div class="ab">' + (telHref(j.Phone) ? '<a class="ag" data-act="noop" href="' + esc(telHref(j.Phone)) + '">' + ic('phone') + ' Call customer</a>' : '') +
     '<button class="ap" data-act="statusMenu" data-id="' + esc(id) + '">Update status</button>' +
     (write && j.Status !== 'Delivered' ? '<button class="as" data-act="assign" data-id="' + esc(id) + '">' + (normTech(j.Technician) ? 'Reassign (' + esc(normTech(j.Technician)) + ')' : 'Assign engineer') + '</button>' : '') +
     '<button class="as" data-act="wa" data-id="' + esc(id) + '">WhatsApp</button>' +
@@ -59,7 +59,7 @@ function openJob(id) {
     (write && j.Status !== 'Delivered' ? '<button class="ap" data-act="pickup" data-id="' + esc(id) + '">Ready for pickup</button>' : '') +
     (write && renewDue(j) ? '<button class="as" data-act="renewed" data-id="' + esc(id) + '">Mark renewed</button>' : '') +
     (write ? '<button class="ag" data-act="deliver" data-id="' + esc(id) + '">Mark delivered</button><button class="as" data-act="editJob" data-id="' + esc(id) + '">Edit / billing</button><button class="av" data-act="newVendor" data-id="' + esc(id) + '">Send to vendor</button>' : '') +
-    (can('del') ? '<button class="ad" data-act="del" data-type="jobs" data-id="' + esc(id) + '">Delete</button>' : '') + '</div>' +
+    (can('del') ? '<button class="ad" data-act="del" data-type="jobs" data-id="' + esc(id) + '">Delete</button>' : '') + '</div>') +
     '<div class="ds" style="margin-top:16px"><div class="dt">Print documents</div>' +
     (ROLE === 'tech' ? '' : pItem('pChallan', id, 'Customer challan', 'Intake receipt for the customer')) + pItem('pJobCard', id, 'Job card', 'Technician work order') +
     (ROLE === 'tech' ? '' : pItem('pDelivery', id, 'Delivery receipt', 'Customer sign-off on collection') + pItem('pReport', '', 'Register report', 'All jobs, current status')) + '</div><button class="no" data-act="close">Close</button>');
@@ -159,4 +159,35 @@ function saveMe() {
   var r = document.querySelector('input[name="me"]:checked'), n = normTech(v$('me-new')) || (r ? r.value : '');
   if (!n) return toast('Choose your name');
   ME = n; lsSet('pw_me', n); sFilter = 'My jobs'; closeModal(); renderAll(); toast('Working as ' + n);
+}
+
+/* ---- technician screen: three big buttons instead of menus ---- */
+function techBar(j) {
+  var id = j.JobID, done = parseDMY(j.ReadyDate), open = j.Status !== 'Delivered';
+  if (!open) return '<div class="hint" style="display:block;margin-top:12px">This job is delivered. Nothing more to do.</div>';
+  return '<div class="techbar">' +
+    (j.Status === 'Pending' ? '<button class="go" data-act="techStart" data-id="' + esc(id) + '">&#9654; Start work</button>' : '<div class="techst">In progress</div>') +
+    (done ? '<div class="techst ok">&#10004; Marked finished on ' + esc(j.ReadyDate) + '</div>' : '<button class="go fin" data-act="techDone" data-id="' + esc(id) + '">&#10004; Work finished, ready for pickup</button>') +
+    '<div class="ab"><button class="as" data-act="techNote" data-id="' + esc(id) + '">Add a note</button><button class="av" data-act="parts" data-id="' + esc(id) + '">Part check</button>' +
+    (telHref(j.Phone) ? '<a class="ag" data-act="noop" href="' + esc(telHref(j.Phone)) + '">' + ic('phone') + ' Call customer</a>' : '') + '<button class="as" data-act="warrJob" data-id="' + esc(id) + '">Check warranty</button></div></div>';
+}
+function techSave(btn, id, data, msg) {
+  busy(btn, updRec('jobs', id, data)).then(function (rec) { replaceLocal('jobs', rec); closeModal(); renderAll(); toast(msg); }).catch(explain);
+}
+function techStart(btn, id) { techSave(btn, id, { Status: 'In Progress' }, id + ' started'); }
+function techDone(id) {
+  openModal('<div class="mh"><div class="mt">Work finished?</div></div><p style="margin:6px 0 14px">Tell the front desk that <b>' + esc(id) + '</b> is ready for the customer to collect.</p>' +
+    '<button class="go" data-act="techDoneYes" data-id="' + esc(id) + '">Yes, work is finished</button><button class="no" data-act="close">Not yet</button>');
+}
+function techDoneYes(btn, id) { var j = byId(jobs, 'JobID', id) || {}; var d = { ReadyDate: td() }; if (j.Status === 'Pending') d.Status = 'In Progress'; techSave(btn, id, d, id + ' marked finished'); }
+function techNote(id) {
+  openModal('<div class="mh"><div class="mt">Note for ' + esc(id) + '</div></div>' +
+    '<div class="fg"><label class="fl" for="tn-text">What should the front desk know?</label><textarea class="fi" id="tn-text" rows="3" maxlength="100" placeholder="e.g. Motherboard needs replacing, customer to be called"></textarea></div>' +
+    '<button class="go" data-act="techNoteSave" data-id="' + esc(id) + '">Save note</button><button class="no" data-act="close">Cancel</button>');
+}
+function techNoteSave(btn, id) {
+  var t = v$('tn-text').replace(/[\n\r|]/g, ' ').trim(); if (!t) return fieldErr('tn-text', 'Write the note first');
+  var j = byId(jobs, 'JobID', id) || {}, line = td() + (ME ? ' ' + ME : '') + ': ' + t, all = (j.Remarks ? j.Remarks + '\n' : '') + line;
+  if (all.length > 300) return toast('Remarks are full. Ask the front desk to clear old notes.');
+  techSave(btn, id, { Remarks: all }, 'Note saved');
 }

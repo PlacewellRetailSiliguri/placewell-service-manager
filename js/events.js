@@ -6,6 +6,7 @@
 var ACTS = {
   book: function () { bookOff = 0; openBook(); }, bookStep: function (d) { bookOff = Math.min(0, bookOff + Number(d.v)); openBook(); },
   bookShare: function () { var ms = dayStart(bookOff); window.open('https://wa.me/?text=' + encodeURIComponent(bookText(ms, bookData(ms))), '_blank', 'noopener'); },
+  techStart: function (d, el) { techStart(el, d.id); }, techDone: function (d) { techDone(d.id); }, techDoneYes: function (d, el) { techDoneYes(el, d.id); }, techNote: function (d) { techNote(d.id); }, techNoteSave: function (d, el) { techNoteSave(el, d.id); },
   assign: function (d) { openAssign(d.id); }, saveAssign: function (d, el) { saveAssign(el, d.id); }, meOpen: function () { openMe(); }, meSet: function () { saveMe(); },
   techs: function () { openTechs(); }, techPeriod: function (d) { techDays = Number(d.v); openTechs(); },
   copyGst: function (d) { try { navigator.clipboard.writeText(d.v); toast('GSTIN copied'); } catch (e) { toast(d.v); } },

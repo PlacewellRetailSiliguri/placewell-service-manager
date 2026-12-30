@@ -31,7 +31,7 @@ async function demo(){
   ok(!w.document.querySelector('[data-act=pickup]'),'modal closed after pickup');
   await sleep(60);
   ok(!w.document.getElementById('fup').hidden&&/Ready but not collected/.test(w.document.getElementById('fup').textContent),'follow-up card lists the ready job');
-  ok(/App v12.37 /.test(w.document.getElementById('ver').textContent),'app version label shown');
+  ok(/App v12.38 /.test(w.document.getElementById('ver').textContent),'app version label shown');
   click(w,'.rb[data-act=remind]');ok(/gentle reminder/.test(w.document.getElementById('rm-msg').value)&&/days? remain|collection period/.test(w.document.getElementById('rm-msg').value),'reminder text mentions the 25-day rule');
   click(w,'[data-act=sendReminder]');ok(/^https:\/\/wa\.me\/91\d{10}/.test(waUrl)&&/reminder/.test(decodeURIComponent(waUrl)),'reminder opens WhatsApp');
   w.open=ow;
@@ -290,6 +290,12 @@ ok(/Intake photos/.test($('mc').textContent)&&!!w.document.querySelector('[data-
   { const keep=w.ROLE; const id=w.jobs[0].JobID; w.ROLE='tech'; w.openJob(id); const t=w.document.getElementById('mc').textContent;
     ok(/Job card/.test(t)&&!/Customer challan/.test(t)&&!/Delivery receipt/.test(t)&&!/Register report/.test(t),'technician sees only the Job card in Print documents'); w.closeModal();
     w.ROLE='staff'; w.openJob(id); const t2=w.document.getElementById('mc').textContent; ok(/Customer challan/.test(t2)&&/Delivery receipt/.test(t2)&&/Register report/.test(t2),'staff still sees all print documents'); w.closeModal(); w.ROLE=keep; }
+  { const keep=w.ROLE, keepME=w.ME; w.ROLE='tech'; w.ME='ROHAN'; const jp=w.jobs.find(x=>x.Status==='Pending'); 
+    if(jp){ jp.ReadyDate=''; w.openJob(jp.JobID); const t=w.document.getElementById('mc').textContent;
+      ok(/Start work/.test(t)&&/Work finished, ready for pickup/.test(t)&&/Add a note/.test(t)&&/Part check/.test(t)&&!/Update status/.test(t)&&!/WhatsApp/.test(t)&&!/Mark delivered/.test(t),'technician job screen: Start / Finished / Note / Part check only'); w.closeModal();
+      w.techNote(jp.JobID); w.document.getElementById('tn-text').value='Needs new battery | urgent'; ok(!!w.document.querySelector('[data-act=techNoteSave]'),'technician note box opens'); w.closeModal();
+      w.techDone(jp.JobID); ok(/Yes, work is finished/.test(w.document.getElementById('mc').textContent),'finished asks to confirm first'); w.closeModal(); }
+    w.ROLE='staff'; w.openJob(w.jobs[0].JobID); ok(!/Start work/.test(w.document.getElementById('mc').textContent)&&/Update status/.test(w.document.getElementById('mc').textContent),'staff keep the full action bar'); w.closeModal(); w.ROLE=keep; w.ME=keepME; }
   // ---- v12.35: UPI transaction ID, Day Book, assign, My jobs ----
   { const t=w.dayStart(0), td=w.dmyOf(t);
     const base=Object.assign({},w.jobs[0],{Status:'Delivered',DeliveryDate:td,Payment:'Paid',FinalAmount:'1000',GST:'',Outcome:'',ServiceCharge:'',Antivirus:'',AMC:'',Store:w.jobs[0].Store});
