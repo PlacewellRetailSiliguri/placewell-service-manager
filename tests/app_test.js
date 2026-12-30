@@ -31,7 +31,7 @@ async function demo(){
   ok(!w.document.querySelector('[data-act=pickup]'),'modal closed after pickup');
   await sleep(60);
   ok(!w.document.getElementById('fup').hidden&&/Ready but not collected/.test(w.document.getElementById('fup').textContent),'follow-up card lists the ready job');
-  ok(/App v12.35 /.test(w.document.getElementById('ver').textContent),'app version label shown');
+  ok(/App v12.36 /.test(w.document.getElementById('ver').textContent),'app version label shown');
   click(w,'.rb[data-act=remind]');ok(/gentle reminder/.test(w.document.getElementById('rm-msg').value)&&/days? remain|collection period/.test(w.document.getElementById('rm-msg').value),'reminder text mentions the 25-day rule');
   click(w,'[data-act=sendReminder]');ok(/^https:\/\/wa\.me\/91\d{10}/.test(waUrl)&&/reminder/.test(decodeURIComponent(waUrl)),'reminder opens WhatsApp');
   w.open=ow;
@@ -285,6 +285,8 @@ ok(/Intake photos/.test($('mc').textContent)&&!!w.document.querySelector('[data-
   { const inp=w.document.createElement('input'); const cl=v=>{inp.value=v;w.cleanPhoneBox(inp);return inp.value};
     ok(cl('+91 98765 43210')==='9876543210'&&cl('098765-43210')==='9876543210'&&cl('98a76b54321099')==='9876543210'&&cl('12345')==='12345','phone box keeps digits only, max 10, drops +91 / 0 prefix');
     ok(w.normPhone('9876543210',true,true).v==='9876543210'&&w.normPhone('0353-2538672',true,true).err&&w.normPhone('5876543210',true,true).err&&w.normPhone('0353-2538672',false).v==='03532538672','customer phone must be a 10-digit mobile (vendor phone may still be a landline)'); }
+  { const p=w.parseParts('Screen | OK | cracked corner\nRAM | OK |\nBattery | Faulty | \nSSD | OK');
+    ok(p.length===4&&p[1].n==='RAM'&&p[1].s==='OK'&&p[1].t===''&&p[2].s==='Faulty'&&p[3].s==='OK'&&p[0].t==='cracked corner','part check: a line with no note (even with a stray trailing pipe) shows just the state, e.g. "RAM: OK"'); }
   // ---- v12.35: UPI transaction ID, Day Book, assign, My jobs ----
   { const t=w.dayStart(0), td=w.dmyOf(t);
     const base=Object.assign({},w.jobs[0],{Status:'Delivered',DeliveryDate:td,Payment:'Paid',FinalAmount:'1000',GST:'',Outcome:'',ServiceCharge:'',Antivirus:'',AMC:'',Store:w.jobs[0].Store});

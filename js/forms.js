@@ -49,7 +49,7 @@ function readAddr(p) {
 }
 
 /* ---- part check: stored as one line per part, "Part | State | Note" ---- */
-function parseParts(t) { return String(t || '').split('\n').filter(function (x) { return x; }).map(function (x) { var a = x.split(' | '); return { n: a[0], s: a[1] || '', t: a.slice(2).join(' | ') }; }); }
+function parseParts(t) { return String(t || '').split('\n').map(function (x) { return x.replace(/\s*\|\s*$/, ''); }).filter(function (x) { return x; }).map(function (x) { var a = x.split(' | '); return { n: a[0], s: a[1] || '', t: a.slice(2).join(' | ') }; }); }
 function partRow(r) {
   return '<div class="pcrow"><input class="fi pc-name" aria-label="Part" placeholder="Part name" maxlength="40" value="' + esc(r.n || '') + '">' +
     '<select class="fi pc-state" aria-label="Condition">' + options(PART_STATES, r.s || 'Not checked') + '</select>' +
@@ -74,7 +74,7 @@ function saveParts(btn, id) {
   var lines = [];
   Array.prototype.forEach.call(document.querySelectorAll('#pcList .pcrow'), function (row) {
     var n = clean(row.querySelector('.pc-name')).replace(/^[=@]+/, ''), s = row.querySelector('.pc-state').value, t = clean(row.querySelector('.pc-note'));
-    if (n && (s !== 'Not checked' || t)) lines.push(n + ' | ' + s + ' | ' + t);
+    if (n && (s !== 'Not checked' || t)) lines.push(n + ' | ' + s + (t ? ' | ' + t : ''));   // no trailing " | ": the server trims the last line and it showed as "OK |"
   });
   var text = lines.join('\n');
   if (text.length > 2000) return toast('Part check is too long. Shorten the notes.');
