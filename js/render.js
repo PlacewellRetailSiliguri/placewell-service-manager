@@ -34,7 +34,10 @@ function renderDashList(jobs_, vend_, S) {
       return dlRow('vendor', v.VendorJobID, '#a78bfa', v.Customer || v.Product, v.VendorJobID + ' · ' + v.Product + ' · ' + v.VendorName, 'Sent ' + (v.SentDate || '—') + ' · Due back ' + (v.ExpectedReturn || '—'));
     });
   } else {
-    var keep = { total: function () { return true; }, pending: function (j) { return effStatus(j) === 'Pending'; }, progress: function (j) { return effStatus(j) === 'Progress'; },
+    var tdy = dayStart(0), tech = ROLE === 'tech';
+    var keep = { total: function (j) { return !tech || j.Status !== 'Delivered'; }, pending: function (j) { return effStatus(j) === 'Pending'; },
+      today: function (j) { return onDay(j.Date, tdy); }, dtoday: function (j) { return j.Status === 'Delivered' && onDay(j.DeliveryDate, tdy); },
+      unassigned: function (j) { return j.Status !== 'Delivered' && !normTech(j.Technician); }, ready: function (j) { return j.Status !== 'Delivered' && !!parseDMY(j.ReadyDate); }, progress: function (j) { return effStatus(j) === 'Progress'; },
       done: function (j) { return effStatus(j) === 'Delivered'; }, over: function (j) { return effStatus(j) === 'Overdue'; }, pay: function (j) { return j.Status === 'Delivered' && j.Payment !== 'Paid'; }, unrep: isUnrep }[dashSel];
     var L = jobs_.filter(keep);
     if (dashSel === 'over') L.sort(function (a, b) { return dateVal(a.DueDate) - dateVal(b.DueDate); });
@@ -136,13 +139,32 @@ function markRenewed(id) {
   updRec('jobs', id, { RenewDate: iso }).then(function (rec) { replaceLocal('jobs', rec); renderAll(); openJob(id); toast('Renewal recorded'); }).catch(explain);
 }
 
+function mineJob(j) { return !!ME && normTech(j.Technician) === ME; }
 function renderDash() {
-  var jobs_ = jobs.filter(inStore), vend_ = vendors.filter(inStore);
+  var tech = ROLE === 'tech', desk = ROLE === 'staff', tdy = dayStart(0);
+  var jobs_ = jobs.filter(inStore), vend_ = tech ? [] : vendors.filter(inStore);
+  if (tech) jobs_ = jobs_.filter(mineJob);
+  ['renew', 'vcard'].forEach(function (id) { if ($(id)) $(id).hidden = tech; });
+  if ($('dash2')) $('dash2').className = 'dash2' + (tech ? ' one' : '');
+  if ($('feedT')) $('feedT').textContent = tech ? 'My work, most urgent first' : 'Needs attention & recent jobs';
   var c = { Pending: 0, Progress: 0, Delivered: 0, Overdue: 0 };
   jobs_.forEach(function (j) { c[effStatus(j)]++; });
   var atV = vend_.filter(function (v) { return v.Status === 'At Vendor'; }).length;
   var unrepN = jobs_.filter(isUnrep).length;
-  var S = [['total', jobs_.length, 'Total Jobs'], ['pending', c.Pending, 'Pending'], ['progress', c.Progress, 'In Progress'], ['done', c.Delivered, 'Delivered'], ['vendor', atV, 'At Vendor'], ['over', c.Overdue, 'Overdue'], ['pay', jobs_.filter(function (j) { return j.Status === 'Delivered' && j.Payment !== 'Paid'; }).length, 'Payment pending']].concat(BACKEND_V128 ? [['unrep', unrepN, 'Unrepaired']] : []);
+  var cnt = function (f) { return jobs_.filter(f).length; };
+  var open_ = function (j) { return j.Status !== 'Delivered'; };
+  var S = tech ? [['total', cnt(open_), 'My open jobs'], ['pending', c.Pending, 'To start'], ['progress', c.Progress, 'In progress'], ['over', c.Overdue, 'Overdue'], ['ready', cnt(function (j) { return open_(j) && !!parseDMY(j.ReadyDate); }), 'Finished, waiting for pickup']]
+    : desk ? [['today', cnt(function (j) { return onDay(j.Date, tdy); }), 'Received today'], ['unassigned', cnt(function (j) { return open_(j) && !normTech(j.Technician); }), 'Unassigned'], ['ready', cnt(function (j) { return open_(j) && !!parseDMY(j.ReadyDate); }), 'Ready for pickup'], ['progress', c.Progress, 'In progress'], ['over', c.Overdue, 'Overdue'],
+      ['pay', cnt(function (j) { return j.Status === 'Delivered' && j.Payment !== 'Paid'; }), 'Payment pending'], ['vendor', atV, 'At Vendor'], ['dtoday', cnt(function (j) { return j.Status === 'Delivered' && onDay(j.DeliveryDate, tdy); }), 'Delivered today']]
+    : [['total', jobs_.length, 'Total Jobs'], ['pending', c.Pending, 'Pending'], ['progress', c.Progress, 'In Progress'], ['done', c.Delivered, 'Delivered'], ['vendor', atV, 'At Vendor'], ['over', c.Overdue, 'Overdue'], ['pay', jobs_.filter(function (j) { return j.Status === 'Delivered' && j.Payment !== 'Paid'; }).length, 'Payment pending']].concat(BACKEND_V128 ? [['unrep', unrepN, 'Unrepaired']] : []);
+  var hello = $('dHello');
+  if (hello) {
+    if (tech) hello.innerHTML = ME ? 'Hello <b>' + esc(ME) + '</b>. You have <b>' + cnt(open_) + '</b> open job' + (cnt(open_) === 1 ? '' : 's') + (c.Pending ? ', <b>' + c.Pending + '</b> to start' : '') + '. <button type="button" class="linkbtn" data-act="meOpen">Not you?</button>' : '<b>Choose your name</b> to see your jobs. <button type="button" class="linkbtn" data-act="meOpen">Choose</button>';
+    else if (desk) hello.innerHTML = 'Front desk today: <b>' + cnt(function (j) { return onDay(j.Date, tdy); }) + '</b> received, <b>' + cnt(function (j) { return open_(j) && !!parseDMY(j.ReadyDate); }) + '</b> waiting for pickup, <b>' + cnt(function (j) { return open_(j) && !normTech(j.Technician); }) + '</b> without an engineer.';
+    else hello.textContent = '';
+    hello.hidden = !hello.innerHTML;
+  }
+  $('stats').className = 'stats n' + S.length;
   $('stats').innerHTML = S.map(function (s) { var on = dashSel === s[0]; return '<button type="button" class="stat k-' + s[0] + (on ? ' on' : '') + '" data-act="dash" data-k="' + s[0] + '" aria-expanded="' + on + '"><b>' + s[1] + '</b><small>' + s[2] + '</small></button>'; }).join('');
   renderDashList(jobs_, vend_, S);
   renderRenewals(jobs_);
@@ -150,11 +172,12 @@ function renderDash() {
   var attention = jobs_.filter(function (j) { return effStatus(j) === 'Overdue'; });
   var rest = jobs_.filter(function (j) { return effStatus(j) !== 'Overdue'; });
   var list = attention.concat(rest).slice(0, 7);
+  if (tech) list = attention.concat(rest.filter(open_).sort(function (a, b) { return (dateVal(a.DueDate) || 9e15) - (dateVal(b.DueDate) || 9e15); })).slice(0, 12);
   var colors = { Pending: '#f97316', Progress: '#3b82f6', Delivered: '#2ecc71', Overdue: '#e03535' };
   $('feed').innerHTML = list.length ? list.map(function (j) {
     var k = effStatus(j);
     return '<div class="act" data-act="job" data-id="' + esc(j.JobID) + '"><div class="d" style="background:' + colors[k] + '"></div><div class="i"><div class="n">' + esc(j.Customer) + '</div><div class="s">' + esc(j.JobID) + ' · ' + esc(j.Product) + (k === 'Overdue' ? ' · OVERDUE' : '') + '</div></div><div class="t">' + esc(j.Date) + '</div></div>';
-  }).join('') : '<div class="empty">No jobs yet</div>';
+  }).join('') : (tech ? '<div class="empty"><b>' + (ME ? 'No open jobs assigned to you' : 'Choose your name first') + '</b>' + (ME ? '' : '<button type="button" class="tb" data-act="meOpen">Choose your name</button>') + '</div>' : '<div class="empty">No jobs yet</div>');
 
   var atVen = vend_.filter(function (v) { return v.Status === 'At Vendor'; }), tday = new Date(); tday.setHours(0, 0, 0, 0);
   $('vfeed').innerHTML = atVen.length ? atVen.map(function (v) {

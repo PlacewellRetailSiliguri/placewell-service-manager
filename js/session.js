@@ -5,6 +5,7 @@
    ===================================================================== */
 function showApp() {
   if ($('navChal')) $('navChal').hidden = !SHOW_CHALLANS;
+  if ($('navVen')) $('navVen').hidden = ROLE === 'tech';   // technicians do not deal with vendors
   $('login').hidden = true; $('app').hidden = false;
   document.body.className = 'r-' + ROLE;
   $('roleChip').textContent = LIVE ? ROLE : 'demo';

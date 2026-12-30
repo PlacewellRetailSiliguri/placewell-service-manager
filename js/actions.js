@@ -36,8 +36,11 @@ function fuGroup(title, items, rowf, count) {
 }
 function renderFollowup() {
   var el = $('fup'); if (!el) return;
+  if (ROLE === 'tech') { el.hidden = true; el.innerHTML = ''; return; }
   var f = followups(), write = can('write');
-  var n = f.ready.length + f.over.length + f.stuck.length;
+  var due = jobs.filter(inStore).filter(function (j) { return j.Status === 'Delivered' && j.Payment !== 'Paid' && hasBill(j); }).sort(function (a, b) { return dateVal(a.DeliveryDate) - dateVal(b.DeliveryDate); });
+  var noRef = jobs.filter(inStore).filter(function (j) { var d = daysSince(j.DeliveryDate); return j.Status === 'Delivered' && j.Payment === 'Paid' && j.PaymentMode === 'UPI' && !j.UpiRef && d != null && d <= 3; });
+  var n = f.ready.length + f.over.length + f.stuck.length + due.length + noRef.length;
   if (!n) { el.hidden = true; el.innerHTML = ''; return; }
   el.hidden = false;
   el.innerHTML = '<div class="ct">Follow-up needed</div>' +
@@ -45,8 +48,10 @@ function renderFollowup() {
       var left = SCRAP_DAYS - x.age, tag = left <= 0 ? '<span class="tg r">25 days over</span>' : (left <= 5 ? '<span class="tg r">' + left + ' days left</span>' : (x.due ? '<span class="tg o">Reminder due</span>' : '<span class="tg g">' + left + ' days left</span>'));
       return fuRow(x.j, tag, write ? '<button class="rb" data-act="remind" data-id="' + esc(x.j.JobID) + '">Remind</button>' : '');
     }, f.ready.length) +
-    fuGroup('Overdue (past promise date)', f.over, function (j) { return fuRow(j, '<span class="tg r">' + daysSince(j.DueDate) + ' days late</span>', telHref(j.Phone) ? '<a class="rb" data-act="noop" href="' + esc(telHref(j.Phone)) + '">Call</a>' : ''); }, f.over.length) +
-    fuGroup('Still Pending ' + STUCK_DAYS + '+ days after receipt', f.stuck, function (j) { return fuRow(j, '<span class="tg o">' + daysSince(j.Date) + ' days</span>', ''); }, f.stuck.length);
+    fuGroup('Overdue (past promise date)', f.over, function (j) { return fuRow(j, '<span class="tg r">' + daysSince(j.DueDate) + (daysSince(j.DueDate) === 1 ? ' day' : ' days') + ' late</span>', telHref(j.Phone) ? '<a class="rb" data-act="noop" href="' + esc(telHref(j.Phone)) + '">Call</a>' : ''); }, f.over.length) +
+    fuGroup('Still Pending ' + STUCK_DAYS + '+ days after receipt', f.stuck, function (j) { return fuRow(j, '<span class="tg o">' + daysSince(j.Date) + ' days</span>', ''); }, f.stuck.length) +
+    fuGroup('Delivered, payment still due', due, function (j) { return fuRow(j, '<span class="tg r">' + money(totalOf(j)) + '</span>', telHref(j.Phone) ? '<a class="rb" data-act="noop" href="' + esc(telHref(j.Phone)) + '">Call</a>' : ''); }, due.length) +
+    fuGroup('UPI payments with no transaction ID (last 3 days)', noRef, function (j) { return fuRow(j, '<span class="tg o">' + money(totalOf(j)) + '</span>', write ? '<button class="rb" data-act="fixUpi" data-id="' + esc(j.JobID) + '">Add ID</button>' : ''); }, noRef.length);
 }
 function reminderText(j, pointName) {
   var pt = PICKUP_POINTS.filter(function (x) { return x.name === pointName; })[0] || PICKUP_POINTS[0];

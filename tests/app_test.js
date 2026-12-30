@@ -31,7 +31,7 @@ async function demo(){
   ok(!w.document.querySelector('[data-act=pickup]'),'modal closed after pickup');
   await sleep(60);
   ok(!w.document.getElementById('fup').hidden&&/Ready but not collected/.test(w.document.getElementById('fup').textContent),'follow-up card lists the ready job');
-  ok(/App v12.38 /.test(w.document.getElementById('ver').textContent),'app version label shown');
+  ok(/App v12.39 /.test(w.document.getElementById('ver').textContent),'app version label shown');
   click(w,'.rb[data-act=remind]');ok(/gentle reminder/.test(w.document.getElementById('rm-msg').value)&&/days? remain|collection period/.test(w.document.getElementById('rm-msg').value),'reminder text mentions the 25-day rule');
   click(w,'[data-act=sendReminder]');ok(/^https:\/\/wa\.me\/91\d{10}/.test(waUrl)&&/reminder/.test(decodeURIComponent(waUrl)),'reminder opens WhatsApp');
   w.open=ow;
@@ -250,7 +250,7 @@ ok(/Intake photos/.test($('mc').textContent)&&!!w.document.querySelector('[data-
     const before=m.querySelector('.ct').textContent; click(w,'[data-act=monPrev]');
     ok(m.querySelector('.ct').textContent!==before,'month arrows change the month');
     click(w,'[data-act=monNow]'); click(w,'[data-act=monList][data-k=vend]'); ok(!!m.querySelector('.mlist'),'vendor fees tile opens its list');
-    w.ROLE='staff'; w.renderDash(); ok(w.document.getElementById('money').hidden,'staff do not see money figures'); w.ROLE='owner';
+    w.ROLE='staff'; w.renderDash(); ok(w.document.getElementById('money').hidden,'staff do not see money figures'); w.ROLE='owner'; w.renderDash();
     w.openModal('<div class="mt">T</div><input id="zz">'); 
     w.openModal('<div class="mt">Dlg</div>'); ok(w.document.getElementById('ov').firstElementChild.getAttribute('role')==='dialog'&&w.document.getElementById('ov').firstElementChild.getAttribute('aria-label')==='Dlg','dialogs are announced as dialogs'); w.closeModal(); }
   ok(w.document.getElementById('navChal').hidden===true,'Challan tab is hidden (New Job prints the customer challan)');
@@ -289,13 +289,26 @@ ok(/Intake photos/.test($('mc').textContent)&&!!w.document.querySelector('[data-
     ok(p.length===4&&p[1].n==='RAM'&&p[1].s==='OK'&&p[1].t===''&&p[2].s==='Faulty'&&p[3].s==='OK'&&p[0].t==='cracked corner','part check: a line with no note (even with a stray trailing pipe) shows just the state, e.g. "RAM: OK"'); }
   { const keep=w.ROLE; const id=w.jobs[0].JobID; w.ROLE='tech'; w.openJob(id); const t=w.document.getElementById('mc').textContent;
     ok(/Job card/.test(t)&&!/Customer challan/.test(t)&&!/Delivery receipt/.test(t)&&!/Register report/.test(t),'technician sees only the Job card in Print documents'); w.closeModal();
-    w.ROLE='staff'; w.openJob(id); const t2=w.document.getElementById('mc').textContent; ok(/Customer challan/.test(t2)&&/Delivery receipt/.test(t2)&&/Register report/.test(t2),'staff still sees all print documents'); w.closeModal(); w.ROLE=keep; }
+    w.ROLE='staff'; w.openJob(id); const t2=w.document.getElementById('mc').textContent; ok(/Customer challan/.test(t2)&&/Delivery receipt/.test(t2)&&/Register report/.test(t2),'staff still sees all print documents'); w.closeModal(); w.ROLE=keep; w.renderAll(); }
   { const keep=w.ROLE, keepME=w.ME; w.ROLE='tech'; w.ME='ROHAN'; const jp=w.jobs.find(x=>x.Status==='Pending'); 
     if(jp){ jp.ReadyDate=''; w.openJob(jp.JobID); const t=w.document.getElementById('mc').textContent;
       ok(/Start work/.test(t)&&/Work finished, ready for pickup/.test(t)&&/Add a note/.test(t)&&/Part check/.test(t)&&!/Update status/.test(t)&&!/WhatsApp/.test(t)&&!/Mark delivered/.test(t),'technician job screen: Start / Finished / Note / Part check only'); w.closeModal();
       w.techNote(jp.JobID); w.document.getElementById('tn-text').value='Needs new battery | urgent'; ok(!!w.document.querySelector('[data-act=techNoteSave]'),'technician note box opens'); w.closeModal();
       w.techDone(jp.JobID); ok(/Yes, work is finished/.test(w.document.getElementById('mc').textContent),'finished asks to confirm first'); w.closeModal(); }
-    w.ROLE='staff'; w.openJob(w.jobs[0].JobID); ok(!/Start work/.test(w.document.getElementById('mc').textContent)&&/Update status/.test(w.document.getElementById('mc').textContent),'staff keep the full action bar'); w.closeModal(); w.ROLE=keep; w.ME=keepME; }
+    w.ROLE='staff'; w.openJob(w.jobs[0].JobID); ok(!/Start work/.test(w.document.getElementById('mc').textContent)&&/Update status/.test(w.document.getElementById('mc').textContent),'staff keep the full action bar'); w.closeModal(); w.ROLE=keep; w.ME=keepME; w.renderAll(); }
+  { const keep=w.ROLE, keepME=w.ME, keepJ=w.jobs.slice(); const T=(k)=>[...w.document.querySelectorAll('.stat')].map(x=>x.dataset.k).join();
+    w.jobs.length=0; const t0=w.dmyOf(w.dayStart(0)); const b=Object.assign({},keepJ[0],{Status:'Pending',Outcome:'',Technician:'',ReadyDate:'',Date:t0,DueDate:'01/01/30',Payment:'Due',PaymentMode:'',FinalAmount:'',DeliveryDate:'',UpiRef:''});
+    w.jobs.push(Object.assign({},b,{JobID:'PW-9101',Technician:'ROHAN'}),Object.assign({},b,{JobID:'PW-9102',Technician:'BIMAL',Status:'In Progress'}),Object.assign({},b,{JobID:'PW-9103',Technician:''}),Object.assign({},b,{JobID:'PW-9104',Technician:'ROHAN',ReadyDate:t0}),Object.assign({},b,{JobID:'PW-9105',Status:'Delivered',DeliveryDate:t0,Payment:'Paid',PaymentMode:'UPI',FinalAmount:'500',Technician:'BIMAL'}));
+    w.ROLE='staff'; w.renderAll(); const st=w.document.getElementById('stats').textContent;
+    ok(/Received today/.test(st)&&/Unassigned/.test(st)&&/Ready for pickup/.test(st)&&/Delivered today/.test(st)&&!/Total Jobs/.test(st),'staff dashboard: front-desk tiles');
+    ok(/Front desk today/.test(w.document.getElementById('dHello').textContent)&&w.document.getElementById('renew').hidden===false&&/UPI payments with no transaction ID/.test(w.document.getElementById('fup').textContent),'staff dashboard: hello line, follow-up incl. UPI without ID');
+    w.ROLE='tech'; w.ME='ROHAN'; w.renderAll(); const tt=w.document.getElementById('stats').textContent;
+    ok(/My open jobs/.test(tt)&&/To start/.test(tt)&&/Finished, waiting for pickup/.test(tt)&&!/Payment pending/.test(tt)&&!/At Vendor/.test(tt),'technician dashboard: only work tiles');
+    ok(w.document.querySelector('.stat[data-k=total] b').textContent==='2'&&w.document.getElementById('feed').textContent.indexOf('PW-9102')<0&&w.document.getElementById('feed').textContent.indexOf('PW-9101')>=0,'technician sees only their own jobs');
+    ok(w.document.getElementById('fup').hidden&&w.document.getElementById('vcard').hidden&&w.document.getElementById('renew').hidden&&w.document.getElementById('money').hidden,'technician dashboard hides follow-up, vendors, renewals and money');
+    w.ME=''; w.renderAll(); ok(/Choose your name/.test(w.document.getElementById('dHello').textContent),'technician without a name is asked to choose one');
+    w.ROLE='owner'; w.renderAll(); ok(/Total Jobs/.test(w.document.getElementById('stats').textContent),'owner keeps the full dashboard');
+    w.jobs.length=0; keepJ.forEach(x=>w.jobs.push(x)); w.ROLE=keep; w.ME=keepME; w.renderAll(); }
   // ---- v12.35: UPI transaction ID, Day Book, assign, My jobs ----
   { const t=w.dayStart(0), td=w.dmyOf(t);
     const base=Object.assign({},w.jobs[0],{Status:'Delivered',DeliveryDate:td,Payment:'Paid',FinalAmount:'1000',GST:'',Outcome:'',ServiceCharge:'',Antivirus:'',AMC:'',Store:w.jobs[0].Store});
@@ -432,9 +445,9 @@ ok(/Intake photos/.test($('mc').textContent)&&!!w.document.querySelector('[data-
     for(const m of ['UPI','Credit Card','Debit Card']){setv(w,'d-pay-mode',m);ok(/GST 18% Rs\. 207 = Total Rs\. 1,357/.test($('gsthint').textContent),m+': 18% GST '+$('gsthint').textContent);}
     $('d-sheet').checked=true;click(w,'[data-act=saveDeliver]');await sleep(150);
     r=S.d.find(x=>x[0]===id);ok(r[14]==='Delivered'&&r[27]==='Debit Card'&&r[28]==='207'&&r[40]==='50'&&r[41]==='100','delivery saved with server GST: '+JSON.stringify([r[27],r[28],r[40],r[41]]));
-    click(w,'[data-act=close]');click(w,'.stat[data-k=done]');ok(!$('dashlist').hidden&&!!$('dashlist').querySelector('[data-id='+id+']')&&/Delivered \d\d\/\d\d\/\d\d/.test($('dashlist').textContent),'Delivered box opens a dated list');
+    click(w,'[data-act=close]');click(w,'.stat[data-k=dtoday]');ok(!$('dashlist').hidden&&!!$('dashlist').querySelector('[data-id='+id+']')&&/Delivered \d\d\/\d\d\/\d\d/.test($('dashlist').textContent),'Delivered box opens a dated list');
     click(w,'#dashlist [data-id='+id+']');ok($('mc').textContent.includes(id)&&/Renewal due/.test($('mc').textContent),'row opens the job with its renewal date');click(w,'[data-act=close]');
-    click(w,'.stat[data-k=done]');ok($('dashlist').hidden,'second click closes the list');
+    click(w,'.stat[data-k=dtoday]');ok($('dashlist').hidden,'second click closes the list');
     const nx=new Date(new Date().getFullYear()+1,new Date().getMonth(),1),mk=nx.getFullYear()+'-'+String(nx.getMonth()+1).padStart(2,'0');
     const chip=$('renew').querySelector('[data-m="'+mk+'"]');ok(chip&&+chip.querySelector('b').textContent>=1&&$('renew').querySelectorAll('.ren').length>=13,'renewals counted month-wise');
     click(w,'[data-m="'+mk+'"]');ok(!!$('renew').querySelector('[data-id='+id+']')&&/Antivirus Rs\. 50( \(installed by ROHAN\))?, AMC Rs\. 100/.test($('renew').textContent),'month opens its renewal list');

@@ -307,3 +307,8 @@ body.r-tech .w{display:none!important}
 
 /* technician screen */
 .techbar{margin-top:14px}.techbar .go{margin:0 0 10px}.techbar .go.fin{background:#1f8a4c;color:#fff}.techst{padding:12px 14px;border-radius:12px;background:var(--card2,#1b1b18);border:1px solid var(--line,#2a2a26);font-weight:700;margin-bottom:10px}.techst.ok{color:#5fd38d}
+
+/* role dashboards */
+.hello{margin:0 0 12px;padding:12px 14px;border-radius:12px;background:var(--s1);border:1px solid var(--bd);font-size:14px;color:var(--ink2);line-height:1.5}.hello b{color:var(--ink)}.hello .linkbtn{display:inline;padding:0 4px;min-height:0;font-size:13px}
+.dash2.one{grid-template-columns:1fr!important}
+.k-today{border-left-color:var(--amber)}.k-today b{color:var(--amber)}.k-unassigned{border-left-color:var(--orange)}.k-unassigned b{color:var(--orange)}.k-ready{border-left-color:var(--green)}.k-ready b{color:var(--green)}.k-dtoday{border-left-color:var(--green)}.k-dtoday b{color:var(--green)}
