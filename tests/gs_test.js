@@ -20,7 +20,7 @@ const E=withCodes('ownercode1','staffcode1','techcode11');
 E.ctx.setAccessCodes();E.ctx.setupSheets();
 ok(Object.keys(E.props).every(k=>!/ownercode1|staffcode1|techcode11/.test(E.props[k])),'plain codes not stored');
 ok(!!E.sheets.ServiceJobs&&!!E.sheets.Challans&&!!E.sheets.VendorJobs&&!!E.sheets.ActivityLog,'4 tabs created');
-ok(E.sheets.ServiceJobs.d[0][0]==='JobID'&&E.sheets.ServiceJobs.d[0].length===47&&E.sheets.ServiceJobs.d[0][21]==='Store'&&E.sheets.ServiceJobs.d[0][28]==='GST'&&E.sheets.ServiceJobs.d[0][34]==='Email'&&E.sheets.ServiceJobs.d[0][36]==='LastReminder','job headers (new columns come after Store)');
+ok(E.sheets.ServiceJobs.d[0][0]==='JobID'&&E.sheets.ServiceJobs.d[0].length===48&&E.sheets.ServiceJobs.d[0][47]==='UpiRef'&&E.sheets.ServiceJobs.d[0][21]==='Store'&&E.sheets.ServiceJobs.d[0][28]==='GST'&&E.sheets.ServiceJobs.d[0][34]==='Email'&&E.sheets.ServiceJobs.d[0][36]==='LastReminder','job headers (new columns come after Store)');
 const PH=()=>{const j='data:image/jpeg;base64,'+Buffer.from([255,216,255,224,0,16,74,70,73,70]).toString('base64');return{front:j,back:j,left:j,right:j}};
 let _n=0;
 const P=(o)=>{ if(typeof o!=='string'&&o.action==='add'&&(o.type==='jobs'||o.type==='challans')&&o.data&&!o.strict){o=JSON.parse(JSON.stringify(o)); if(!o.data.Photos)o.data.Photos=PH(); if(!o.data.Email&&!o.data.Phone)o.data.Phone=o.data.Phone; o.data.ForceShared="Yes"; o.code=O;}
@@ -145,7 +145,9 @@ ok(mk({IDType:'Serial',Serial:'490154203237519'}).ok,'mobile serial is not IMEI-
   let r3=P({code:S,action:'update',type:'jobs',id:j0.JobID,data:{ReadyDate:'2026-12-01',LastReminder:'2026-12-10'}});
   ok(r3.ok&&r3.record.ReadyDate==='01/12/26'&&r3.record.LastReminder==='10/12/26','ReadyDate and LastReminder saved as dates');
   ok(!P({code:S,action:'update',type:'jobs',id:j0.JobID,data:{ReadyDate:'junk'}}).ok,'bad ReadyDate rejected');
-  ok(!P({code:T,action:'update',type:'jobs',id:j0.JobID,data:{ReadyDate:'2026-12-02'}}).ok,'tech cannot set ReadyDate');
+  ok(P({code:T,action:'update',type:'jobs',id:j0.JobID,data:{ReadyDate:'2026-12-02'}}).ok,'tech can mark work finished (ReadyDate)');
+  ok(!P({code:T,action:'update',type:'jobs',id:j0.JobID,data:{UpiRef:'ABC12345678'}}).ok,'tech cannot enter a UPI transaction ID');
+  ok(!P({code:T,action:'update',type:'jobs',id:j0.JobID,data:{Technician:'X'}}).ok,'tech cannot assign jobs');
 }
 ok(!mk({Warranty:'Maybe'}).ok,'warranty enum');
 ok(!mk({Antivirus:'50'}).ok&&mk({Antivirus:'50',AVEngineer:'Rohan'}).ok,'new job: antivirus needs an engineer name');
@@ -164,6 +166,15 @@ ok(!up({PartsCost:'300'},T).ok,'tech cannot enter parts cost');
   ok(P({code:T,action:'getAll'}).jobs.every(j=>j.PartsCost===''),'tech never sees parts cost');
   ok(up({Remarks:'x'}).record.PartsCost==='','staff update result hides parts cost');
   ok(!up({PartsCost:'abc'},O).ok,'parts cost must be a number'); up({PartsCost:''},O); }
+// UPI transaction ID
+ok(up({PaymentMode:'UPI'}).ok,'set UPI mode');
+{ const r=up({UpiRef:'  t2512-3456 7890ab '}); ok(r.ok&&r.record.UpiRef==='T25123456 7890AB'.replace(' ',''),'UPI ID cleaned and upper-cased'); }
+ok(!up({UpiRef:'12'}).ok&&!up({UpiRef:'bad id!!!!!!'}).ok,'bad UPI ID refused');
+{ const o=P({code:S,action:'add',type:'jobs',data:{Customer:'Dup Test',Phone:'9800088888',Product:'Phone'}}).record;
+  const r=P({code:S,action:'update',type:'jobs',id:o.JobID,data:{PaymentMode:'UPI',UpiRef:'T25123456 7890AB'}});
+  ok(!r.ok&&/already recorded/.test(r.error||''),'same UPI ID cannot be used on two jobs');
+  ok(P({code:S,action:'update',type:'jobs',id:o.JobID,data:{PaymentMode:'UPI',UpiRef:'T2599999999999'}}).ok,'a different UPI ID is accepted'); }
+ok(up({PaymentMode:'Cash'}).record.UpiRef==='','switching to Cash clears the UPI ID');
 ok(!up({GST:'0'}).ok,'client cannot set GST');
 
 for(const m of ['UPI','Credit Card','Debit Card'])ok(up({PaymentMode:m}).record.GST==='90',m+': 18% GST');

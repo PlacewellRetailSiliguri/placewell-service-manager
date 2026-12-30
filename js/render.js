@@ -16,7 +16,7 @@ function monthBars() {
         return '<button type="button" class="mchip' + (c[2] ? ' on' : '') + '" data-act="mfSet" data-type="' + t + '" data-v="' + c[0] + '" aria-pressed="' + c[2] + '">' + c[1] + '</button>'; }).join('');
   });
 }
-function renderAll() { syncCols(); monthBars(); renderCompany(); if ($('techBtn')) $('techBtn').hidden = !can('owner'); renderFollowup(); renderDash(); renderJobs(); renderChallans(); renderVendors(); }
+function renderAll() { syncCols(); monthBars(); renderCompany(); if ($('techBtn')) $('techBtn').hidden = !can('owner'); if ($('bookBtn')) $('bookBtn').hidden = !can('write'); renderFollowup(); renderDash(); renderJobs(); renderChallans(); renderVendors(); }
 
 var dashSel = '', renSel = '';   // which dashboard box / renewal month is open
 function dateVal(s) { var d = parseDMY(s); return d ? d.getTime() : 0; }
@@ -202,16 +202,28 @@ function searchInfo(id, n, q, extra) {
   var c = el.parentNode.querySelector('.sclr'); if (c) c.hidden = !q;
 }
 function renderJobs() {
-  var q = $('sSearch').value.trim(), cnt = { All: 0, Pending: 0, 'In Progress': 0, Delivered: 0, Overdue: 0 }, sc = {};
+  var q = $('sSearch').value.trim(), cnt = { All: 0, Pending: 0, 'In Progress': 0, Delivered: 0, Overdue: 0, Unassigned: 0, 'My jobs': 0 }, sc = {};
+  if (ROLE === 'tech' && !ME && !meAsked && jobs.length) { meAsked = true; openMe(); }
+  if (ROLE === 'tech' && ME && !meDefault) { meDefault = true; sFilter = 'My jobs'; }
   var base = jobs.filter(inStore).filter(function (j) {
     if (!q && !inMonthF('jobs', j)) return false;   // searching looks in ALL months
     var ok = true;
     if (q) { var v = searchScore(jobFields(j), q); ok = v >= 0; sc[j.JobID] = v; }
-    if (ok) { cnt.All++; var l = statusLabel(effStatus(j)); if (cnt[l] != null) cnt[l]++; }
+    if (ok) {
+      cnt.All++; var l = statusLabel(effStatus(j)); if (cnt[l] != null && l !== 'Unassigned' && l !== 'My jobs') cnt[l]++;
+      if (j.Status !== 'Delivered') { if (!normTech(j.Technician)) cnt.Unassigned++; if (ME && normTech(j.Technician) === ME) cnt['My jobs']++; }
+    }
     return ok;
   });
-  $('sTabs').innerHTML = tabsHTML(['All', 'Pending', 'In Progress', 'Delivered', 'Overdue'], sFilter, 'sf', cnt);
-  var f = base.filter(function (j) { return sFilter === 'All' || statusLabel(effStatus(j)) === sFilter; });
+  var tabs = ['All', 'Pending', 'In Progress', 'Delivered', 'Overdue'];
+  if (ROLE === 'tech') { if (ME) tabs.unshift('My jobs'); } else tabs.push('Unassigned');
+  if (tabs.indexOf(sFilter) < 0) sFilter = 'All';
+  $('sTabs').innerHTML = tabsHTML(tabs, sFilter, 'sf', cnt) + (ROLE === 'tech' ? '<button type="button" class="tab" data-act="meOpen">' + (ME ? 'Working as ' + esc(ME) + ' (change)' : 'Choose your name') + '</button>' : '');
+  var f = base.filter(function (j) {
+    if (sFilter === 'My jobs') return j.Status !== 'Delivered' && normTech(j.Technician) === ME;
+    if (sFilter === 'Unassigned') return j.Status !== 'Delivered' && !normTech(j.Technician);
+    return sFilter === 'All' || statusLabel(effStatus(j)) === sFilter;
+  });
   f = ordered(f, 'Date', 'JobID');
   if (q && relOn.jobs) f.sort(function (a, b) { return (sc[b.JobID] - sc[a.JobID]); });   // stable: ties keep the date order
   searchInfo('sInfo', f.length, q, $('mf-jobs').value ? ' (all months)' : '');

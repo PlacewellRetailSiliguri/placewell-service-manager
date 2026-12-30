@@ -31,7 +31,7 @@ async function demo(){
   ok(!w.document.querySelector('[data-act=pickup]'),'modal closed after pickup');
   await sleep(60);
   ok(!w.document.getElementById('fup').hidden&&/Ready but not collected/.test(w.document.getElementById('fup').textContent),'follow-up card lists the ready job');
-  ok(/App v12.34 /.test(w.document.getElementById('ver').textContent),'app version label shown');
+  ok(/App v12.35 /.test(w.document.getElementById('ver').textContent),'app version label shown');
   click(w,'.rb[data-act=remind]');ok(/gentle reminder/.test(w.document.getElementById('rm-msg').value)&&/days? remain|collection period/.test(w.document.getElementById('rm-msg').value),'reminder text mentions the 25-day rule');
   click(w,'[data-act=sendReminder]');ok(/^https:\/\/wa\.me\/91\d{10}/.test(waUrl)&&/reminder/.test(decodeURIComponent(waUrl)),'reminder opens WhatsApp');
   w.open=ow;
@@ -77,8 +77,8 @@ async function demo(){
   click(w,'[data-act=close]');
   // desktop register tables
   const tr=w.document.querySelectorAll('#jobTable tbody tr');ok(tr.length===w.document.querySelectorAll('#jobList .item').length&&tr.length>=5,'job table has a row per job');
-  ok(w.document.querySelectorAll('#jobTable thead th').length===23,'job table shows 23 columns for the owner (incl. parts cost and profit)');
-  { const keep=w.ROLE; w.ROLE='staff'; w.renderAll(); ok(w.document.querySelectorAll('#jobTable thead th').length===21&&!/Profit|Parts cost/.test(w.document.getElementById('jobTable').textContent),'staff does not get the parts cost / profit columns'); w.ROLE=keep; w.renderAll(); }
+  ok(w.document.querySelectorAll('#jobTable thead th').length===24,'job table shows 24 columns for the owner (incl. parts cost and profit)');
+  { const keep=w.ROLE; w.ROLE='staff'; w.renderAll(); ok(w.document.querySelectorAll('#jobTable thead th').length===22&&!/Profit|Parts cost/.test(w.document.getElementById('jobTable').textContent),'staff does not get the parts cost / profit columns'); w.ROLE=keep; w.renderAll(); }
   ok(/Final billed.*Add-ons/.test(w.document.querySelector('#jobTable .tbl-sum').textContent),'table summary shows totals');
   click(w,'#jobTable th[data-k=Customer]');const asc=w.document.querySelector('#jobTable tbody tr').dataset.id;click(w,'#jobTable th[data-k=Customer]');const desc=w.document.querySelector('#jobTable tbody tr').dataset.id;
   ok(asc!==desc&&w.document.querySelector('#jobTable th[data-k=Customer]').getAttribute('aria-sort')==='descending','column sort toggles');
@@ -285,6 +285,34 @@ ok(/Intake photos/.test($('mc').textContent)&&!!w.document.querySelector('[data-
   { const inp=w.document.createElement('input'); const cl=v=>{inp.value=v;w.cleanPhoneBox(inp);return inp.value};
     ok(cl('+91 98765 43210')==='9876543210'&&cl('098765-43210')==='9876543210'&&cl('98a76b54321099')==='9876543210'&&cl('12345')==='12345','phone box keeps digits only, max 10, drops +91 / 0 prefix');
     ok(w.normPhone('9876543210',true,true).v==='9876543210'&&w.normPhone('0353-2538672',true,true).err&&w.normPhone('5876543210',true,true).err&&w.normPhone('0353-2538672',false).v==='03532538672','customer phone must be a 10-digit mobile (vendor phone may still be a landline)'); }
+  // ---- v12.35: UPI transaction ID, Day Book, assign, My jobs ----
+  { const t=w.dayStart(0), td=w.dmyOf(t);
+    const base=Object.assign({},w.jobs[0],{Status:'Delivered',DeliveryDate:td,Payment:'Paid',FinalAmount:'1000',GST:'',Outcome:'',ServiceCharge:'',Antivirus:'',AMC:'',Store:w.jobs[0].Store});
+    const keepJ=w.jobs.slice(), keepV=w.vendors.slice(), keepS=w.storeFilter; w.storeFilter='All';
+    w.jobs.length=0; w.vendors.length=0;
+    w.jobs.push(Object.assign({},base,{JobID:'PW-9001',Customer:'A',PaymentMode:'Cash'}),Object.assign({},base,{JobID:'PW-9002',Customer:'B',PaymentMode:'UPI',FinalAmount:'1000',GST:'180',UpiRef:''}),Object.assign({},base,{JobID:'PW-9003',Customer:'C',PaymentMode:'Cash',Payment:'Due'}));
+    w.vendors.push({VendorJobID:'PW-V-9001',VendorName:'V1',VendorCharge:'300',ActualReturn:td,Store:base.Store},{VendorJobID:'PW-V-9002',VendorName:'V2',VendorCharge:'900',ActualReturn:'01/01/20',Store:base.Store});
+    const b=w.bookData(t);
+    ok(b.total===2180&&b.by.Cash===1000&&b.by.UPI===1180,'day book: receipts total and Cash/UPI split (GST included)');
+    ok(b.vTotal===300&&b.net===1880,'day book: vendor payments only for jobs that came back that day; net = receipts - vendor');
+    ok(b.due.length===1&&b.dueTotal===1000&&b.noRef===1,'day book: unpaid deliveries listed apart; UPI without transaction ID flagged');
+    ok(/Total receipts: Rs\. 2,180/.test(w.bookText(t,b))&&/Vendor payments: Rs\. 300/.test(w.bookText(t,b)),'day book WhatsApp text');
+    w.openBook(); ok(/Day book/.test(w.document.getElementById('mc').textContent)&&/no transaction ID/.test(w.document.getElementById('mc').textContent),'day book popup opens'); w.closeModal();
+    w.jobs.length=0; keepJ.forEach(x=>w.jobs.push(x)); w.vendors.length=0; keepV.forEach(x=>w.vendors.push(x)); w.storeFilter=keepS; }
+  ok(w.normUpiRef(' t2512-3456 7890ab ').v==='T251234567890AB'&&w.normUpiRef('').v===''&&w.normUpiRef('12').err&&w.normUpiRef('ab cd!!!!!!!!').err,'UPI transaction ID cleaned and checked');
+  { const j0=w.jobs[0]; w.openEditJob(j0.JobID);
+    ok(w.document.getElementById('e-upiw').hidden===(j0.PaymentMode!=='UPI'),'UPI box only shows when the option is UPI');
+    const m=w.document.getElementById('e-mode'); m.value='UPI'; m.dispatchEvent(new w.Event('change',{bubbles:true}));
+    ok(w.document.getElementById('e-upiw').hidden===false,'choosing UPI reveals the transaction ID box'); w.closeModal(); }
+  { const j0=w.jobs[0]; w.openAssign(j0.JobID);
+    ok(/Assign/.test(w.document.getElementById('mc').textContent)&&w.document.querySelectorAll('input[name="as"]').length>=2,'assign popup lists engineers'); w.closeModal();
+    w.openJob(j0.JobID); ok(/(Assign engineer|Reassign)/.test(w.document.getElementById('mc').textContent),'job detail has an Assign button'); w.closeModal(); }
+  { const keep=w.ROLE, keepME=w.ME; w.ROLE='tech'; w.ME='ROHAN'; w.meAsked=true; w.meDefault=true; w.sFilter='My jobs'; w.renderAll();
+    ok(/My jobs/.test(w.document.getElementById('sTabs').textContent)&&!/Unassigned/.test(w.document.getElementById('sTabs').textContent),'technician sees My jobs, not Unassigned');
+    ok(w.document.getElementById('bookBtn').hidden===true,'technician does not see the Day book button');
+    w.openStatusMenu(w.jobs[0].JobID); ok(!!w.document.getElementById('st-ready')||w.jobs[0].Status==='Delivered','technician can tick work finished'); w.closeModal();
+    w.ROLE='staff'; w.sFilter='All'; w.renderAll(); ok(/Unassigned/.test(w.document.getElementById('sTabs').textContent)&&w.document.getElementById('bookBtn').hidden===false,'staff sees Unassigned tab and Day book button');
+    w.ROLE=keep; w.ME=keepME; w.sFilter='All'; w.renderAll(); }
   ok(w.listOrder===-1&&w.sortState.jobs.d===-1,'registers default to newest first');
   // Universal search
   { const S=w.document.getElementById('sSearch'), ids=()=>[...w.document.querySelectorAll('#jobList .item .id')].map(x=>x.textContent);

@@ -9,6 +9,21 @@ function brandModel(r) {
 // Payment options: Cash / UPI / Debit Card / Credit Card. Cash has no extra charge; the other three add 18% GST.
 function isDigital(mode) { return ['UPI', 'Credit Card', 'Debit Card'].indexOf(mode) >= 0; }
 function modeName(mode) { return mode || ''; }
+// UPI transaction ID (UTR): copied from the PhonePe / GPay / bank message, so every UPI receipt can be matched to the bank
+function normUpiRef(s) { var v = String(s || '').replace(/[\s-]/g, '').toUpperCase(); if (!v) return { v: '' }; return /^[A-Z0-9]{8,35}$/.test(v) ? { v: v } : { err: 'UPI transaction ID must be 8 to 35 letters or digits (usually 12 digits)' }; }
+function upiBox(p, j) {
+  j = j || {};
+  return '<div class="fg" id="' + p + '-upiw"' + (j.PaymentMode === 'UPI' ? '' : ' hidden') + '><label class="fl" for="' + p + '-upi">UPI transaction ID (UTR)</label>' +
+    '<input class="fi" id="' + p + '-upi" maxlength="40" autocomplete="off" autocapitalize="characters" placeholder="e.g. 412345678901" data-orig="' + esc(j.UpiRef || '') + '" value="' + esc(j.UpiRef || '') + '">' +
+    '<div class="hint" style="display:block">Copy it from the PhonePe / Google Pay message. The Day Book lists it so you can match your bank statement.</div></div>';
+}
+function upiModeOf(p) { return v$(p === 'd' ? 'd-pay-mode' : 'e-mode'); }
+function upiOk(p) { if (!$(p + '-upi') || upiModeOf(p) !== 'UPI') return true; var r = normUpiRef(v$(p + '-upi')); if (r.err) { fieldErr(p + '-upi', r.err); return false; } return true; }
+function readUpi(p) {   // sent only when it changed; cleared when the payment option is no longer UPI
+  var el = $(p + '-upi'); if (!el) return {};
+  var val = upiModeOf(p) === 'UPI' ? normUpiRef(v$(p + '-upi')).v : '';
+  return val !== (el.getAttribute('data-orig') || '') ? { UpiRef: val } : {};
+}
 function gstOn(amount, mode) { var n = Number(amount) || 0; return isDigital(mode) ? Math.round(n * GST_RATE * 100) / 100 : 0; }
 function addonsOf(j) { return ADDONS.filter(function (a) { return Number(j[a[0]]) > 0; }).map(function (a) { return [a[0], Number(j[a[0]])]; }); }
 function addonTotal(j) { return addonsOf(j).reduce(function (t, a) { return t + a[1]; }, 0); }
@@ -170,6 +185,7 @@ function gstHint() {
   var un = ($(p + '-out') || {}).value === 'Unrepaired', fin = Number(($(p + (un ? '-sc' : '-final')) || {}).value) || 0, add = addonTotal(readAddons(p)), sub = fin + add, g = gstOn(sub, mode);
   h.textContent = !sub ? '' : (add ? (un ? 'Service charge ' : 'Final ') + money(fin) + ' + add-ons ' + money(add) + (g ? ' + GST 18% ' + money(g) : '') + ' = Total ' + money(sub + g)
     : (g ? (un ? 'Service charge ' : 'Final ') + money(sub) + ' + GST 18% ' + money(g) + ' = Total ' + money(sub + g) : 'Total ' + money(sub)));
+  var uw = $(p + '-upiw'); if (uw) uw.hidden = mode !== 'UPI';
   upiInline(sub, g, mode);
 }
 // UPI chosen as the payment option: show the scan-to-pay QR right here, with the amount already filled in

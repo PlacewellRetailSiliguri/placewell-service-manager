@@ -4,8 +4,9 @@
    EVENTS (no inline handlers; ids are read from data- attributes)
    ===================================================================== */
 var ACTS = {
-  closing: function () { closeOff = 0; openClosing(); }, closeStep: function (d) { closeOff = Math.min(0, closeOff + Number(d.v)); openClosing(); },
-  closeShare: function () { var ms = dayStart(closeOff); window.open('https://wa.me/?text=' + encodeURIComponent(closingText(ms, closingData(ms))), '_blank', 'noopener'); },
+  book: function () { bookOff = 0; openBook(); }, bookStep: function (d) { bookOff = Math.min(0, bookOff + Number(d.v)); openBook(); },
+  bookShare: function () { var ms = dayStart(bookOff); window.open('https://wa.me/?text=' + encodeURIComponent(bookText(ms, bookData(ms))), '_blank', 'noopener'); },
+  assign: function (d) { openAssign(d.id); }, saveAssign: function (d, el) { saveAssign(el, d.id); }, meOpen: function () { openMe(); }, meSet: function () { saveMe(); },
   techs: function () { openTechs(); }, techPeriod: function (d) { techDays = Number(d.v); openTechs(); },
   copyGst: function (d) { try { navigator.clipboard.writeText(d.v); toast('GSTIN copied'); } catch (e) { toast(d.v); } },
   login: function (d, el) { doLogin(el); }, logout: function () { logout(); }, sync: function () { syncAll(false); },

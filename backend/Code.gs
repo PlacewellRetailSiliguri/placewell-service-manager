@@ -18,7 +18,7 @@
  */
 
 var TZ = 'Asia/Kolkata';
-var BACKEND_VERSION = 'v12.11 phone-10-digits 2026-12-29';   // open your /exec link in a browser: it should show this
+var BACKEND_VERSION = 'v12.12 day-book-upiref 2026-12-30';   // open your /exec link in a browser: it should show this
 var MAX_BODY = 20000;                 // characters; rejects oversized requests (normal requests)
 var MAX_BODY_PHOTO = 4000000;         // a new job with its 4 intake photos
 var PHOTOS_REQUIRED = false;    // false = photos optional (any of the 4 may be sent). Set true to make all 4 compulsory again
@@ -42,7 +42,7 @@ var CFG = {
       'Status', 'DeliveryDate', 'ChallanNo', 'Remarks', 'CreatedByRole', 'CreatedAt', 'UpdatedAt', 'Store',
       'Model', 'IDType', 'Warranty', 'PartCheck', 'JobSheet', 'PaymentMode', 'GST',
       'Landmark', 'City', 'District', 'State', 'Pincode', 'Email', 'ReadyDate', 'LastReminder', 'PhotoFolder',
-      'PurchaseBillNo', 'PurchaseDate', 'Antivirus', 'AMC', 'RenewDate', 'AVEngineer', 'Outcome', 'ServiceCharge', 'PartsCost'],
+      'PurchaseBillNo', 'PurchaseDate', 'Antivirus', 'AMC', 'RenewDate', 'AVEngineer', 'Outcome', 'ServiceCharge', 'PartsCost', 'UpiRef'],
     photos: true,
     add: ['Date', 'DueDate', 'Customer', 'Phone', 'Address', 'Product', 'Brand', 'Serial',
       'Problem', 'Technician', 'Estimate', 'Remarks', 'Store', 'Model', 'IDType', 'Warranty',
@@ -50,7 +50,7 @@ var CFG = {
     update: ['Date', 'DueDate', 'Customer', 'Phone', 'Address', 'Product', 'Brand', 'Serial', 'Problem',
       'Technician', 'Estimate', 'FinalAmount', 'Payment', 'Status', 'DeliveryDate', 'Remarks', 'Store',
       'Model', 'IDType', 'Warranty', 'PartCheck', 'JobSheet', 'PaymentMode',
-      'Landmark', 'City', 'District', 'State', 'Pincode', 'Email', 'ReadyDate', 'LastReminder', 'PurchaseBillNo', 'PurchaseDate', 'Antivirus', 'AMC', 'RenewDate', 'AVEngineer', 'Outcome', 'ServiceCharge', 'PartsCost'],
+      'Landmark', 'City', 'District', 'State', 'Pincode', 'Email', 'ReadyDate', 'LastReminder', 'PurchaseBillNo', 'PurchaseDate', 'Antivirus', 'AMC', 'RenewDate', 'AVEngineer', 'Outcome', 'ServiceCharge', 'PartsCost', 'UpiRef'],
     required: ['Customer', 'Phone', 'Product'],
     enums: { Outcome: ['Repaired', 'Unrepaired'], Status: ['Pending', 'In Progress', 'Delivered'], Payment: ['Due', 'Advance', 'Paid'], Store: STORES,
       IDType: ['IMEI', 'Serial'], Warranty: ['In Warranty', 'Out of Warranty'], JobSheet: ['Yes'], PaymentMode: ['Cash', 'UPI', 'Credit Card', 'Debit Card'] },
@@ -106,15 +106,15 @@ var FIELD_TYPE = {
   Date: 'date', DueDate: 'date', DeliveryDate: 'date', SentDate: 'date',
   ExpectedReturn: 'date', ActualReturn: 'date', ReadyDate: 'date', LastReminder: 'date', PurchaseDate: 'date', RenewDate: 'date',
   Phone: 'phone', VendorContact: 'phone', Serial: 'serial', Pincode: 'pin', Email: 'email',
-  Estimate: 'num', FinalAmount: 'num', Advance: 'num', VendorCharge: 'num', Antivirus: 'num', AMC: 'num', ServiceCharge: 'num', PartsCost: 'num'
+  Estimate: 'num', FinalAmount: 'num', Advance: 'num', VendorCharge: 'num', Antivirus: 'num', AMC: 'num', ServiceCharge: 'num', PartsCost: 'num', UpiRef: 'upiref'
 };
 var LONG_FIELDS = { Problem: 1, Remarks: 1, Address: 1, WorkDone: 1 };   // 300 chars; others 120
 
 // What each access level may do.
 //   owner : everything, including delete
 //   staff : read, add, edit (no delete)
-//   tech  : read, and change only Status, Remarks and the part check of a service job (cannot mark Delivered)
-var TECH_JOB_FIELDS = ['Status', 'Remarks', 'PartCheck'];
+//   tech  : read, and change only Status, Remarks, the part check and the Ready date of a service job (cannot mark Delivered)
+var TECH_JOB_FIELDS = ['Status', 'Remarks', 'PartCheck', 'ReadyDate'];
 
 // ----------------------------------------------------------------------------
 // ONE-TIME SETUP FUNCTIONS (run these from the Apps Script editor)
@@ -621,6 +621,20 @@ function update_(role, type, id, data) {
     var avc = function (k) { return k in clean ? clean[k] : sh.getRange(rowIdx, cfg.headers.indexOf(k) + 1).getDisplayValues()[0][0]; };
     if ((Number(avc('Antivirus')) || 0) > 0 && !String(avc('AVEngineer')).trim()) throw user_('Antivirus: enter the engineer who installed it');
   }
+  if (type === 'jobs') {
+    if ('PaymentMode' in clean && clean.PaymentMode !== 'UPI' && !('UpiRef' in clean)) clean.UpiRef = '';   // no stale ID on a cash job
+    if (clean.UpiRef) {
+      var uc = cfg.headers.indexOf('UpiRef') + 1, ulast = sh.getLastRow();
+      if (ulast >= 2) {
+        var uv = sh.getRange(2, uc, ulast - 1, 1).getDisplayValues();
+        for (var ui = 0; ui < uv.length; ui++) {
+          if (ui + 2 !== rowIdx && String(uv[ui][0]).toUpperCase() === clean.UpiRef) {
+            throw user_('This UPI transaction ID is already recorded on ' + sh.getRange(ui + 2, 1).getDisplayValues()[0][0] + '. Check the number');
+          }
+        }
+      }
+    }
+  }
   // GST is always worked out here, never taken from the phone.
   if (type === 'jobs' && ['FinalAmount', 'PaymentMode', 'Antivirus', 'AMC', 'Outcome', 'ServiceCharge'].some(function (k) { return k in clean; })) {
     var cur = function (k) { return k in clean ? clean[k] : sh.getRange(rowIdx, cfg.headers.indexOf(k) + 1).getDisplayValues()[0][0]; };
@@ -821,6 +835,12 @@ function cleanField_(cfg, key, val, idType) {
     var em = s.toLowerCase();
     if (em.length > 100 || !/^[^\s@,;<>"']+@[^\s@,;<>"']+\.[a-z]{2,}$/.test(em)) throw user_('Email address looks wrong');
     return em;
+  }
+  if (type === 'upiref') {   // UPI transaction / UTR number from the PhonePe, GPay or bank message
+    if (!s) return '';
+    var ur = s.replace(/[\s-]/g, '').toUpperCase();
+    if (!/^[A-Z0-9]{8,35}$/.test(ur)) throw user_('UPI transaction ID must be 8 to 35 letters or digits (usually 12 digits)');
+    return ur;
   }
   if (type === 'num') {
     if (s === '') return '';
