@@ -119,4 +119,4 @@
 /* store-locked login: the store lives in the badge, no store selector */
 .locked .topbar .stlabel,.locked .topbar .storesel{display:none!important}
 .locked #roleChip{font-size:13px;padding:5px 12px;font-weight:700}
-@media(max-width:959px){.locked .topbar .chip{order:6;flex:1 1 0;min-width:0;max-width:none;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:12px 10px;font-size:14px}}
+@media(max-width:959px){.locked .topbar .chip{order:6;flex:0 1 auto;margin-right:auto;min-width:0;white-space:nowrap;padding:5px 12px;font-size:13px}}
