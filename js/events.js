@@ -4,8 +4,12 @@
    EVENTS (no inline handlers; ids are read from data- attributes)
    ===================================================================== */
 var ACTS = {
-  book: function () { bookOff = 0; bookTab = 'sum'; openBook(); }, bookTab: function (d) { bookTab = d.v === 'det' ? 'det' : 'sum'; openBook(); }, bookStep: function (d) { bookOff = Math.min(0, bookOff + Number(d.v)); openBook(); },
-  bookShare: function () { var ms = dayStart(bookOff); window.open('https://wa.me/?text=' + encodeURIComponent(bookTab === 'det' ? bookDetailText(ms, bookDetail(ms)) : bookText(ms, bookData(ms))), '_blank', 'noopener'); },
+  book: function () { openBook(); },
+  bookMode: function (d) { bookMode = d.v === 'month' ? 'month' : (d.v === 'all' ? 'all' : 'day'); bookOff = 0; renderBookPage(); },
+  bookStep: function (d) { bookOff = Math.min(0, bookOff + Number(d.v)); renderBookPage(); },
+  bookNow: function () { bookOff = 0; renderBookPage(); },
+  bookShare: function () { var sp = bookSpan(); window.open('https://wa.me/?text=' + encodeURIComponent(bookText(sp, bookData(sp.ms, sp.to))), '_blank', 'noopener'); },
+  bookShareDet: function () { var sp = bookSpan(); window.open('https://wa.me/?text=' + encodeURIComponent(bookDetailText(sp, bookDetail(sp.ms, sp.to))), '_blank', 'noopener'); },
   theme: function () { cycleTheme(); },
   fixUpi: function (d) { openEditJob(d.id); },
   techStart: function (d, el) { techStart(el, d.id); }, techDone: function (d) { techDone(d.id); }, techDoneYes: function (d, el) { techDoneYes(el, d.id); }, techNote: function (d) { techNote(d.id); }, techNoteSave: function (d, el) { techNoteSave(el, d.id); },
@@ -13,7 +17,7 @@ var ACTS = {
   techs: function () { openTechs(); }, techPeriod: function (d) { techDays = Number(d.v); openTechs(); },
   copyGst: function (d) { try { navigator.clipboard.writeText(d.v); toast('GSTIN copied'); } catch (e) { toast(d.v); } },
   login: function (d, el) { doLogin(el); }, logout: function () { logout(); }, sync: function () { syncAll(false); },
-  nav: function (d) { document.querySelectorAll('.page').forEach(function (p) { p.classList.remove('on'); }); $('p-' + d.page).classList.add('on'); document.querySelectorAll('.nav').forEach(function (n) { n.classList.toggle('on', n.dataset.page === d.page); }); setFab(d.page); if (d.page === 'sup') renderSupport(); if (LIVE) syncAll(true); },
+  nav: function (d) { document.querySelectorAll('.page').forEach(function (p) { p.classList.remove('on'); }); $('p-' + d.page).classList.add('on'); document.querySelectorAll('.nav').forEach(function (n) { n.classList.toggle('on', n.dataset.page === d.page); }); setFab(d.page); if (d.page === 'sup') renderSupport(); if (d.page === 'book') renderBookPage(); if (LIVE) syncAll(true); },
   monthOpen: monthOpen, monthGo: monthGo,
   noop: function () {}, sort: function (d) { relOn[d.type] = false; var st = sortState[d.type]; if (st.k === d.k) st.d = -st.d; else { st.k = d.k; st.d = 1; } if (d.type === 'jobs') renderJobs(); else if (d.type === 'challans') renderChallans(); else renderVendors(); }, togglePw: function () {
     var i = $('codeInput'), b = $('eyeBtn'), show = i.type === 'password';

@@ -321,10 +321,13 @@ ok(/Intake photos/.test($('mc').textContent)&&!!w.document.querySelector('[data-
     ok(b.vTotal===300&&b.net===1880,'day book: vendor payments only for jobs that came back that day; net = receipts - vendor');
     ok(b.due.length===1&&b.dueTotal===1000&&b.noRef===1,'day book: unpaid deliveries listed apart; UPI without transaction ID flagged');
     ok(/Total receipts: Rs\. 2,180/.test(w.bookText(t,b))&&/Vendor payments: Rs\. 300/.test(w.bookText(t,b)),'day book WhatsApp text');
-    w.openBook(); ok(/Day book/.test(w.document.getElementById('mc').textContent)&&/no transaction ID/.test(w.document.getElementById('mc').textContent),'day book popup opens'); w.closeModal();
+    w.openBook(); { const bp=w.document.getElementById('bookPage').textContent; ok(/Day book/.test(bp)&&/no transaction ID/.test(bp)&&w.document.getElementById('p-book').classList.contains('on'),'day book page opens'); }
     { const dd=w.bookDetail(t);ok(dd.dlv.length>=2&&dd.vBack.length===1&&dd.vBack[0].VendorJobID==='PW-V-9001','day book detail: delivered jobs and vendor returns of the day listed');
-      w.bookTab='det';w.openBook();const mc=w.document.getElementById('mc').textContent;ok(/All entries/.test(mc)&&/Delivered \(/.test(mc)&&/Received back from vendor \(1\)/.test(mc)&&/PW-V-9001/.test(mc),'day book All entries tab shows every entry');
-      ok(/Day book \(details\)/.test(w.bookDetailText(t,dd))&&/PW-V-9001/.test(w.bookDetailText(t,dd)),'detail WhatsApp text');w.bookTab='sum';w.closeModal(); }
+      const bp=w.document.getElementById('bookPage').textContent;ok(/All entries \(/.test(bp)&&/Delivered \(/.test(bp)&&/Received back from vendor \(1\)/.test(bp)&&/PW-V-9001/.test(bp),'day book page lists every entry under the summary');
+      const sp=w.bookSpan();ok(/Day book \(details\)/.test(w.bookDetailText(sp,dd))&&/PW-V-9001/.test(w.bookDetailText(sp,dd)),'detail WhatsApp text');
+      click(w,'[data-act=bookMode][data-v=month]');ok(w.bookMode==='month'&&/All entries/.test(w.document.getElementById('bookPage').textContent),'Month view');
+      click(w,'[data-act=bookMode][data-v=all]');ok(w.bookMode==='all'&&w.bookData(w.bookSpan().ms,w.bookSpan().to).total>=2180,'All records view totals everything');
+      w.bookMode='day';w.bookOff=0; }
     w.jobs.length=0; keepJ.forEach(x=>w.jobs.push(x)); w.vendors.length=0; keepV.forEach(x=>w.vendors.push(x)); w.storeFilter=keepS; }
   ok(w.normUpiRef(' t2512-3456 7890ab ').v==='T251234567890AB'&&w.normUpiRef('').v===''&&w.normUpiRef('12').err&&w.normUpiRef('ab cd!!!!!!!!').err,'UPI transaction ID cleaned and checked');
   { const j0=w.jobs[0]; w.openEditJob(j0.JobID);

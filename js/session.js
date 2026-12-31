@@ -5,6 +5,7 @@
    ===================================================================== */
 function showApp() {
   if ($('navChal')) $('navChal').hidden = !SHOW_CHALLANS;
+  if ($('navBook')) $('navBook').hidden = !can('write');   // front desk and owner only
   if ($('navVen')) $('navVen').hidden = ROLE === 'tech';   // technicians do not deal with vendors
   $('login').hidden = true; $('app').hidden = false;
   document.body.className = 'r-' + ROLE;
