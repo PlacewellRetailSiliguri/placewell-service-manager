@@ -18,7 +18,7 @@
  */
 
 var TZ = 'Asia/Kolkata';
-var BACKEND_VERSION = 'v12.13 google-review-links 2026-12-31';   // open your /exec link in a browser: it should show this
+var BACKEND_VERSION = 'v12.14 store-locked-logins 2026-12-31';   // open your /exec link in a browser: it should show this
 var MAX_BODY = 20000;                 // characters; rejects oversized requests (normal requests)
 var MAX_BODY_PHOTO = 4000000;         // a new job with its 4 intake photos
 var PHOTOS_REQUIRED = false;    // false = photos optional (any of the 4 may be sent). Set true to make all 4 compulsory again
@@ -148,6 +148,39 @@ function setAccessCodes() {
 }
 
 /**
+ * OPTIONAL. Store-locked logins: a code that only sees and changes ONE store (for example City Centre
+ * staff who must not see Hill Cart Road). Put a code between the quotes for the ones you want, run this
+ * once, then CLEAR the quotes again and save. Leave a line empty to skip it. Codes need 8+ characters and
+ * must be different from every other code. Run setAccessCodes first (it creates the salt). Never run it
+ * with the quotes still filled in the saved file.
+ */
+function setStoreCodes() {
+  var CODES = {
+    'City Centre':     { STAFF: '', TECH: '' },
+    'Hill Cart Road':  { STAFF: '', TECH: '' }
+  };
+  var props = PropertiesService.getScriptProperties();
+  if (!props.getProperty('SALT')) throw new Error('Run setAccessCodes first.');
+  var salt = props.getProperty('SALT'), seen = {}, todo = [];
+  Object.keys(CODES).forEach(function (store) {
+    var i = STORES.indexOf(store);
+    if (i < 0) throw new Error('Unknown store: ' + store);
+    ['STAFF', 'TECH'].forEach(function (k) {
+      var c = CODES[store][k];
+      if (!c) return;
+      if (c.length < 8) throw new Error(store + ' ' + k + ' code must be at least 8 characters.');
+      if (seen[c]) throw new Error('All codes must be different.');
+      seen[c] = true;
+      if (accessFor_(c)) throw new Error(store + ' ' + k + ' code is already used by another login. Choose a different one.');
+      todo.push(['CODE_' + k + '_S' + i, hash_(c, salt), store + ' ' + k]);
+    });
+  });
+  if (!todo.length) throw new Error('Put at least one code between the quotes.');
+  todo.forEach(function (t) { props.setProperty(t[0], t[1]); Logger.log('Saved: ' + t[2]); });
+  Logger.log('Store codes saved. Now clear the quotes in setStoreCodes() and save.');
+}
+
+/**
  * ONE-TIME after adding the Store column: run setupSheets() first (adds the Store column and
  * dropdown, your data is kept), then run this. Every OLD row that has no Store gets the first
  * store (Hill Cart Road). Change FILL_STORE below if your old records belong elsewhere.
@@ -243,6 +276,7 @@ var REVIEW_HOSTS = /^https:\/\/([a-z0-9-]+\.)*(google\.com|g\.page|g\.co|goo\.gl
 function reviewLinks_() {
   try { var o = JSON.parse(PropertiesService.getScriptProperties().getProperty('REVIEW_LINKS') || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; }
 }
+function scopedLinks_(o) { if (!SCOPE_) return o; var r = {}; if (o[SCOPE_]) r[SCOPE_] = o[SCOPE_]; return r; }
 function cleanReviewLinks_(v) {
   var out = {};
   if (!v || typeof v !== 'object') throw user_('Bad review links');
@@ -473,7 +507,8 @@ function doPost(e) {
 }
 
 function handle_(req) {
-  var role = roleFor_(req.code);
+  var acc = accessFor_(req.code), role = acc && acc.role;
+  SCOPE_ = acc ? acc.store : '';
   if (!role) {
     Utilities.sleep(1500);                         // slows down code guessing
     var ae = user_('Invalid access code');
@@ -482,11 +517,11 @@ function handle_(req) {
   }
   switch (req.action) {
     case 'login':
-      return { ok: true, role: role };
+      return { ok: true, role: role, store: SCOPE_ };
     case 'getAll':
       return {
-        ok: true, role: role, reviewLinks: reviewLinks_(),
-        jobs: maskCost_(role, readAll_(CFG.jobs)), challans: readAll_(CFG.challans), vendors: readAll_(CFG.vendors)
+        ok: true, role: role, store: SCOPE_, reviewLinks: scopedLinks_(reviewLinks_()),
+        jobs: maskCost_(role, scoped_(readAll_(CFG.jobs))), challans: scoped_(readAll_(CFG.challans)), vendors: scoped_(readAll_(CFG.vendors))
       };
     case 'getSettings':
       if (role !== 'owner') throw user_('Only the owner can open settings');
@@ -531,6 +566,7 @@ function add_(role, type, data) {
   }
   if (type === 'jobs' && rec.Warranty === 'In Warranty' && (!rec.PurchaseBillNo || !rec.PurchaseDate)) throw user_('In Warranty: enter the Purchase Bill No. and Purchase Date');
   if (type === 'jobs' && (Number(rec.Antivirus) || 0) > 0 && !String(rec.AVEngineer || '').trim()) throw user_('Antivirus: enter the engineer who installed it');
+  if (SCOPE_) rec.Store = SCOPE_;                  // a store-locked login can only create records for its own store
   var photos = cfg.photos ? checkPhotos_(data.Photos) : null;
   var d = cfg.defaults();
   Object.keys(d).forEach(function (k) { if (rec[k] === undefined || rec[k] === '') rec[k] = d[k]; });
@@ -626,6 +662,8 @@ function update_(role, type, id, data) {
   var sh = sheetFor_(cfg);
   var rowIdx = findRow_(sh, cfg, id);
   if (!rowIdx) throw user_('Record not found (someone may have deleted it)');
+  checkScope_(sh, cfg, rowIdx);
+  if (SCOPE_ && 'Store' in clean && clean.Store !== SCOPE_) throw user_('You cannot move a record to another store');
   if (type === 'jobs' || type === 'challans') {
     var oldv = function (k) { return sh.getRange(rowIdx, cfg.headers.indexOf(k) + 1).getDisplayValues()[0][0]; };
     var curv = function (k) { return k in clean ? clean[k] : oldv(k); };
@@ -743,8 +781,9 @@ function checkIdentity_(name, phone, email, skipId, force) {
       if (email && !emailOwner && String(r.Email).toLowerCase() === email) emailOwner = r.Customer;
     });
   });
-  if (phoneOwner) throw user_('DUPLICATE: Phone ' + phone + ' is already registered to "' + phoneOwner + '". One phone number belongs to one customer. Use the same name, or correct the number.');
-  if (emailOwner) throw user_('DUPLICATE: Email ' + email + ' is already registered to "' + emailOwner + '". One email belongs to one customer. Use the same name, or correct the email.');
+  var nm = function (n) { return SCOPE_ ? 'another customer' : '"' + n + '"'; };   // a store-locked login is not told other customers' names
+  if (phoneOwner) throw user_('DUPLICATE: Phone ' + phone + ' is already registered to ' + nm(phoneOwner) + '. One phone number belongs to one customer. Use the same name, or correct the number.');
+  if (emailOwner) throw user_('DUPLICATE: Email ' + email + ' is already registered to ' + nm(emailOwner) + '. One email belongs to one customer. Use the same name, or correct the email.');
 }
 
 // ----------------------------------------------------------------------------
@@ -799,6 +838,7 @@ function getPhotos_(type, id) {
   if (!cfg.photos) throw user_('No photos for this record type');
   var sh = sheetFor_(cfg), row = findRow_(sh, cfg, id);
   if (!row) throw user_('Record not found');
+  checkScope_(sh, cfg, row);
   var url = sh.getRange(row, cfg.headers.indexOf('PhotoFolder') + 1).getDisplayValues()[0][0];
   var m = /folders\/([A-Za-z0-9_-]+)/.exec(url || '');
   if (!m) return { ok: true, photos: {}, folder: '' };
@@ -945,7 +985,9 @@ function stringify_(cfg, rec) {
   return o;
 }
 
-function roleFor_(code) {
+// Who is this code? { role, store }.  store is '' for the normal all-store codes and the name of
+// the store for a store-locked code (see setStoreCodes). A locked login only ever sees and changes its own store.
+function accessFor_(code) {
   var c = (code === undefined || code === null) ? '' : String(code);
   if (!c) return null;
   var props = PropertiesService.getScriptProperties();
@@ -953,11 +995,25 @@ function roleFor_(code) {
   if (!salt) return null;                          // codes not set up yet
   var h = hash_(c, salt);
   var found = null;
-  [['owner', 'CODE_OWNER'], ['staff', 'CODE_STAFF'], ['tech', 'CODE_TECH']].forEach(function (p) {
+  var list = [['owner', 'CODE_OWNER', ''], ['staff', 'CODE_STAFF', ''], ['tech', 'CODE_TECH', '']];
+  STORES.forEach(function (st, i) { list.push(['staff', 'CODE_STAFF_S' + i, st]); list.push(['tech', 'CODE_TECH_S' + i, st]); });
+  list.forEach(function (p) {
     var stored = props.getProperty(p[1]);
-    if (stored && sameText_(h, stored)) found = p[0];
+    if (stored && sameText_(h, stored)) found = { role: p[0], store: p[2] };
   });
   return found;
+}
+function roleFor_(code) { var a = accessFor_(code); return a ? a.role : null; }
+
+// The store the current request is locked to ('' = all stores). Set once per request in handle_.
+var SCOPE_ = '';
+function storeOf_(r) { return r.Store || STORES[0]; }
+function scoped_(rows) { return SCOPE_ ? rows.filter(function (r) { return storeOf_(r) === SCOPE_; }) : rows; }
+// A locked login may only touch rows of its own store.
+function checkScope_(sh, cfg, rowIdx) {
+  if (!SCOPE_) return;
+  var st = sh.getRange(rowIdx, cfg.headers.indexOf('Store') + 1).getDisplayValues()[0][0] || STORES[0];
+  if (st !== SCOPE_) throw user_('Record not found');   // same message as a missing record: nothing is revealed
 }
 
 function hash_(code, salt) {

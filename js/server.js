@@ -58,7 +58,7 @@ function syncAll(quiet) {
   if (!LIVE) { if (!quiet) toast('Demo mode: nothing to sync'); return Promise.resolve(); }
   $('dot').className = 'dot syncing';
   return api('getAll').then(function (r) {
-    ROLE = r.role; REVIEW_LINKS = r.reviewLinks || {};
+    ROLE = r.role; STORE_LOCK = r.store || ''; REVIEW_LINKS = r.reviewLinks || {};
     jobs = r.jobs.slice().reverse(); challans = r.challans.slice().reverse(); vendors = r.vendors.slice().reverse();
     $('dot').className = 'dot'; renderAll(); if (!quiet) toast('Synced');
   }).catch(function (e) {

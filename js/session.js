@@ -10,9 +10,9 @@ function showApp() {
   $('login').hidden = true; $('app').hidden = false;
   document.body.className = 'r-' + ROLE;
   $('roleChip').textContent = LIVE ? roleName(ROLE) : 'Demo';
-  var sv = lsGet('pw_filter'); storeFilter = STORES.indexOf(sv) >= 0 ? sv : 'All';
-  var ss = $('storeSel'); ss.innerHTML = ['All'].concat(STORES).map(function (x) { return '<option value="' + esc(x) + '">' + esc(x === 'All' ? 'All stores' : x) + '</option>'; }).join(''); ss.value = storeFilter;
-  ss.onchange = function () { storeFilter = ss.value; lsSet('pw_filter', storeFilter); renderAll(); };
+  var sv = lsGet('pw_filter'); storeFilter = STORE_LOCK || (STORES.indexOf(sv) >= 0 ? sv : 'All');
+  var ss = $('storeSel'); ss.innerHTML = (STORE_LOCK ? [STORE_LOCK] : ['All'].concat(STORES)).map(function (x) { return '<option value="' + esc(x) + '">' + esc(x === 'All' ? 'All stores' : x) + '</option>'; }).join(''); ss.value = storeFilter; ss.disabled = !!STORE_LOCK;
+  ss.onchange = function () { if (STORE_LOCK) return; storeFilter = ss.value; lsSet('pw_filter', storeFilter); renderAll(); };
   $('logoutBtn').hidden = !LIVE; $('setBtn').hidden = !(LIVE && ROLE === 'owner'); $('sideOut').hidden = !LIVE; $('sideSet').hidden = !(LIVE && ROLE === 'owner'); refreshInstallUI();
 }
 function showLogin(msg) { var ci = $('codeInput'); if (ci && ci.type !== 'password') ACTS.togglePw(); refreshInstallUI(); $('app').hidden = true; $('login').hidden = false; $('loginErr').textContent = msg || ''; $('codeInput').value = ''; setTimeout(function () { $('codeInput').focus(); }, 50); }
@@ -21,7 +21,7 @@ function doLogin(btn) {
   if (!code) { $('loginErr').textContent = 'Please enter your access code'; return; }
   CODE = code; btn.disabled = true; $('loginErr').textContent = '';
   api('login').then(function (r) {
-    ROLE = r.role;
+    ROLE = r.role; STORE_LOCK = r.store || '';
     store('local').del('pw_code'); store('session').del('pw_code');
     store($('remember').checked ? 'local' : 'session').set('pw_code', code);
     showApp(); return syncAll(true);
@@ -31,7 +31,7 @@ function doLogin(btn) {
 }
 function logout(msg) {
   store('local').del('pw_code'); store('session').del('pw_code');
-  CODE = ''; jobs = []; challans = []; vendors = []; closeModal(); showLogin(msg || '');
+  CODE = ''; STORE_LOCK = ''; jobs = []; challans = []; vendors = []; closeModal(); showLogin(msg || '');
 }
 function connect() {
   var u = v$('apiIn');

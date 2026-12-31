@@ -264,4 +264,31 @@ const er=P({code:S,action:'getAll'});ok(!er.ok&&er.error==='Server error. Please
 
 
 
+
+// ---- store-locked logins (v12.14) ----
+{
+  const e=makeEnv();let src=fs.readFileSync('../backend/Code.gs','utf8')
+   .replace("var OWNER_CODE = '';","var OWNER_CODE = 'ownercode1';").replace("var STAFF_CODE = '';","var STAFF_CODE = 'staffcode1';").replace("var TECH_CODE = '';","var TECH_CODE = 'techcode11';")
+   .replace("'City Centre':     { STAFF: '', TECH: '' }","'City Centre':     { STAFF: 'ccstaff1234', TECH: 'cctech12345' }");
+  vm.runInContext(src,e.ctx);e.ctx.setAccessCodes();e.ctx.setupSheets();e.ctx.setStoreCodes();
+  const Q=(o)=>JSON.parse(e.ctx.doPost({postData:{contents:JSON.stringify(o)}}).s);
+  const ADD=(code,store,name,ph)=>Q({code,action:'add',type:'jobs',data:{Customer:name,Phone:ph,Product:'Laptop',Problem:'x',Store:store,Photos:PH(),Email:''}});
+  const CS='ccstaff1234',CT='cctech12345';
+  ok(Q({code:CS,action:'login'}).store==='City Centre'&&Q({code:CS,action:'login'}).role==='staff','locked staff login reports role and store');
+  ok(Q({code:CT,action:'login'}).role==='tech'&&Q({code:'ownercode1',action:'login'}).store==='','tech lock works; owner is not locked');
+  const a=ADD('ownercode1','Hill Cart Road','HC CUSTOMER','9800000011'),b=ADD(CS,'Hill Cart Road','CC CUSTOMER','9800000012');
+  ok(a.ok&&b.ok&&b.record.Store==='City Centre','locked staff add is forced into City Centre even if Hill Cart Road is sent');
+  const g=Q({code:CS,action:'getAll'});
+  ok(g.jobs.length===1&&g.jobs[0].JobID===b.record.JobID&&g.jobs.every(x=>x.Store==='City Centre'),'locked staff sees only City Centre jobs');
+  ok(Q({code:'ownercode1',action:'getAll'}).jobs.length===2&&Q({code:'staffcode1',action:'getAll'}).jobs.length===2,'owner and normal staff see both stores');
+  let u=Q({code:CS,action:'update',type:'jobs',id:a.record.JobID,data:{Remarks:'hack'}});ok(!u.ok&&/not found/i.test(u.error),'locked staff cannot edit a Hill Cart Road job');
+  u=Q({code:CS,action:'update',type:'jobs',id:b.record.JobID,data:{Store:'Hill Cart Road'}});ok(!u.ok&&/another store/.test(u.error),'locked staff cannot move a job to another store');
+  u=Q({code:CS,action:'update',type:'jobs',id:b.record.JobID,data:{Remarks:'fine'}});ok(u.ok,'locked staff can edit own store job');
+  u=Q({code:CT,action:'update',type:'jobs',id:a.record.JobID,data:{Status:'In Progress'}});ok(!u.ok,'locked tech cannot touch the other store');
+  ok(!Q({code:CS,action:'getPhotos',type:'jobs',id:a.record.JobID}).ok,'locked staff cannot open the other store photos');
+  const dup=ADD(CS,'City Centre','SOMEONE ELSE','9800000011');
+  ok(!dup.ok&&/DUPLICATE/.test(dup.error)&&!/HC CUSTOMER/.test(dup.error),'duplicate phone is rejected without naming the other store customer');
+  ok(!Q({code:CS,action:'delete',type:'jobs',id:b.record.JobID}).ok,'locked staff still cannot delete');
+  let bad2=false;try{const e2=makeEnv();vm.runInContext(src.replace("'ccstaff1234'","'staffcode1'"),e2.ctx);e2.ctx.setAccessCodes();e2.ctx.setStoreCodes()}catch(x){bad2=/already used/.test(x.message)}ok(bad2,'a store code cannot reuse another code');
+}
 console.log(`GS TESTS: ${pass} passed, ${fail} failed`);process.exit(fail?1:0);
