@@ -8,6 +8,7 @@ function showApp() {
   if ($('navBook')) $('navBook').hidden = !can('write');   // front desk and owner only
   if ($('navVen')) $('navVen').hidden = ROLE === 'tech';   // technicians do not deal with vendors
   $('login').hidden = true; $('app').hidden = false;
+  requestAnimationFrame(function () { pageIn($('p-dash')); });
   document.body.className = 'r-' + ROLE + (STORE_LOCK ? ' locked' : '');
   $('roleChip').textContent = LIVE ? roleName(ROLE) + (STORE_LOCK ? ' · ' + STORE_LOCK : '') : 'Demo';
   var sv = lsGet('pw_filter'); storeFilter = STORE_LOCK || (STORES.indexOf(sv) >= 0 ? sv : 'All');

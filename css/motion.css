@@ -1,0 +1,35 @@
+/* Fluid motion layer: press feedback, hover lift, theme fade. Springs for sheets, pages and toasts live in js/motion.js */
+:root{--spring:cubic-bezier(.34,1.56,.64,1);--ease-out:cubic-bezier(.22,1,.36,1)}
+
+/* Press: answers the finger instantly (0.08s), then springs back with a small overshoot */
+.item,.stat,.go,.no,.tb,.nav,.fab,.ptile,.bc,.chip{transition:transform .42s var(--spring),background-color .2s,border-color .2s,box-shadow .25s var(--ease-out),opacity .2s;will-change:auto;-webkit-tap-highlight-color:transparent}
+.item:active,.stat:active,.go:active,.no:active,.tb:active,.nav:active,.ptile:active,.bc:active{transform:scale(.97);transition-duration:.08s,.1s,.1s,.1s,.1s}
+.fab:active{transform:scale(.92);transition-duration:.08s}
+.nav:active{transform:scale(.94)}
+.item:active{transform:scale(.985)}
+
+/* Desktop: gentle lift on hover */
+@media(hover:hover) and (min-width:960px){
+  .item:hover,.stat:hover{transform:translateY(-2px);box-shadow:0 10px 26px -14px rgba(0,0,0,.35)}
+  .item:active,.stat:active{transform:translateY(0) scale(.99)}
+  .go:hover{transform:translateY(-1px);box-shadow:0 8px 20px -10px rgba(255,152,0,.55)}
+  .tb:hover,.no:hover{transform:translateY(-1px)}
+  .fab:hover{transform:translateY(-3px) scale(1.04)}
+}
+
+/* Toast and sheet are moved by JS; the toast no longer needs its own fade */
+.toast{transition:none}
+.ov.ghost{transition:none}
+.handle{width:44px;height:5px;padding:14px 40px;box-sizing:content-box;margin:-14px auto 0;background-clip:content-box;touch-action:none;cursor:grab}
+.sheet{will-change:transform}
+
+/* Light/dark switch fades instead of flashing */
+html.theming *,html.theming *::before,html.theming *::after{transition:background-color .35s ease,color .35s ease,border-color .35s ease,box-shadow .35s ease!important}
+
+/* Form fields and tabs ease their focus ring */
+.fi{transition:border-color .2s,box-shadow .25s var(--ease-out),background-color .2s}
+
+@media(prefers-reduced-motion:reduce){
+  .item:active,.stat:active,.go:active,.no:active,.tb:active,.nav:active,.fab:active,.ptile:active,.bc:active{transform:none}
+  .item:hover,.stat:hover,.go:hover,.tb:hover,.no:hover,.fab:hover{transform:none}
+}

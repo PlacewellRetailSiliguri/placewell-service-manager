@@ -11,7 +11,8 @@ function askClose() {      // Cancel button / Esc: never lose typed work silentl
 }
 var LAST_FOCUS = null;
 function openModal(html) {
-  if (!$('ov').classList.contains('on')) LAST_FOCUS = document.activeElement;
+  var fresh = !$('ov').classList.contains('on');
+  if (fresh) LAST_FOCUS = document.activeElement;
   MODAL_DIRTY = false; $('mc').innerHTML = html; $('ov').classList.add('on');
   var sh = $('ov').firstElementChild; sh.scrollTop = 0; sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-modal', 'true'); sh.setAttribute('tabindex', '-1');
   var t = $('mc').querySelector('.mt'); sh.setAttribute('aria-label', t ? t.textContent : 'Dialog');
@@ -20,8 +21,9 @@ function openModal(html) {
   foot.forEach(function (b) { mc.removeChild(b); });
   if (foot.length) { var fd = document.createElement('div'); fd.className = 'mfoot'; foot.forEach(function (b) { fd.appendChild(b); }); mc.appendChild(fd); }
   hydrateIcons($('mc')); try { sh.focus({ preventScroll: true }); } catch (e) {}
+  if (fresh) MO.sheetIn($('ov'));
 }
-function closeModal() { MODAL_DIRTY = false; $('ov').classList.remove('on'); try { if (LAST_FOCUS && LAST_FOCUS.focus && document.body.contains(LAST_FOCUS)) LAST_FOCUS.focus({ preventScroll: true }); } catch (e) {} LAST_FOCUS = null; }
+function closeModal(noAnim) { if (!noAnim && $('ov').classList.contains('on')) MO.sheetOut($('ov')); MODAL_DIRTY = false; $('ov').classList.remove('on'); try { if (LAST_FOCUS && LAST_FOCUS.focus && document.body.contains(LAST_FOCUS)) LAST_FOCUS.focus({ preventScroll: true }); } catch (e) {} LAST_FOCUS = null; }
 function kv(l, v, cls, full) { return '<div' + (full ? ' class="full"' : '') + '><div class="dl">' + esc(l) + '</div><div class="dv ' + (cls || '') + '">' + esc(v || '—') + '</div></div>'; }
 function sec(t, inner) { return '<div class="ds"><div class="dt">' + esc(t) + '</div><div class="dg">' + inner + '</div></div>'; }
 function fg(label, id, attrs, value) { return '<div class="fg"><label class="fl" for="' + id + '">' + esc(label) + '</label><input class="fi" id="' + id + '" value="' + esc(value || '') + '" ' + (attrs || '') + '></div>'; }

@@ -17,7 +17,7 @@ var ACTS = {
   techs: function () { openTechs(); }, techPeriod: function (d) { techDays = Number(d.v); openTechs(); },
   copyGst: function (d) { try { navigator.clipboard.writeText(d.v); toast('GSTIN copied'); } catch (e) { toast(d.v); } },
   login: function (d, el) { doLogin(el); }, logout: function () { logout(); }, sync: function () { syncAll(false); },
-  nav: function (d) { document.querySelectorAll('.page').forEach(function (p) { p.classList.remove('on'); }); $('p-' + d.page).classList.add('on'); document.querySelectorAll('.nav').forEach(function (n) { n.classList.toggle('on', n.dataset.page === d.page); }); setFab(d.page); if (d.page === 'sup') renderSupport(); if (d.page === 'book') renderBookPage(); if (LIVE) syncAll(true); },
+  nav: function (d) { document.querySelectorAll('.page').forEach(function (p) { p.classList.remove('on'); }); $('p-' + d.page).classList.add('on'); pageIn($('p-' + d.page)); document.querySelectorAll('.nav').forEach(function (n) { n.classList.toggle('on', n.dataset.page === d.page); }); setFab(d.page); if (d.page === 'sup') renderSupport(); if (d.page === 'book') renderBookPage(); if (LIVE) syncAll(true); },
   monthOpen: monthOpen, monthGo: monthGo,
   noop: function () {}, sort: function (d) { relOn[d.type] = false; var st = sortState[d.type]; if (st.k === d.k) st.d = -st.d; else { st.k = d.k; st.d = 1; } if (d.type === 'jobs') renderJobs(); else if (d.type === 'challans') renderChallans(); else renderVendors(); }, togglePw: function () {
     var i = $('codeInput'), b = $('eyeBtn'), show = i.type === 'password';
@@ -58,6 +58,7 @@ var ACTS = {
   connect: connect, close: askClose
 };
 ['input', 'change'].forEach(function (t) { document.addEventListener(t, function (e) { if (e.target && e.target.closest && e.target.closest('#mc')) MODAL_DIRTY = true; }); });
+MO.dragSheet($('ov'), function () { return !MODAL_DIRTY || confirm('Discard what you have entered? It will be lost.'); }, closeModal);
 document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $('ov').classList.contains('on')) askClose(); });
 document.addEventListener('click', function (e) {
   if (e.target === $('ov')) { if (hasForm()) return; return closeModal(); }   // tapping outside a form does nothing

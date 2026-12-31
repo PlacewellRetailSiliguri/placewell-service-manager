@@ -15,7 +15,7 @@ function applyTheme() {
 }
 function cycleTheme() {
   var m = themeMode(), n = m === 'auto' ? 'light' : (m === 'light' ? 'dark' : 'auto');
-  lsSet(THEME_KEY, n === 'auto' ? '' : n); applyTheme(); toast('Theme: ' + THEME_NAMES[n] + (n === 'auto' ? ' (follows your device)' : ''));
+  lsSet(THEME_KEY, n === 'auto' ? '' : n); var hr = document.documentElement; hr.classList.add('theming'); applyTheme(); setTimeout(function () { hr.classList.remove('theming'); }, 450); toast('Theme: ' + THEME_NAMES[n] + (n === 'auto' ? ' (follows your device)' : ''));
 }
 try { var mqt = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)'); if (mqt && mqt.addEventListener) mqt.addEventListener('change', function () { if (themeMode() === 'auto') applyTheme(); }); } catch (e) {}
 applyTheme();

@@ -102,6 +102,7 @@ function can(perm) { return perm === 'write' ? ROLE !== 'tech' : ROLE === 'owner
 
 var toastT;
 function toast(msg) {
-  var t = $('toast'); t.textContent = msg; t.classList.add('on');
-  clearTimeout(toastT); toastT = setTimeout(function () { t.classList.remove('on'); }, 3000);
+  var t = $('toast'), wasOn = t.classList.contains('on'); t.textContent = msg; t.classList.add('on');
+  if (!wasOn) MO.toastIn(t);
+  clearTimeout(toastT); toastT = setTimeout(function () { MO.toastOut(t, function () { t.classList.remove('on'); }); }, 3000);
 }
