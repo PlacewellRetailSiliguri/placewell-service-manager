@@ -40,7 +40,7 @@ function openTechs() {
    DAY BOOK: money in (receipts) and money out (vendor job work) for one day
    Receipts = jobs delivered that day with a bill and Payment = Paid. Vendor = vendor charge on jobs that came back that day.
    ===================================================================== */
-var bookOff = 0;
+var bookOff = 0, bookTab = 'sum';
 function bookData(ms) {
   var by = {}, rec = [], due = [], total = 0, dueTotal = 0, noRef = 0, vend = [], vTotal = 0, recv = 0, rdy = 0, dlv = 0, unrep = 0, open = 0, parts = 0, profit = 0, pn = 0;
   jobs.filter(inStore).forEach(function (j) {
@@ -62,6 +62,47 @@ function bookData(ms) {
   });
   return { recv: recv, rdy: rdy, dlv: dlv, unrep: unrep, open: open, parts: parts, profit: profit, pn: pn, by: by, rec: rec, due: due, total: total, dueTotal: dueTotal, noRef: noRef, vend: vend, vTotal: vTotal, net: total - vTotal };
 }
+/* Everything that happened on the day, entry by entry */
+function bookDetail(ms) {
+  var sorted = function (a, k) { return a.slice().sort(function (x, y) { return String(x[k]).localeCompare(String(y[k]), undefined, { numeric: true }); }); };
+  var J = jobs.filter(inStore), V = vendors.filter(inStore), C = challans.filter(inStore);
+  return {
+    recv: sorted(J.filter(function (j) { return onDay(j.Date, ms); }), 'JobID'),
+    rdy: sorted(J.filter(function (j) { return onDay(j.ReadyDate, ms); }), 'JobID'),
+    dlv: sorted(J.filter(function (j) { return j.Status === 'Delivered' && onDay(j.DeliveryDate, ms); }), 'JobID'),
+    vSent: sorted(V.filter(function (v) { return onDay(v.SentDate, ms); }), 'VendorJobID'),
+    vBack: sorted(V.filter(function (v) { return onDay(v.ActualReturn, ms); }), 'VendorJobID'),
+    calls: sorted(C.filter(function (c) { return onDay(c.Date, ms); }), 'ChallanID')
+  };
+}
+function bkRow(title, sub, right) {
+  return '<div class="full" style="padding:8px 0;border-bottom:1px solid var(--bd)"><div style="display:flex;justify-content:space-between;gap:12px"><b style="font-size:14px">' + esc(title) + '</b>' + (right ? '<span class="mono" style="white-space:nowrap">' + esc(right) + '</span>' : '') + '</div>' +
+    (sub ? '<div style="font-size:12px;color:var(--ink3);margin-top:2px;overflow-wrap:anywhere">' + esc(sub) + '</div>' : '') + '</div>';
+}
+function bkJoin(a) { return a.filter(function (x) { return x; }).join(' · '); }
+function bkProd(x) { return bkJoin([x.Product, x.Brand, x.Model]); }
+function bookDetailRows(d) {
+  var own = can('owner');
+  return {
+    recv: d.recv.map(function (j) { return bkRow(j.JobID + ' · ' + j.Customer, bkJoin([bkProd(j), j.Problem ? 'Problem: ' + j.Problem : '', j.Technician ? 'Tech ' + j.Technician : 'Not assigned', j.Warranty ? 'Warranty ' + j.Warranty : '', j.Phone, j.Store]), j.Estimate ? 'Est ' + money(j.Estimate) : ''); }),
+    rdy: d.rdy.map(function (j) { return bkRow(j.JobID + ' · ' + j.Customer, bkJoin([bkProd(j), j.Technician ? 'Tech ' + j.Technician : '', 'Now ' + (effStatus(j))]), ''); }),
+    dlv: d.dlv.map(function (j) { var a = hasBill(j) ? money(totalOf(j)) : 'No bill'; return bkRow(j.JobID + ' · ' + j.Customer, bkJoin([bkProd(j), resultOf(j), j.Payment === 'Paid' ? 'Paid ' + (j.PaymentMode || 'mode not set') + (j.UpiRef ? ' ' + j.UpiRef : '') : 'Payment due', j.Technician ? 'Tech ' + j.Technician : '', own && profitOf(j) !== '' ? 'Parts ' + money(j.PartsCost) + ', profit ' + money(profitOf(j)) : '', j.Store]), a); }),
+    vSent: d.vSent.map(function (v) { return bkRow(v.VendorJobID + ' · ' + v.VendorName, bkJoin([v.Customer, bkProd(v), v.JobNo ? 'Job ' + v.JobNo : '', v.Problem ? 'Problem: ' + v.Problem : '', v.ExpectedReturn ? 'Due back ' + v.ExpectedReturn : '']), ''); }),
+    vBack: d.vBack.map(function (v) { return bkRow(v.VendorJobID + ' · ' + v.VendorName, bkJoin([v.Customer, bkProd(v), v.JobNo ? 'Job ' + v.JobNo : '', v.WorkDone ? 'Work: ' + v.WorkDone : '', v.Status]), Number(v.VendorCharge) > 0 ? money(v.VendorCharge) : 'No fee'); }),
+    calls: d.calls.map(function (c) { return bkRow(c.ChallanID + ' · ' + c.Customer, bkJoin([c.CallType, bkProd(c), c.Problem ? 'Problem: ' + c.Problem : '', c.Phone]), ''); })
+  };
+}
+function bookDetailText(ms, d) {
+  var st = storeFilter === 'All' ? 'All stores' : storeFilter, t = 'Placewell Retail - Day book (details)\n' + st + ' | ' + dmyOf(ms);
+  var blk = function (title, arr, fn) { if (arr.length) t += '\n\n' + title + ' (' + arr.length + ')\n' + arr.map(fn).join('\n'); };
+  blk('New jobs received', d.recv, function (j) { return j.JobID + ' ' + j.Customer + ' - ' + bkJoin([bkProd(j), j.Problem]); });
+  blk('Marked ready', d.rdy, function (j) { return j.JobID + ' ' + j.Customer + ' - ' + bkProd(j); });
+  blk('Delivered', d.dlv, function (j) { return j.JobID + ' ' + j.Customer + ' - ' + bkJoin([hasBill(j) ? money(totalOf(j)) : 'No bill', j.Payment === 'Paid' ? j.PaymentMode : 'Due']); });
+  blk('Sent to vendor', d.vSent, function (v) { return v.VendorJobID + ' ' + v.VendorName + ' - ' + bkJoin([v.Customer, bkProd(v)]); });
+  blk('Received back from vendor', d.vBack, function (v) { return v.VendorJobID + ' ' + v.VendorName + ' - ' + bkJoin([v.Customer, bkProd(v), Number(v.VendorCharge) > 0 ? money(v.VendorCharge) : '']); });
+  blk('Customer challans / calls', d.calls, function (c) { return c.ChallanID + ' ' + c.Customer + ' - ' + bkJoin([c.CallType, bkProd(c)]); });
+  return t.indexOf('\n\n') < 0 ? t + '\n\nNo entries on this day.' : t;
+}
 function bookModes(b) { return PAY_MODES.concat(['Mode not set']).filter(function (m) { return b.by[m] != null; }); }
 function bookText(ms, b) {
   var st = storeFilter === 'All' ? 'All stores' : storeFilter;
@@ -79,9 +120,15 @@ function openBook() {
   var modes = bookModes(b).map(function (m) { return kv(m, money(b.by[m])); }).join('') || kv('Receipts', 'Nothing received');
   var lines = b.rec.map(function (j) { return kv(j.JobID + ' · ' + j.Customer, money(totalOf(j)) + ' · ' + (j.PaymentMode || 'mode not set') + (j.UpiRef ? ' · ' + j.UpiRef : ''), 'mono', true); }).join('');
   var vl = b.vend.map(function (v) { return kv(v.VendorJobID + ' · ' + v.VendorName, money(v.VendorCharge) + (v.JobNo ? ' · job ' + v.JobNo : ''), 'mono', true); }).join('');
-  openModal('<div class="mh"><div class="mt">Day book</div></div>' +
-    '<div style="display:flex;justify-content:center;align-items:center;gap:12px"><button class="tb as" style="min-width:48px" data-act="bookStep" data-v="-1" aria-label="Previous day">&#9664;</button><b style="min-width:120px;text-align:center">' + esc(bookOff === 0 ? 'Today ' + dmyOf(ms) : dmyOf(ms)) + '</b><button class="tb as" style="min-width:48px" data-act="bookStep" data-v="1" aria-label="Next day"' + (bookOff === 0 ? ' disabled' : '') + '>&#9654;</button></div>' +
-    '<p style="color:var(--ink3);font-size:12px;margin:8px 0">' + esc(storeFilter === 'All' ? 'All stores (use the store selector at the top to see one store)' : storeFilter) + '</p>' +
+  var tabs = '<div class="tabs" style="margin:10px 0">' + [['sum', 'Summary'], ['det', 'All entries']].map(function (t) { return '<button type="button" class="tab' + (bookTab === t[0] ? ' on' : '') + '" data-act="bookTab" data-v="' + t[0] + '" aria-pressed="' + (bookTab === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div>';
+  if (bookTab === 'det') {
+    var d = bookDetail(ms), rows = bookDetailRows(d), body = '';
+    [['New jobs received', 'recv'], ['Marked ready', 'rdy'], ['Delivered', 'dlv'], ['Sent to vendor', 'vSent'], ['Received back from vendor', 'vBack'], ['Customer challans / calls', 'calls']].forEach(function (s) { if (rows[s[1]].length) body += sec(s[0] + ' (' + rows[s[1]].length + ')', rows[s[1]].join('')); });
+    return openModal('<div class="mh"><div class="mt">Day book</div></div>' + bookNav(ms) + tabs +
+      (body || '<p style="color:var(--ink3);margin:16px 0">No entries on this day.</p>') +
+      '<div class="ab"><button class="ag" data-act="bookShare">Share on WhatsApp</button></div>');
+  }
+  openModal('<div class="mh"><div class="mt">Day book</div></div>' + bookNav(ms) + tabs +
     sec('Money in: ' + money(b.total), modes) +
     sec('Money out to vendors: ' + money(b.vTotal), kv('Vendor payments', money(b.vTotal)) + kv('Jobs', String(b.vend.length))) +
     sec('Net for the day', kv('Receipts minus vendor', money(b.net))) +
@@ -92,4 +139,9 @@ function openBook() {
     (b.noRef ? '<p style="color:var(--amber);font-size:13px;margin:8px 0">' + b.noRef + ' UPI receipt(s) have no transaction ID. Open the job, tap Edit / billing and add it.</p>' : '') +
     '<p style="color:var(--ink3);font-size:12px">Receipts count jobs delivered on this day with Payment = Paid, incl. GST. Vendor payments count the vendor charge on the day the job came back.</p>' +
     '<div class="ab"><button class="ag" data-act="bookShare">Share on WhatsApp</button></div>');
+}
+
+function bookNav(ms) {
+  return '<div style="display:flex;justify-content:center;align-items:center;gap:12px"><button class="tb as" style="min-width:48px" data-act="bookStep" data-v="-1" aria-label="Previous day">&#9664;</button><b style="min-width:120px;text-align:center">' + esc(bookOff === 0 ? 'Today ' + dmyOf(ms) : dmyOf(ms)) + '</b><button class="tb as" style="min-width:48px" data-act="bookStep" data-v="1" aria-label="Next day"' + (bookOff === 0 ? ' disabled' : '') + '>&#9654;</button></div>' +
+    '<p style="color:var(--ink3);font-size:12px;margin:8px 0">' + esc(storeFilter === 'All' ? 'All stores (use the store selector at the top to see one store)' : storeFilter) + '</p>';
 }

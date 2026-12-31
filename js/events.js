@@ -4,8 +4,8 @@
    EVENTS (no inline handlers; ids are read from data- attributes)
    ===================================================================== */
 var ACTS = {
-  book: function () { bookOff = 0; openBook(); }, bookStep: function (d) { bookOff = Math.min(0, bookOff + Number(d.v)); openBook(); },
-  bookShare: function () { var ms = dayStart(bookOff); window.open('https://wa.me/?text=' + encodeURIComponent(bookText(ms, bookData(ms))), '_blank', 'noopener'); },
+  book: function () { bookOff = 0; bookTab = 'sum'; openBook(); }, bookTab: function (d) { bookTab = d.v === 'det' ? 'det' : 'sum'; openBook(); }, bookStep: function (d) { bookOff = Math.min(0, bookOff + Number(d.v)); openBook(); },
+  bookShare: function () { var ms = dayStart(bookOff); window.open('https://wa.me/?text=' + encodeURIComponent(bookTab === 'det' ? bookDetailText(ms, bookDetail(ms)) : bookText(ms, bookData(ms))), '_blank', 'noopener'); },
   theme: function () { cycleTheme(); },
   fixUpi: function (d) { openEditJob(d.id); },
   techStart: function (d, el) { techStart(el, d.id); }, techDone: function (d) { techDone(d.id); }, techDoneYes: function (d, el) { techDoneYes(el, d.id); }, techNote: function (d) { techNote(d.id); }, techNoteSave: function (d, el) { techNoteSave(el, d.id); },
