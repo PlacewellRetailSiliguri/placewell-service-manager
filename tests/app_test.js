@@ -31,7 +31,7 @@ async function demo(){
   ok(!w.document.querySelector('[data-act=pickup]'),'modal closed after pickup');
   await sleep(60);
   ok(!w.document.getElementById('fup').hidden&&/Ready but not collected/.test(w.document.getElementById('fup').textContent),'follow-up card lists the ready job');
-  ok(/App v12.47 /.test(w.document.getElementById('ver').textContent),'app version label shown');
+  ok(/App v12.48 /.test(w.document.getElementById('ver').textContent),'app version label shown');
   click(w,'.rb[data-act=remind]');ok(/gentle reminder/.test(w.document.getElementById('rm-msg').value)&&/days? remain|collection period/.test(w.document.getElementById('rm-msg').value),'reminder text mentions the 25-day rule');
   click(w,'[data-act=sendReminder]');ok(/^https:\/\/wa\.me\/91\d{10}/.test(waUrl)&&/reminder/.test(decodeURIComponent(waUrl)),'reminder opens WhatsApp');
   w.open=ow;
@@ -339,9 +339,9 @@ ok(/Intake photos/.test($('mc').textContent)&&!!w.document.querySelector('[data-
     w.openJob(j0.JobID); ok(/(Assign engineer|Reassign)/.test(w.document.getElementById('mc').textContent),'job detail has an Assign button'); w.closeModal(); }
   { const keep=w.ROLE, keepME=w.ME; w.ROLE='tech'; w.ME='ROHAN'; w.meAsked=true; w.meDefault=true; w.sFilter='My jobs'; w.renderAll();
     ok(/My jobs/.test(w.document.getElementById('sTabs').textContent)&&!/Unassigned/.test(w.document.getElementById('sTabs').textContent),'technician sees My jobs, not Unassigned');
-    ok(w.document.getElementById('bookBtn').hidden===true,'technician does not see the Day book button');
+    ok(w.document.getElementById('techBtn').hidden===true&&!!w.document.querySelector('#p-job #techBtn'),'Technician scorecard sits on the Service page, owner only');
     w.openStatusMenu(w.jobs[0].JobID); ok(!!w.document.getElementById('st-ready')||w.jobs[0].Status==='Delivered','technician can tick work finished'); w.closeModal();
-    w.ROLE='staff'; w.sFilter='All'; w.renderAll(); ok(/Unassigned/.test(w.document.getElementById('sTabs').textContent)&&w.document.getElementById('bookBtn').hidden===false,'staff sees Unassigned tab and Day book button');
+    w.ROLE='staff'; w.sFilter='All'; w.renderAll(); ok(/Unassigned/.test(w.document.getElementById('sTabs').textContent)&&w.document.getElementById('techBtn').hidden===true,'staff sees Unassigned tab, no scorecard button');
     w.ROLE=keep; w.ME=keepME; w.sFilter='All'; w.renderAll(); }
   ok(w.listOrder===-1&&w.sortState.jobs.d===-1,'registers default to newest first');
   // Universal search
@@ -384,7 +384,7 @@ ok(/Intake photos/.test($('mc').textContent)&&!!w.document.querySelector('[data-
     opened=''; w.warrantyCheck('Zorro','X'); ok(opened===''&&/Choose the brand/.test(w.document.getElementById('mc').textContent),'unknown brand opens the support list instead');
     w.openSupport('lenovo'); ok(/Computek/.test(w.document.getElementById('mc').textContent)&&/Check warranty/.test(w.document.getElementById('mc').textContent),'support list shows Siliguri centres and the warranty button');
     w.openSupport(''); ok(/Lapcare/.test(w.document.getElementById('mc').textContent)&&/IT Service World/.test(w.document.getElementById('mc').textContent),'accessories centre listed'); w.closeModal();
-    ok(!!w.document.querySelector('.supbtn[data-page=sup]'),'Home has the support button'); }
+    ok(!w.document.querySelector('.supbtn')&&!!w.document.querySelector('.nav[data-page=sup]'),'Home has no button row; Support is in the menu'); }
   // Month filter in registers, no CSV export
   { const d=w.document; ok(!d.querySelector('[data-act=export]')&&!/Export CSV/.test(d.body.textContent),'CSV export buttons removed');
     const ym=w.ymOf(w.td()); const inp=d.getElementById('mf-jobs'); inp.value=ym; inp.dispatchEvent(new w.Event('change',{bubbles:true}));
@@ -471,6 +471,16 @@ ok(/Intake photos/.test($('mc').textContent)&&!!w.document.querySelector('[data-
     w.offerReview(dj.JobID);ok(/Skip/.test(w.document.getElementById('mc').textContent)&&/Ramesh/.test(w.document.getElementById('mc').textContent),'review prompt after delivery is optional (has Skip)');w.closeModal();
     w.askReview(dj.JobID);ok(/wa\.me\/919811122233/.test(wa)&&/g\.page%2Fr%2Fxyz%2Freview/.test(wa)&&/Hello%20Ramesh/.test(wa),'review request opens WhatsApp with the store link and first name');
     w.open=ow2;w.jobs.pop();w.REVIEW_LINKS=oldLinks;w.ROLE=oldRole;w.renderAll(); }
+  // digital challan (PDF sent to the customer)
+  { const oldRole=w.ROLE;const j=w.jobs[0];
+    w.ROLE='staff';w.openJob(j.JobID);ok(!!w.document.querySelector('[data-act=sendChallan]'),'staff can send the challan as a PDF');w.closeModal();
+    w.ROLE='tech';w.openJob(j.JobID);ok(!w.document.querySelector('[data-act=sendChallan]'),'technician cannot send challans');w.closeModal();w.ROLE='staff';
+    const hd=w.challanHtml(w.jobChallanObj(j),true),hp=w.challanHtml(w.jobChallanObj(j),false);
+    ok(!/Original for Customer/.test(hd)&&/Original for Customer/.test(hp)&&/Service Challan/.test(hd),'digital challan has no print-copy tick boxes, the print version keeps them');
+    ok(/job PW-|job /.test(w.challanMsg(j))&&/attached as a PDF/.test(w.challanMsg(j))&&w.challanFileName(j)==='Placewell Challan '+j.JobID+'.pdf','challan WhatsApp text and file name');
+    w.showChallanReady(j,new w.Blob(['x'.repeat(2048)],{type:'application/pdf'}));const mc=w.document.getElementById('mc').textContent;
+    ok(/Challan ready/.test(mc)&&/Download PDF/.test(mc)&&/2 KB/.test(mc),'challan ready box offers download');w.closeModal();
+    w.ROLE=oldRole;w.renderAll(); }
   // css guard: a custom property must never be defined as itself (that made borders fall back to white in dark mode)
   { const fs=require('fs'),path=require('path');let bad=[];fs.readdirSync(path.join(__dirname,'..','css')).forEach(f=>{const t=fs.readFileSync(path.join(__dirname,'..','css',f),'utf8');const re=/(--[\w-]+)\s*:\s*var\(\1\s*[,)]/g;let x;while((x=re.exec(t)))bad.push(f+' '+x[1]);});ok(bad.length===0,'no self-referencing css variables: '+bad.join(','));}
   ok(w.roleName('owner')==='Admin'&&w.roleName('staff')==='Staff'&&w.roleName('tech')==='Technician','role names shown to people: Admin / Staff / Technician');

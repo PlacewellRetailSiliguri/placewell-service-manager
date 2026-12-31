@@ -168,12 +168,12 @@ function gDoc(o) {
     '<div class="gm">' + gk('', o.meta || [], o.metaExtra) + '</div></div>' +
     o.body + '<div class="ftr">This is a computer-generated document.</div></div></body></html>';
 }
-function challanDoc(c) {
+function challanHtml(c, digital) {
   var j = c.JobNo ? byId(jobs, 'JobID', c.JobNo) : null;
   var item = [c.Product, brandModel(c)].filter(Boolean).join(' - ');
   var qr = qrSvg(challanQrText(c)), bc = code39(c.no), inw = c.Warranty === 'In Warranty';
   var warr = inw ? H(esc(c.Warranty) + '<div style="font-size:10.5px;font-weight:400;line-height:1.35;margin-top:3px">Bill No. ' + esc(c.PurchaseBillNo || '-') + '<br>Dated ' + esc(c.PurchaseDate || '-') + '</div>') : (c.Warranty || '');
-  printHTML(gDoc({ title: 'Service Challan', no: c.no, store: c.Store, variant: 'solid', copies: ['Original for Customer', 'Duplicate for Workshop', 'Triplicate for Office', 'Extra Copy'], foot: 'Service challan',
+  return gDoc({ title: 'Service Challan', no: c.no, store: c.Store, variant: 'solid', copies: digital ? [] : ['Original for Customer', 'Duplicate for Workshop', 'Triplicate for Office', 'Extra Copy'], foot: 'Service challan',
     meta: [['Challan No.', c.no], ['Date', c.Date], ['Due date', (j ? j.DueDate : c.Due) || '-'], ['Job No.', c.JobNo || c.no], ['Store', c.Store], ['Call type', c.CallType || 'Regular Sales'], ['Service type', c.ServiceType || 'Repair']],
     headExtra: bc ? '<div class="hx"><div class="bc">' + bc + '<div>' + esc(c.no) + '</div></div><div class="hn">For repair status call <b>Service No. 9333117200</b> and quote your Job No. <b>' + esc(c.no) + '</b></div></div>' : '', body:
     gr0(gk('Customer Details', [['Name', c.Customer], ['Mobile', c.Phone], ['Email', gem(c.Email)], ['Address', c.Address]]), gtx(c.Problem, 'Problem Reported', gphotos(c.photos))) +
@@ -183,8 +183,9 @@ function challanDoc(c) {
     gterms(inw) +
     '<div class="gb s"><div><h4>Customer</h4><p>I have handed over the above item(s) for service on the terms stated.</p><div class="sig">Customer signature with seal</div></div>' +
     (qr ? '<div style="flex:.55"><div class="qr"><div>Scan for store<br>contact details</div>' + qr + '</div></div>' : '') +
-    '<div style="text-align:center"><h4>' + esc(PW_SIGN) + '</h4><div class="sig">(Authorised Signatory)</div></div></div>' }));
+    '<div style="text-align:center"><h4>' + esc(PW_SIGN) + '</h4><div class="sig">(Authorised Signatory)</div></div></div>' });
 }
+function challanDoc(c) { printHTML(challanHtml(c)); }
 // ---- shared building blocks so every document looks like the challan ----
 function warrCell(j) {
   return j.Warranty === 'In Warranty' ? H(esc(j.Warranty) + '<div style="font-size:10.5px;font-weight:400;line-height:1.35;margin-top:3px">Bill No. ' + esc(j.PurchaseBillNo || '-') + '<br>Dated ' + esc(j.PurchaseDate || '-') + '</div>') : (j.Warranty || '');
@@ -318,9 +319,12 @@ function pReport() {
 }
 // Prints the challan with the 4 intake photos under "Problem reported" (photos are fetched from Drive just before printing).
 function challanWithPhotos(type, rec, doc) { withPhotos(type, rec, function (p) { doc.photos = p; challanDoc(doc); }); }
+function jobChallanObj(j) {
+  var ch = null; challans.forEach(function (c) { if (c.JobNo === j.JobID && !ch) ch = c; }); ch = ch || {};
+  return { Store: j.Store, no: j.JobID, Customer: j.Customer, Phone: j.Phone, Address: fullAddr(j) || fullAddr(ch), Email: j.Email || ch.Email, Date: j.Date, JobNo: j.JobID, Due: j.DueDate, Product: j.Product, Brand: j.Brand, Model: j.Model, Warranty: j.Warranty, PurchaseBillNo: j.PurchaseBillNo, PurchaseDate: j.PurchaseDate, Serial: j.Serial, Problem: j.Problem, ServiceType: ch.ServiceType, CallType: ch.CallType, FinalAmount: j.FinalAmount, Antivirus: j.Antivirus, AMC: j.AMC, GST: j.GST };
+}
 function pChallan(id) {
   var j = byId(jobs, 'JobID', id); if (!j) return;
-  var ch = null; challans.forEach(function (c) { if (c.JobNo === id && !ch) ch = c; }); ch = ch || {};
-  challanWithPhotos('jobs', j, { Store: j.Store, no: j.JobID, Customer: j.Customer, Phone: j.Phone, Address: fullAddr(j) || fullAddr(ch), Email: j.Email || ch.Email, Date: j.Date, JobNo: j.JobID, Due: j.DueDate, Product: j.Product, Brand: j.Brand, Model: j.Model, Warranty: j.Warranty, PurchaseBillNo: j.PurchaseBillNo, PurchaseDate: j.PurchaseDate, Serial: j.Serial, Problem: j.Problem, ServiceType: ch.ServiceType, CallType: ch.CallType, FinalAmount: j.FinalAmount, Antivirus: j.Antivirus, AMC: j.AMC, GST: j.GST });
+  challanWithPhotos('jobs', j, jobChallanObj(j));
 }
 function pChallanRec(id) { var c = byId(challans, 'ChallanID', id); if (c) challanWithPhotos('challans', c, { Store: c.Store, no: c.JobNo || c.ChallanID, Customer: c.Customer, Phone: c.Phone, Address: fullAddr(c), Email: c.Email, Date: c.Date, JobNo: c.JobNo, Product: c.Product, Brand: c.Brand, Model: c.Model, Serial: c.Serial, Problem: c.Problem, ServiceType: c.ServiceType, CallType: c.CallType }); }

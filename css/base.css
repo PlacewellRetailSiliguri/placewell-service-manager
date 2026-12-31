@@ -287,16 +287,11 @@ body.r-tech .w{display:none!important}
 .stlabel{display:none;font-family:var(--fh);font-size:12px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:var(--amber-t)}
 
 /* dashboard layout refinements */
-.qa{margin-bottom:14px}
-.qa-r{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.qa .supbtn{margin:10px 0 0}
-.qa .tb{min-height:46px;justify-content:center}
 @media(max-width:959px){
   #p-dash.on{display:flex;flex-direction:column}
   #p-dash>.instcard,#p-dash>.banner{order:0}
   #p-dash>.stats{order:1}
   #p-dash>#fup,#p-dash>#dashlist{order:2}
-  #p-dash>.qa{order:3}
   #p-dash>#money{order:4}
   #p-dash>.dash2{order:5}
   #p-dash>#renew{order:6}
