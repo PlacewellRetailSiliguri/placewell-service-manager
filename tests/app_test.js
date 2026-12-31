@@ -31,7 +31,7 @@ async function demo(){
   ok(!w.document.querySelector('[data-act=pickup]'),'modal closed after pickup');
   await sleep(60);
   ok(!w.document.getElementById('fup').hidden&&/Ready but not collected/.test(w.document.getElementById('fup').textContent),'follow-up card lists the ready job');
-  ok(/App v12.48 /.test(w.document.getElementById('ver').textContent),'app version label shown');
+  ok(/App v12.49 /.test(w.document.getElementById('ver').textContent),'app version label shown');
   click(w,'.rb[data-act=remind]');ok(/gentle reminder/.test(w.document.getElementById('rm-msg').value)&&/days? remain|collection period/.test(w.document.getElementById('rm-msg').value),'reminder text mentions the 25-day rule');
   click(w,'[data-act=sendReminder]');ok(/^https:\/\/wa\.me\/91\d{10}/.test(waUrl)&&/reminder/.test(decodeURIComponent(waUrl)),'reminder opens WhatsApp');
   w.open=ow;
@@ -481,6 +481,12 @@ ok(/Intake photos/.test($('mc').textContent)&&!!w.document.querySelector('[data-
     w.showChallanReady(j,new w.Blob(['x'.repeat(2048)],{type:'application/pdf'}));const mc=w.document.getElementById('mc').textContent;
     ok(/Challan ready/.test(mc)&&/Download PDF/.test(mc)&&/2 KB/.test(mc),'challan ready box offers download');w.closeModal();
     w.ROLE=oldRole;w.renderAll(); }
+  // Day book entries are labelled cards, owner sees everything and gaps are flagged
+  { w.bookMode='all';const sp=w.bookSpan(),dd=w.bookDetail(sp.ms,sp.to),rows=w.bookDetailRows(dd,true),sp2=w.bkSpecs(dd);
+    const h=rows.recv.join('')+rows.dlv.join('');
+    ok(/bk-l/.test(h)&&/Received on/.test(h)&&/Technician/.test(h)&&/Delivered on/.test(h),'Day book entries show a label for every detail');
+    ok(sp2.dlv.every(e=>e.fields.some(f=>f.l==='Payment option')),'delivered entries always list payment option');
+    ok(/NOT RECORDED|Problem reported/.test(w.bookDetailText({label:'All'},dd)),'detail WhatsApp text lists labelled lines'); }
   // css guard: a custom property must never be defined as itself (that made borders fall back to white in dark mode)
   { const fs=require('fs'),path=require('path');let bad=[];fs.readdirSync(path.join(__dirname,'..','css')).forEach(f=>{const t=fs.readFileSync(path.join(__dirname,'..','css',f),'utf8');const re=/(--[\w-]+)\s*:\s*var\(\1\s*[,)]/g;let x;while((x=re.exec(t)))bad.push(f+' '+x[1]);});ok(bad.length===0,'no self-referencing css variables: '+bad.join(','));}
   ok(w.roleName('owner')==='Admin'&&w.roleName('staff')==='Staff'&&w.roleName('tech')==='Technician','role names shown to people: Admin / Staff / Technician');

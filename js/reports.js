@@ -88,34 +88,84 @@ function bookDetail(ms, to) {
     calls: sorted(C.filter(function (c) { return on(c.Date); }), 'Date', 'ChallanID')
   };
 }
-function bkRow(title, sub, right, when) {
-  return '<div class="bk-row"><div class="bk-top"><b>' + esc(title) + '</b>' + (right ? '<span class="mono">' + esc(right) + '</span>' : '') + '</div>' +
-    (sub || when ? '<div class="bk-sub">' + (when ? '<span class="bk-when">' + esc(when) + '</span>' : '') + esc(sub) + '</div>' : '') + '</div>';
-}
 function bkJoin(a) { return a.filter(function (x) { return x; }).join(' · '); }
 function bkProd(x) { return bkJoin([x.Product, x.Brand, x.Model]); }
 var BK_GROUPS = [['New jobs received', 'recv'], ['Marked ready', 'rdy'], ['Delivered', 'dlv'], ['Sent to vendor', 'vSent'], ['Received back from vendor', 'vBack'], ['Customer challans / calls', 'calls']];
-function bookDetailRows(d, multi) {
+/* Day book entries: every entry is a labelled card (owner view). f(label, value, flag):
+   flag 'w' = missing but needed (shown in red), 'full' = full-width, 'keep' = show even if empty */
+function bkF(l, v, flag) { return { l: l, v: (v == null ? '' : String(v)), f: flag || '' }; }
+function bkWho(r) { return r ? roleName(r) : ''; }
+function bkMoney(v) { return v === '' || v == null || isNaN(Number(v)) ? '' : money(v); }
+function bkDays(a, b) { var x = parseDMY(a), y = parseDMY(b); return x && y ? Math.max(0, Math.round((y - x) / 86400000)) : ''; }
+function bkEntry(id, who, chip, chipCls, fields) {
+  var g = fields.filter(function (x) { return x.v !== '' || x.f === 'w' || x.f === 'keep'; }).map(function (x) {
+    var miss = x.v === '';
+    return '<div' + (x.f === 'full' ? ' class="full"' : '') + '><div class="bk-l">' + esc(x.l) + '</div><div class="bk-v' + (x.f === 'w' && miss ? ' w' : '') + '">' + esc(miss ? (x.f === 'w' ? 'Not recorded' : '—') : x.v) + '</div></div>';
+  }).join('');
+  return '<div class="bk-ent"><div class="bk-top"><b>' + esc(id) + (who ? ' · ' + esc(who) : '') + '</b>' + (chip ? '<span class="bk-chip ' + (chipCls || '') + '">' + esc(chip) + '</span>' : '') + '</div><div class="bk-g">' + g + '</div></div>';
+}
+function bkJobBase(j) {
+  return [bkF('Customer', j.Customer), bkF('Phone', j.Phone), bkF('Store', j.Store),
+    bkF('Product', bkJoin([j.Product, j.Brand, j.Model])), bkF('Serial / IMEI', j.Serial),
+    bkF('Problem reported', j.Problem, 'full')];
+}
+/* one spec per entry: { id, who, chip, cls, fields } */
+function bkSpecs(d) {
   var own = can('owner');
   return {
-    recv: d.recv.map(function (j) { return bkRow(j.JobID + ' · ' + j.Customer, bkJoin([bkProd(j), j.Problem ? 'Problem: ' + j.Problem : '', j.Technician ? 'Tech ' + j.Technician : 'Not assigned', j.Warranty ? 'Warranty ' + j.Warranty : '', j.Phone, j.Store]), j.Estimate ? 'Est ' + money(j.Estimate) : '', multi ? j.Date : ''); }),
-    rdy: d.rdy.map(function (j) { return bkRow(j.JobID + ' · ' + j.Customer, bkJoin([bkProd(j), j.Technician ? 'Tech ' + j.Technician : '', 'Now ' + effStatus(j)]), '', multi ? j.ReadyDate : ''); }),
-    dlv: d.dlv.map(function (j) { var a = hasBill(j) ? money(totalOf(j)) : 'No bill'; return bkRow(j.JobID + ' · ' + j.Customer, bkJoin([bkProd(j), resultOf(j), j.Payment === 'Paid' ? 'Paid ' + (j.PaymentMode || 'mode not set') + (j.UpiRef ? ' ' + j.UpiRef : '') : 'Payment due', j.Technician ? 'Tech ' + j.Technician : '', own && profitOf(j) !== '' ? 'Parts ' + money(j.PartsCost) + ', profit ' + money(profitOf(j)) : '', j.Store]), a, multi ? j.DeliveryDate : ''); }),
-    vSent: d.vSent.map(function (v) { return bkRow(v.VendorJobID + ' · ' + v.VendorName, bkJoin([v.Customer, bkProd(v), v.JobNo ? 'Job ' + v.JobNo : '', v.Problem ? 'Problem: ' + v.Problem : '', v.ExpectedReturn ? 'Due back ' + v.ExpectedReturn : '']), '', multi ? v.SentDate : ''); }),
-    vBack: d.vBack.map(function (v) { return bkRow(v.VendorJobID + ' · ' + v.VendorName, bkJoin([v.Customer, bkProd(v), v.JobNo ? 'Job ' + v.JobNo : '', v.WorkDone ? 'Work: ' + v.WorkDone : '', v.Status]), Number(v.VendorCharge) > 0 ? money(v.VendorCharge) : 'No fee', multi ? v.ActualReturn : ''); }),
-    calls: d.calls.map(function (c) { return bkRow(c.ChallanID + ' · ' + c.Customer, bkJoin([c.CallType, bkProd(c), c.Problem ? 'Problem: ' + c.Problem : '', c.Phone]), '', multi ? c.Date : ''); })
+    recv: d.recv.map(function (j) {
+      return { id: j.JobID, who: j.Customer, chip: 'Received ' + (j.Date || ''), cls: '', fields: [bkF('Received on', j.Date), bkF('Due date', j.DueDate)].concat(bkJobBase(j).slice(1), [
+        bkF('Technician', j.Technician, 'w'), bkF('Warranty', j.Warranty), bkF('Estimate', bkMoney(j.Estimate)), bkF('Part check', j.PartCheck),
+        bkF('Status now', effStatus(j)), bkF('Entered by', bkWho(j.CreatedByRole)), bkF('Remarks', j.Remarks, 'full')]) };
+    }),
+    rdy: d.rdy.map(function (j) {
+      return { id: j.JobID, who: j.Customer, chip: 'Ready ' + (j.ReadyDate || ''), cls: 'ok', fields: [bkF('Marked ready on', j.ReadyDate), bkF('Received on', j.Date), bkF('Waiting days', bkDays(j.Date, j.ReadyDate))].concat(bkJobBase(j).slice(1), [
+        bkF('Technician', j.Technician, 'w'), bkF('Part check', j.PartCheck), bkF('Estimate', bkMoney(j.Estimate)), bkF('Final amount', hasBill(j) ? bkMoney(subTotal(j)) : ''), bkF('Status now', effStatus(j)), bkF('Remarks', j.Remarks, 'full')]) };
+    }),
+    dlv: d.dlv.map(function (j) {
+      var paid = j.Payment === 'Paid', digital = isDigital(j.PaymentMode);
+      return { id: j.JobID, who: j.Customer, chip: hasBill(j) ? money(totalOf(j)) : 'No bill', cls: paid ? 'ok' : 'bad', fields: [bkF('Delivered on', j.DeliveryDate), bkF('Received on', j.Date), bkF('Days taken', bkDays(j.Date, j.DeliveryDate))].concat(bkJobBase(j).slice(1), [
+        bkF('Technician', j.Technician), bkF('Result', resultOf(j)),
+        bkF(isUnrep(j) ? 'Service charge' : 'Repair amount', bkMoney(amtRaw(j)), 'keep'), bkF('Add-ons', addonText(j), 'full'), bkF('GST', digital ? bkMoney(j.GST) : ''), bkF('Total billed', hasBill(j) ? bkMoney(totalOf(j)) : '', 'keep'),
+        bkF('Payment', paid ? 'Paid' : 'Due', 'keep'), bkF('Payment option', paid ? (j.PaymentMode || '') : '', paid ? 'w' : ''), bkF('UPI transaction ID', paid && j.PaymentMode === 'UPI' ? (j.UpiRef || '') : '', paid && j.PaymentMode === 'UPI' ? 'w' : ''),
+        bkF('Parts cost', own ? bkMoney(j.PartsCost) : ''), bkF('Profit (before GST)', own ? bkMoney(profitOf(j)) : ''), bkF('Remarks', j.Remarks, 'full')]) };
+    }),
+    vSent: d.vSent.map(function (v) {
+      return { id: v.VendorJobID, who: v.VendorName, chip: 'Sent ' + (v.SentDate || ''), cls: '', fields: [bkF('Sent on', v.SentDate), bkF('Due back', v.ExpectedReturn), bkF('Vendor contact', v.VendorContact), bkF('Vendor address', v.VendorAddress, 'full'), bkF('Receipt no.', v.ReceiptNo),
+        bkF('Linked job', v.JobNo), bkF('Customer', v.Customer), bkF('Store', v.Store), bkF('Product', bkJoin([v.Product, v.Brand])), bkF('Serial / IMEI', v.Serial), bkF('Problem', v.Problem, 'full'),
+        bkF('Quoted charge', bkMoney(v.VendorCharge)), bkF('Charge reason', v.ChargeReason), bkF('Status', v.Status), bkF('Entered by', bkWho(v.CreatedByRole))] };
+    }),
+    vBack: d.vBack.map(function (v) {
+      var ch = Number(v.VendorCharge) > 0;
+      return { id: v.VendorJobID, who: v.VendorName, chip: ch ? money(v.VendorCharge) : 'No charge', cls: ch ? 'bad' : 'ok', fields: [bkF('Returned on', v.ActualReturn), bkF('Sent on', v.SentDate), bkF('Days at vendor', bkDays(v.SentDate, v.ActualReturn)), bkF('Was due back', v.ExpectedReturn),
+        bkF('Vendor contact', v.VendorContact), bkF('Receipt no.', v.ReceiptNo), bkF('Linked job', v.JobNo), bkF('Customer', v.Customer), bkF('Store', v.Store), bkF('Product', bkJoin([v.Product, v.Brand])), bkF('Serial / IMEI', v.Serial),
+        bkF('Problem', v.Problem, 'full'), bkF('Work done', v.WorkDone, 'w'), bkF('Vendor charge', bkMoney(v.VendorCharge), 'keep'), bkF('Charge reason', v.ChargeReason), bkF('Status', v.Status)] };
+    }),
+    calls: d.calls.map(function (c) {
+      return { id: c.ChallanID, who: c.Customer, chip: c.CallType || '', cls: '', fields: [bkF('Date', c.Date), bkF('Call type', c.CallType), bkF('Service type', c.ServiceType), bkF('Phone', c.Phone), bkF('Store', c.Store),
+        bkF('Product', bkJoin([c.Product, c.Brand, c.Model])), bkF('Serial / IMEI', c.Serial), bkF('Problem', c.Problem, 'full'), bkF('Address', bkJoin([c.Address, c.Landmark, c.City]), 'full'),
+        bkF('Linked job', c.JobNo), bkF('Estimate', bkMoney(c.Estimate)), bkF('Advance taken', bkMoney(c.Advance)), bkF('Entered by', bkWho(c.CreatedByRole))] };
+    })
   };
 }
+function bookDetailRows(d, multi) {
+  var sp = bkSpecs(d), out = {};
+  Object.keys(sp).forEach(function (k) { out[k] = sp[k].map(function (e) { return bkEntry(e.id, e.who, e.chip, e.cls, e.fields); }); });
+  return out;
+}
+var BK_TEXT_MAX = 30;
 function bookDetailText(sp, d) {
-  var st = storeFilter === 'All' ? 'All stores' : storeFilter, t = 'Placewell Retail - Day book (details)\n' + st + ' | ' + sp.label;
-  var blk = function (title, arr, fn) { if (arr.length) t += '\n\n' + title + ' (' + arr.length + ')\n' + arr.slice(0, 60).map(fn).join('\n') + (arr.length > 60 ? '\n...and ' + (arr.length - 60) + ' more' : ''); };
-  blk('New jobs received', d.recv, function (j) { return j.JobID + ' ' + j.Customer + ' - ' + bkJoin([bkProd(j), j.Problem]); });
-  blk('Marked ready', d.rdy, function (j) { return j.JobID + ' ' + j.Customer + ' - ' + bkProd(j); });
-  blk('Delivered', d.dlv, function (j) { return j.JobID + ' ' + j.Customer + ' - ' + bkJoin([hasBill(j) ? money(totalOf(j)) : 'No bill', j.Payment === 'Paid' ? j.PaymentMode : 'Due']); });
-  blk('Sent to vendor', d.vSent, function (v) { return v.VendorJobID + ' ' + v.VendorName + ' - ' + bkJoin([v.Customer, bkProd(v)]); });
-  blk('Received back from vendor', d.vBack, function (v) { return v.VendorJobID + ' ' + v.VendorName + ' - ' + bkJoin([v.Customer, bkProd(v), Number(v.VendorCharge) > 0 ? money(v.VendorCharge) : '']); });
-  blk('Customer challans / calls', d.calls, function (c) { return c.ChallanID + ' ' + c.Customer + ' - ' + bkJoin([c.CallType, bkProd(c)]); });
-  return t.indexOf('\n\n') < 0 ? t + '\n\nNo entries.' : t;
+  var st = storeFilter === 'All' ? 'All stores' : storeFilter, t = 'Placewell Retail - Day book (details)\n' + st + ' | ' + sp.label, specs = bkSpecs(d);
+  BK_GROUPS.forEach(function (g) {
+    var arr = specs[g[1]]; if (!arr.length) return;
+    t += '\n\n== ' + g[0].toUpperCase() + ' (' + arr.length + ') ==';
+    arr.slice(0, BK_TEXT_MAX).forEach(function (e) {
+      t += '\n\n' + e.id + ' | ' + e.who;
+      e.fields.forEach(function (x) { if (x.v !== '' || x.f === 'w') t += '\n' + x.l + ': ' + (x.v === '' ? 'NOT RECORDED' : x.v); });
+    });
+    if (arr.length > BK_TEXT_MAX) t += '\n\n...and ' + (arr.length - BK_TEXT_MAX) + ' more (see the app)';
+  });
+  return t.indexOf('==') < 0 ? t + '\n\nNo entries.' : t;
 }
 function bookModes(b) { return PAY_MODES.concat(['Mode not set']).filter(function (m) { return b.by[m] != null; }); }
 function bookText(sp, b) {

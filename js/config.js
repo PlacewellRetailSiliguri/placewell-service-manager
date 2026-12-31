@@ -1,6 +1,6 @@
 // Settings you may edit: backend URL, UPI, version, stores
 'use strict';
-var APP_VERSION = 'v12.48 2026-12-31';   // shown at the bottom of Home; bump with tools/bump_version.py
+var APP_VERSION = 'v12.49 2026-12-31';   // shown at the bottom of Home; bump with tools/bump_version.py
 /* =====================================================================
    SETTINGS YOU MAY EDIT
    ===================================================================== */
