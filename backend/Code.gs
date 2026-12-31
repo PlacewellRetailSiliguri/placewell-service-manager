@@ -18,7 +18,7 @@
  */
 
 var TZ = 'Asia/Kolkata';
-var BACKEND_VERSION = 'v12.12 day-book-upiref 2026-12-30';   // open your /exec link in a browser: it should show this
+var BACKEND_VERSION = 'v12.13 google-review-links 2026-12-31';   // open your /exec link in a browser: it should show this
 var MAX_BODY = 20000;                 // characters; rejects oversized requests (normal requests)
 var MAX_BODY_PHOTO = 4000000;         // a new job with its 4 intake photos
 var PHOTOS_REQUIRED = false;    // false = photos optional (any of the 4 may be sent). Set true to make all 4 compulsory again
@@ -239,6 +239,24 @@ function pruneBackups_(folder) {
 //   Backup time and report time are whole hours (Google runs a timed job somewhere
 //   inside the chosen hour). Settings are kept in Script Properties.
 // ----------------------------------------------------------------------------
+var REVIEW_HOSTS = /^https:\/\/([a-z0-9-]+\.)*(google\.com|g\.page|g\.co|goo\.gl|share\.google)\//i;
+function reviewLinks_() {
+  try { var o = JSON.parse(PropertiesService.getScriptProperties().getProperty('REVIEW_LINKS') || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; }
+}
+function cleanReviewLinks_(v) {
+  var out = {};
+  if (!v || typeof v !== 'object') throw user_('Bad review links');
+  var keys = Object.keys(v);
+  if (keys.length > 10) throw user_('Too many review links');
+  keys.forEach(function (k) {
+    var u = String(v[k] == null ? '' : v[k]).trim();
+    if (!u) return;
+    if (STORES.indexOf(k) < 0) throw user_('Unknown store: ' + String(k).slice(0, 30));
+    if (u.length > 300 || !REVIEW_HOSTS.test(u)) throw user_('The review link for ' + k + ' must be a Google link (https://g.page/..., https://search.google.com/... or https://maps.app.goo.gl/...)');
+    out[k] = u;
+  });
+  return out;
+}
 var SETTING_DEFAULTS = { BACKUP_ON: '1', BACKUP_HOUR: '2', REPORT_ON: '0', REPORT_HOUR: '21', REPORT_TO: '' };
 
 function getSettings_() {
@@ -249,6 +267,7 @@ function getSettings_() {
   return {
     backupOn: o.BACKUP_ON === '1', backupHour: parseInt(o.BACKUP_HOUR, 10),
     reportOn: o.REPORT_ON === '1', reportHour: parseInt(o.REPORT_HOUR, 10), reportTo: o.REPORT_TO,
+    reviewLinks: reviewLinks_(),
     lastBackup: p.getProperty('LAST_BACKUP') || '', lastReport: p.getProperty('LAST_REPORT') || '',
     sheetName: SpreadsheetApp.getActiveSpreadsheet().getName(), sheetUrl: SpreadsheetApp.getActiveSpreadsheet().getUrl()
   };
@@ -278,6 +297,7 @@ function setSettings_(role, d) {
   var reportHour = hour_(d.reportHour, 'Report time');
   var to = emails_(d.reportTo);
   var reportOn = d.reportOn === true || d.reportOn === 'true';
+  var revClean = d.reviewLinks !== undefined ? cleanReviewLinks_(d.reviewLinks) : null;
   if (reportOn && !to) throw user_('Add at least one email address for the daily report');
   var p = PropertiesService.getScriptProperties();
   p.setProperty('BACKUP_ON', d.backupOn === true || d.backupOn === 'true' ? '1' : '0');
@@ -285,6 +305,7 @@ function setSettings_(role, d) {
   p.setProperty('REPORT_ON', reportOn ? '1' : '0');
   p.setProperty('REPORT_HOUR', String(reportHour));
   p.setProperty('REPORT_TO', to);
+  if (revClean) p.setProperty('REVIEW_LINKS', JSON.stringify(revClean));
   applyTriggers_();
   log_(role, 'SETTINGS', 'settings', '', 'backup ' + (getSettings_().backupOn ? 'on@' + backupHour : 'off') + ', report ' + (reportOn ? 'on@' + reportHour : 'off'));
   return { ok: true, settings: getSettings_() };
@@ -464,7 +485,7 @@ function handle_(req) {
       return { ok: true, role: role };
     case 'getAll':
       return {
-        ok: true, role: role,
+        ok: true, role: role, reviewLinks: reviewLinks_(),
         jobs: maskCost_(role, readAll_(CFG.jobs)), challans: readAll_(CFG.challans), vendors: readAll_(CFG.vendors)
       };
     case 'getSettings':

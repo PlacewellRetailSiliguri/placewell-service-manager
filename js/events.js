@@ -49,7 +49,7 @@ var ACTS = {
   vBack: function (d) { openVBack(d.id); }, editVendor: function (d) { openEditVendor(d.id); }, saveEditVendor: function (d, el) { saveEditVendor(el, d.id, d.print === '1'); }, saveVBack: function (d, el) { saveVBack(el, d.id); }, vDone: function (d) { vDone(d.id); },
   settings: openSettings, saveSettings: function (d, el) { saveSettings(el); }, testReport: function (d, el) { testReport(el); }, backupNowBtn: function (d, el) { backupNowBtn(el); },
   pickup: function (d) { openPickup(d.id); }, remind: function (d) { openReminder(d.id); }, sendReminder: function (d) { sendReminder(d.id); }, reloadApp: function () { reloadApp(); }, sendPickup: function (d) { sendPickup(d.id); },
-  wa: function (d) { whatsapp(d.type || 'jobs', d.id); }, del: function (d) { del(d.type, d.id); },
+  wa: function (d) { whatsapp(d.type || 'jobs', d.id); }, askReview: function (d) { askReview(d.id); }, del: function (d) { del(d.type, d.id); },
   pChallan: function (d) { if (ROLE === 'tech') return; pChallan(d.id); }, pChallanRec: function (d) { pChallanRec(d.id); }, pJobCard: function (d) { pJobCard(d.id); }, pDelivery: function (d) { if (ROLE === 'tech') return; pDelivery(d.id); },
   pVDispatch: function (d) { pVDispatch(d.id); }, pVReceipt: function (d) { pVReceipt(d.id); }, pReport: function () { if (ROLE === 'tech') return; pReport(); },
   sf: function (d) { sFilter = d.val; renderJobs(); }, vf: function (d) { vFilter = d.val; renderVendors(); },

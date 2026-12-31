@@ -7,6 +7,7 @@ var API = (SHEET_API_FIXED || store('local').get('pw_api_url') || '').trim();
 var LIVE = !!API;
 var CODE = '', ROLE = 'owner';
 var jobs = [], challans = [], vendors = [];
+var REVIEW_LINKS = {};   // Google review link per store, set by the admin in Settings (optional)
 var sFilter = 'All', vFilter = 'All';
 /* ---- stores ---- */
 var STORES = PICKUP_POINTS.map(function (x) { return x.name; });

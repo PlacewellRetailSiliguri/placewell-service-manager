@@ -45,4 +45,14 @@ ok(P({code:O,action:'getSettings'}).settings.lastReport!=='','last report time r
 mailFail=true;r=P({code:O,action:'sendReportNow'});ok(!r.ok&&/authorizeEmail/.test(r.error),'missing email permission gives clear message');mailFail=false;
 // backup now
 r=P({code:O,action:'backupNow'});ok(r.ok&&copies.length===1&&r.settings.lastBackup!=='','backup now works and records time');
+// google review links
+{ const b0=P({code:O,action:'getSettings'}).settings;const base2={backupOn:b0.backupOn,backupHour:b0.backupHour,reportOn:false,reportHour:b0.reportHour,reportTo:b0.reportTo};
+  ok(JSON.stringify(b0.reviewLinks)==='{}','no review links by default');
+  ok(!P({code:S,action:'setSettings',data:Object.assign({},base2,{reviewLinks:{'Hill Cart Road':'https://g.page/r/abc/review'}})}).ok,'staff cannot set review links');
+  ok(!P({code:O,action:'setSettings',data:Object.assign({},base2,{reviewLinks:{'Hill Cart Road':'http://evil.example/x'}})}).ok,'non-Google review link refused');
+  ok(!P({code:O,action:'setSettings',data:Object.assign({},base2,{reviewLinks:{'Nowhere':'https://g.page/r/abc/review'}})}).ok,'unknown store refused');
+  const r1=P({code:O,action:'setSettings',data:Object.assign({},base2,{reviewLinks:{'Hill Cart Road':'https://g.page/r/abc/review','City Centre':''}})});
+  ok(r1.ok&&r1.settings.reviewLinks['Hill Cart Road']==='https://g.page/r/abc/review'&&!r1.settings.reviewLinks['City Centre'],'owner saves a Google review link, empty means off');
+  ok(P({code:S,action:'getAll'}).reviewLinks['Hill Cart Road']==='https://g.page/r/abc/review','staff receive the review links with the data');
+  ok(P({code:O,action:'setSettings',data:base2}).settings.reviewLinks['Hill Cart Road']==='https://g.page/r/abc/review','saving other settings keeps the links'); }
 console.log(`SETTINGS TESTS: ${pass} passed, ${fail} failed`);process.exit(fail?1:0);

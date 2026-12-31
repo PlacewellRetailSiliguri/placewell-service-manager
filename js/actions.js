@@ -127,3 +127,24 @@ function sendPickup(id) {
   var upd = { LastReminder: td() }; if (!parseDMY(j.ReadyDate)) upd.ReadyDate = td();
   updRec('jobs', id, upd).then(function (rec) { replaceLocal('jobs', rec); renderAll(); }).catch(function () {});
 }
+
+/* ---- optional Google review request (after delivery) ---- */
+function reviewLinkOf(j) { return (REVIEW_LINKS && j && REVIEW_LINKS[j.Store]) || ''; }
+function firstNameOf(n) { var w = String(n || '').trim().split(/\s+/)[0] || ''; return w.charAt(0).toUpperCase() + w.slice(1).toLowerCase(); }
+function phone10(p) { var d = String(p || '').replace(/\D/g, ''); if (d.length === 12 && d.indexOf('91') === 0) d = d.slice(2); return d.length === 10 ? d : ''; }
+function reviewText(j) {
+  return 'Hello ' + firstNameOf(j.Customer) + ', thank you for choosing Placewell Retail' + (j.Store ? ' (' + j.Store + ')' : '') + '. We hope you were happy with the service of your ' + (j.Product || 'device') + '.\n\nIf you have a minute, please share your experience as a Google review. It helps us a lot:\n' + reviewLinkOf(j) + '\n\nThank you! - Placewell Retail' + AUTO_MSG;
+}
+function askReview(id) {
+  var j = byId(jobs, 'JobID', id); if (!j) return;
+  if (!reviewLinkOf(j)) return toast(ROLE === 'owner' ? 'Add the Google review link for ' + (j.Store || 'this store') + ' in Settings first' : 'The admin has not added a Google review link for ' + (j.Store || 'this store') + ' yet');
+  var ph = phone10(j.Phone); if (!ph) return toast('This customer has no valid 10-digit mobile number');
+  window.open('https://wa.me/91' + ph + '?text=' + encodeURIComponent(reviewText(j)), '_blank', 'noopener');
+}
+/* shown once after a job is marked delivered, only when a link exists for the store; the staff can always skip */
+function offerReview(id) {
+  var j = byId(jobs, 'JobID', id); if (!j || !reviewLinkOf(j) || !phone10(j.Phone) || isUnrep(j) || !can('write')) return;
+  openModal('<div class="mh"><div class="mt">' + esc(id) + ' delivered</div></div>' +
+    '<p style="color:var(--ink2);margin:4px 0 14px">Optional: ask <b>' + esc(firstNameOf(j.Customer)) + '</b> for a Google review on WhatsApp. Best asked when the customer is happy.</p>' +
+    '<button class="go" data-act="askReview" data-id="' + esc(id) + '">Ask for Google review</button><button class="no" data-act="close">Skip</button>');
+}
