@@ -31,7 +31,7 @@ async function demo(){
   ok(!w.document.querySelector('[data-act=pickup]'),'modal closed after pickup');
   await sleep(60);
   ok(!w.document.getElementById('fup').hidden&&/Ready but not collected/.test(w.document.getElementById('fup').textContent),'follow-up card lists the ready job');
-  ok(/App v12.56 /.test(w.document.getElementById('ver').textContent),'app version label shown');
+  ok(/App v12.57 /.test(w.document.getElementById('ver').textContent),'app version label shown');
   click(w,'.rb[data-act=remind]');ok(/gentle reminder/.test(w.document.getElementById('rm-msg').value)&&/days? remain|collection period/.test(w.document.getElementById('rm-msg').value),'reminder text mentions the 25-day rule');
   click(w,'[data-act=sendReminder]');ok(/^https:\/\/wa\.me\/91\d{10}/.test(waUrl)&&/reminder/.test(decodeURIComponent(waUrl)),'reminder opens WhatsApp');
   w.open=ow;
@@ -461,26 +461,6 @@ ok(/Intake photos/.test($('mc').textContent)&&!!w.document.querySelector('[data-
     r=S.d.find(x=>x[0]===id);const y2=String(new Date().getFullYear()+2).slice(-2);ok(r[42].slice(-2)===y2,'mark renewed moves the date a year: '+r[42]);click(w,'[data-act=close]');
     click(w,'.stat[data-k=vendor]');ok(!$('dashlist').hidden,'At Vendor box opens');click(w,'.stat[data-k=vendor]');
     click(w,'#logoutBtn');setv(w,'codeInput','techcode11');click(w,'#loginBtn');await sleep(80); }
-  // optional Google review request
-  { const oldRole=w.ROLE,oldLinks=w.REVIEW_LINKS;w.ROLE='staff';
-    const dj=Object.assign({},w.jobs[0],{JobID:'PW-9777',Status:'Delivered',Customer:'RAMESH KUMAR',Phone:'9811122233',Store:'City Centre',Outcome:'',ServiceCharge:''});
-    w.jobs.push(dj);let wa='';const ow2=w.open;w.open=u=>{wa=u;return null};
-    w.REVIEW_LINKS={};w.askReview(dj.JobID);ok(wa===''&&/review link/.test($('toast').textContent),'no review link set: nothing is sent, staff are told');
-    w.offerReview(dj.JobID);ok(!/Ask .* for a Google review/.test(w.document.getElementById('mc').textContent),'no review link: no prompt after delivery');
-    w.REVIEW_LINKS={'City Centre':'https://g.page/r/xyz/review'};
-    w.offerReview(dj.JobID);ok(/Skip/.test(w.document.getElementById('mc').textContent)&&/Ramesh/.test(w.document.getElementById('mc').textContent),'review prompt after delivery is optional (has Skip)');w.closeModal();
-    w.askReview(dj.JobID);ok(/wa\.me\/919811122233/.test(wa)&&/g\.page%2Fr%2Fxyz%2Freview/.test(wa)&&/Hello%20Ramesh/.test(wa),'review request opens WhatsApp with the store link and first name');
-    w.open=ow2;w.jobs.pop();w.REVIEW_LINKS=oldLinks;w.ROLE=oldRole;w.renderAll(); }
-  // digital challan (PDF sent to the customer)
-  { const oldRole=w.ROLE;const j=w.jobs[0];
-    w.ROLE='staff';w.openJob(j.JobID);ok(!!w.document.querySelector('[data-act=sendChallan]'),'staff can send the challan as a PDF');w.closeModal();
-    w.ROLE='tech';w.openJob(j.JobID);ok(!w.document.querySelector('[data-act=sendChallan]'),'technician cannot send challans');w.closeModal();w.ROLE='staff';
-    const hd=w.challanHtml(w.jobChallanObj(j),true),hp=w.challanHtml(w.jobChallanObj(j),false);
-    ok(!/Original for Customer/.test(hd)&&/Original for Customer/.test(hp)&&/Service Challan/.test(hd),'digital challan has no print-copy tick boxes, the print version keeps them');
-    ok(/job PW-|job /.test(w.challanMsg(j))&&/attached as a PDF/.test(w.challanMsg(j))&&w.challanFileName(j)==='Placewell Challan '+j.JobID+'.pdf','challan WhatsApp text and file name');
-    w.showChallanReady(j,new w.Blob(['x'.repeat(2048)],{type:'application/pdf'}));const mc=w.document.getElementById('mc').textContent;
-    ok(/Challan ready/.test(mc)&&/Download PDF/.test(mc)&&/2 KB/.test(mc),'challan ready box offers download');w.closeModal();
-    w.ROLE=oldRole;w.renderAll(); }
   // Day book entries are labelled cards, owner sees everything and gaps are flagged
   { w.bookMode='all';const sp=w.bookSpan(),dd=w.bookDetail(sp.ms,sp.to),rows=w.bookDetailRows(dd,true),sp2=w.bkSpecs(dd);
     const h=rows.recv.join('')+rows.dlv.join('');

@@ -56,8 +56,6 @@ function openJob(id) {
     '<button class="ap" data-act="statusMenu" data-id="' + esc(id) + '">Update status</button>' +
     (write && j.Status !== 'Delivered' ? '<button class="as" data-act="assign" data-id="' + esc(id) + '">' + (normTech(j.Technician) ? 'Reassign (' + esc(normTech(j.Technician)) + ')' : 'Assign engineer') + '</button>' : '') +
     '<button class="as" data-act="wa" data-id="' + esc(id) + '">WhatsApp</button>' +
-    (write ? '<button class="as" data-act="sendChallan" data-id="' + esc(id) + '">Send challan (PDF)</button>' : '') +
-    (write && j.Status === 'Delivered' && !isUnrep(j) ? '<button class="as" data-act="askReview" data-id="' + esc(id) + '">Ask for Google review</button>' : '') +
     '<button class="av" data-act="parts" data-id="' + esc(id) + '">Part check</button>' +
     '<button class="as" data-act="warrJob" data-id="' + esc(id) + '">Check warranty</button>' +
     (write && j.Status !== 'Delivered' ? '<button class="ap" data-act="pickup" data-id="' + esc(id) + '">Ready for pickup</button>' : '') +
@@ -110,7 +108,7 @@ function saveDeliver(btn, id) {
     if (jb && toISO(jb.Date) && dv < toISO(jb.Date)) return fieldErr('d-date', 'Delivery date cannot be before the received date (' + jb.Date + ')');
     if (dv !== toISO(td())) dd.DeliveryDate = dv;
   }
-  busy(btn, updRec('jobs', id, Object.assign(dd, { Status: 'Delivered', Payment: v$('d-pay'), PaymentMode: v$('d-pay-mode'), JobSheet: 'Yes' }, readResult('d'), readParts('d'), readUpi('d'), readAddons('d')))).then(function (rec) { replaceLocal('jobs', rec); closeModal(); renderAll(); toast(id + ' delivered'); offerReview(id); }).catch(explain);
+  busy(btn, updRec('jobs', id, Object.assign(dd, { Status: 'Delivered', Payment: v$('d-pay'), PaymentMode: v$('d-pay-mode'), JobSheet: 'Yes' }, readResult('d'), readParts('d'), readUpi('d'), readAddons('d')))).then(function (rec) { replaceLocal('jobs', rec); closeModal(); renderAll(); toast(id + ' delivered');  }).catch(explain);
 }
 
 function openEditJob(id) {

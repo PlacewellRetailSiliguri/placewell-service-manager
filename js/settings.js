@@ -34,15 +34,11 @@ function showSettings(st) {
     fg('Send to (up to 3 emails, separated by commas)', 's-rto', 'type="text" inputmode="email" autocomplete="off" maxlength="200"', st.reportTo) +
     '<p style="color:var(--ink3);font-size:12px;margin-bottom:10px">Last report sent: <b>' + esc(lastTxt(st.lastReport)) + '</b>. The email has counts per store and the overdue list. It has no customer names or phone numbers.</p>' +
     '<div class="ab one"><button class="as" data-act="testReport">Send test report now</button></div></div>' +
-    '<div class="ds" style="margin-top:16px"><div class="dt">Google reviews (optional)</div><p style="color:var(--ink3);font-size:12px;margin-bottom:10px">Paste each store\'s Google review link. Staff then see an optional "Ask for Google review" button after a job is delivered. Leave empty to switch it off for that store.</p>' +
-    STORES.map(function (s, i) { return fg(s + ' review link', 's-rv' + i, 'type="url" inputmode="url" autocomplete="off" maxlength="300" placeholder="https://g.page/r/.../review"', (st.reviewLinks || {})[s] || ''); }).join('') + '</div>' +
     '<p style="color:var(--ink3);font-size:11px;margin:14px 0 10px">Times are India time. Google runs a timed job somewhere inside the hour you choose, not at an exact minute. "Send test report" uses the addresses you last saved.</p>' +
     '<button class="go" data-act="saveSettings">Save settings</button><button class="no" data-act="close">Close</button>');
 }
 function saveSettings(btn) {
-  var data = { backupOn: v$('s-bon') === '1', backupHour: Number(v$('s-bh')), reportOn: v$('s-ron') === '1', reportHour: Number(v$('s-rh')), reportTo: v$('s-rto'), reviewLinks: {} };
-  STORES.forEach(function (s, i) { var u = v$('s-rv' + i).trim(); if (u && !/^https:\/\//i.test(u)) { data.bad = s; } data.reviewLinks[s] = u; });
-  if (data.bad) return fieldErr('s-rv' + STORES.indexOf(data.bad), 'The link must start with https://'); delete data.bad;
+  var data = { backupOn: v$('s-bon') === '1', backupHour: Number(v$('s-bh')), reportOn: v$('s-ron') === '1', reportHour: Number(v$('s-rh')), reportTo: v$('s-rto') };
   if (data.reportOn && !data.reportTo) return fieldErr('s-rto', 'Add an email address, or turn the report off');
   busy(btn, api('setSettings', { data: data })).then(function (r) { toast('Settings saved'); showSettings(r.settings); }).catch(explain);
 }
