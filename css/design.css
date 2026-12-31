@@ -104,3 +104,5 @@
   .sheet #mc>#e-upiw .fi,.sheet #mc>#d-upiw .fi{max-width:420px}
 }
 #e-upiw .hint,#d-upiw .hint{margin-top:8px}
+.nav span{white-space:nowrap}
+@media(max-width:340px){.nav span{font-size:10px;letter-spacing:0}.bottomnav{margin-left:6px;margin-right:6px}.nav{margin:3px 1px}}

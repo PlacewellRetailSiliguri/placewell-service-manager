@@ -63,7 +63,7 @@ a{color:inherit;text-decoration:none}
   #instBtn{display:none!important}   /* the Install card on Home already offers this */
   .topbar::after{content:'';order:5;flex:0 0 100%;height:0}
   .topbar .stlabel{order:6;display:block}
-  .topbar .storesel{order:6;flex:1 1 auto;min-width:0;max-width:none;min-height:44px;font-size:15px;padding:0 12px;background:var(--s1);color:var(--ink);border:2px solid var(--amber);color-scheme:dark}
+  .topbar .storesel{order:6;flex:1 1 0;min-width:104px;max-width:none;min-height:44px;font-size:15px;padding:0 12px;background:var(--s1);color:var(--ink);border:2px solid var(--amber)}
   #setBtn{order:7}
   #logoutBtn{order:8}
   #themeBtn{order:6}
