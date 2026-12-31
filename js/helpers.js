@@ -11,6 +11,8 @@ function esc(s) {
 }
 function p2(n) { return (n < 10 ? '0' : '') + n; }
 function fmt(d) { return p2(d.getDate()) + '/' + p2(d.getMonth() + 1) + '/' + String(d.getFullYear()).slice(-2); }
+var ROLE_NAMES = { owner: 'Admin', staff: 'Staff', tech: 'Technician' };   // what people see; the internal role keys stay owner / staff / tech
+function roleName(r) { return ROLE_NAMES[r] || r; }
 function td() { return fmt(new Date()); }
 function dAgo(n) { var d = new Date(); d.setDate(d.getDate() - n); return fmt(d); }
 function parseDMY(s) {

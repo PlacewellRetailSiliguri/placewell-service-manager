@@ -79,6 +79,7 @@
   .fab{box-shadow:var(--sh-3)}
 }
 
+#roleChip{text-transform:none;letter-spacing:.2px;font-size:12px;padding:3px 10px}
 /* Day book page */
 .bk-nav{display:flex;align-items:center;justify-content:center;gap:12px;margin:12px 0 4px}
 .bk-nav b{min-width:150px;text-align:center;font-size:16px}

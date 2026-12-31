@@ -17,7 +17,7 @@ function lastTxt(iso) {
   return m ? m[3] + '/' + m[2] + '/' + m[1].slice(2) + ' ' + m[4] + ':' + m[5] : 'not yet';
 }
 function openSettings() {
-  if (!LIVE || ROLE !== 'owner') return toast('Settings are for the owner, with the Sheet connected');
+  if (!LIVE || ROLE !== 'owner') return toast('Settings are for the admin, with the Sheet connected');
   api('getSettings').then(function (r) { showSettings(r.settings); }).catch(explain);
 }
 function showSettings(st) {

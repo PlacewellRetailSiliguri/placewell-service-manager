@@ -152,7 +152,7 @@ function identityClash(name, phone, email, skipId) {
 function identityOk(data, skipId) {
   var c = identityClash(data.Customer, data.Phone, data.Email, skipId); if (!c) return true;
   var msg = c.what + ' is already registered to "' + c.who + '". One phone number / email belongs to one customer.';
-  if (ROLE === 'owner' && confirm(msg + '\n\nOwner: save anyway as a shared number?')) { data.ForceShared = 'Yes'; return true; }
+  if (ROLE === 'owner' && confirm(msg + '\n\nAdmin: save anyway as a shared number?')) { data.ForceShared = 'Yes'; return true; }
   if (ROLE !== 'owner') toast(msg + ' Use the same name or correct it.');
   return false;
 }

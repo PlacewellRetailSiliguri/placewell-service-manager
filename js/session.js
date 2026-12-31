@@ -9,7 +9,7 @@ function showApp() {
   if ($('navVen')) $('navVen').hidden = ROLE === 'tech';   // technicians do not deal with vendors
   $('login').hidden = true; $('app').hidden = false;
   document.body.className = 'r-' + ROLE;
-  $('roleChip').textContent = LIVE ? ROLE : 'demo';
+  $('roleChip').textContent = LIVE ? roleName(ROLE) : 'Demo';
   var sv = lsGet('pw_filter'); storeFilter = STORES.indexOf(sv) >= 0 ? sv : 'All';
   var ss = $('storeSel'); ss.innerHTML = ['All'].concat(STORES).map(function (x) { return '<option value="' + esc(x) + '">' + esc(x === 'All' ? 'All stores' : x) + '</option>'; }).join(''); ss.value = storeFilter;
   ss.onchange = function () { storeFilter = ss.value; lsSet('pw_filter', storeFilter); renderAll(); };

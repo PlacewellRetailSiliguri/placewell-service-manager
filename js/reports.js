@@ -25,7 +25,7 @@ function techData(days) {
   return Object.keys(m).map(function (k) { return m[k]; }).sort(function (a, b) { return b.jobs - a.jobs; });
 }
 function openTechs() {
-  if (!can('owner')) return toast('Only the owner can see the scorecard');
+  if (!can('owner')) return toast('Only the admin can see the scorecard');
   var L = techData(techDays);
   var rows = L.map(function (r) {
     return '<tr><td>' + esc(r.n) + '</td><td>' + r.jobs + '</td><td>' + r.dlv + '</td><td>' + r.open + '</td><td>' + (r.dlv ? Math.round(r.unrep * 100 / r.dlv) + '%' : '-') + '</td><td>' + (r.dn ? (r.days / r.dn).toFixed(1) : '-') + '</td><td>' + esc(money(r.cash)) + '</td><td>' + (r.profit ? esc(money(r.profit)) : '-') + '</td></tr>';

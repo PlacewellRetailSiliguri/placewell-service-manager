@@ -72,7 +72,7 @@ function tableHTML(type, rows, rel) {
 }
 /* ---------- Monthly Excel report (owner): one workbook, a sheet each for jobs, challans, vendor jobs + a summary ---------- */
 function monthOpen() {
-  if (!can('del')) return toast('Only the owner can export');
+  if (!can('del')) return toast('Only the admin can export');
   var d = new Date(), cur = d.getFullYear() + '-' + p2(d.getMonth() + 1);
   openModal('<div class="mh"><div class="mt">Monthly Excel report</div></div>' +
     fg('Month', 'm-month', 'type="month"', monF.jobs || monF.vendors || cur) +

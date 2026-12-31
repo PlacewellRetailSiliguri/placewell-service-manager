@@ -31,7 +31,7 @@ async function demo(){
   ok(!w.document.querySelector('[data-act=pickup]'),'modal closed after pickup');
   await sleep(60);
   ok(!w.document.getElementById('fup').hidden&&/Ready but not collected/.test(w.document.getElementById('fup').textContent),'follow-up card lists the ready job');
-  ok(/App v12.45 /.test(w.document.getElementById('ver').textContent),'app version label shown');
+  ok(/App v12.46 /.test(w.document.getElementById('ver').textContent),'app version label shown');
   click(w,'.rb[data-act=remind]');ok(/gentle reminder/.test(w.document.getElementById('rm-msg').value)&&/days? remain|collection period/.test(w.document.getElementById('rm-msg').value),'reminder text mentions the 25-day rule');
   click(w,'[data-act=sendReminder]');ok(/^https:\/\/wa\.me\/91\d{10}/.test(waUrl)&&/reminder/.test(decodeURIComponent(waUrl)),'reminder opens WhatsApp');
   w.open=ow;
@@ -463,6 +463,7 @@ ok(/Intake photos/.test($('mc').textContent)&&!!w.document.querySelector('[data-
     click(w,'#logoutBtn');setv(w,'codeInput','techcode11');click(w,'#loginBtn');await sleep(80); }
   // css guard: a custom property must never be defined as itself (that made borders fall back to white in dark mode)
   { const fs=require('fs'),path=require('path');let bad=[];fs.readdirSync(path.join(__dirname,'..','css')).forEach(f=>{const t=fs.readFileSync(path.join(__dirname,'..','css',f),'utf8');const re=/(--[\w-]+)\s*:\s*var\(\1\s*[,)]/g;let x;while((x=re.exec(t)))bad.push(f+' '+x[1]);});ok(bad.length===0,'no self-referencing css variables: '+bad.join(','));}
+  ok(w.roleName('owner')==='Admin'&&w.roleName('staff')==='Staff'&&w.roleName('tech')==='Technician','role names shown to people: Admin / Staff / Technician');
   // theme
   { const d=w.document.documentElement; w.lsSet('pw_theme','');w.applyTheme();w.matchMedia=()=>({matches:true,addEventListener(){}});w.applyTheme();ok(d.getAttribute('data-theme')==='dark','theme auto follows a dark device');w.matchMedia=()=>({matches:false,addEventListener(){}});w.applyTheme();ok(d.getAttribute('data-theme')==='light','theme auto follows a light device');
     click(w,'#themeBtn');ok(d.getAttribute('data-theme')==='light'&&w.lsGet('pw_theme')==='light','theme button: Auto -> Light');
