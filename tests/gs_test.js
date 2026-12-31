@@ -207,6 +207,14 @@ r=P({code:S,action:'add',type:'vendors',data:{VendorName:'V3',Product:'Mobile',S
   const j2=all.find(x=>x.JobID===r.results[1].id);ok(j2&&j2.Status==='In Progress'&&/03\/12\/26/.test(j2.ReadyDate),'imported job can be marked Ready');
   const r2=PS({code:O,action:'importJobs',rows:rows.slice(0,1)});ok(r2.ok&&r2.results[0].skipped,'re-importing the same row is skipped, not duplicated');
   ok(!PS({code:O,action:'importJobs',rows:Array(16).fill(rows[0])}).ok,'more than 15 rows per request refused'); }
+// ---- delivery date: owner only, not in the future, not before received ----
+{ const id=P({code:S,action:'add',type:'jobs',data:{Customer:'Deliv Date',Phone:'9811100556',Product:'Laptop',Date:'2026-10-05'}}).record.JobID;
+  ok(!PS({code:S,action:'update',type:'jobs',id,data:{Status:'Delivered',DeliveryDate:'2026-10-05'}}).ok,'staff cannot set the delivery date');
+  ok(!PS({code:O,action:'update',type:'jobs',id,data:{Status:'Delivered',DeliveryDate:'2099-01-01'}}).ok,'future delivery date refused');
+  ok(!PS({code:O,action:'update',type:'jobs',id,data:{Status:'Delivered',DeliveryDate:'2026-10-01'}}).ok,'delivery date before received date refused');
+  const r=PS({code:O,action:'update',type:'jobs',id,data:{Status:'Delivered',DeliveryDate:'2026-10-05'}});ok(r.ok&&/05\/10\/26/.test(r.record.DeliveryDate),'owner can set a past delivery date: '+(r.record&&r.record.DeliveryDate));
+  const id2=P({code:S,action:'add',type:'jobs',data:{Customer:'Deliv Std',Phone:'9811100557',Product:'Laptop'}}).record.JobID;
+  ok(PS({code:S,action:'update',type:'jobs',id:id2,data:{Status:'Delivered'}}).ok,'staff normal delivery (no date sent) still works'); }
 // ---- entry date: owner only on edit ----
 { const id=P({code:S,action:'add',type:'jobs',data:{Customer:'Date Test',Phone:'9811100555',Product:'Laptop',Date:'2026-12-20'}}).record.JobID;
   ok(!PS({code:S,action:'update',type:'jobs',id,data:{Date:'2026-12-01'}}).ok,'staff cannot change the entry date');

@@ -79,6 +79,7 @@ document.addEventListener('keydown', function (e) {
 document.addEventListener('input', function (e) { if (e.target.id && /-(final|sc)$/.test(e.target.id)) gstHint(); });
 document.addEventListener('change', function (e) { var m = e.target.id && /^([de])-out$/.exec(e.target.id); if (m) { var un = e.target.value === 'Unrepaired'; $(m[1] + '-finw').hidden = un; $(m[1] + '-scw').hidden = !un; gstHint(); } });
 document.addEventListener('input', function (e) { if (e.target.id && /-serial$/.test(e.target.id)) { var p = e.target.selectionStart; e.target.value = e.target.value.toUpperCase(); try { e.target.setSelectionRange(p, p); } catch (x) {} } if (e.target.style && e.target.style.borderColor) e.target.style.borderColor = ''; if (e.target.id === 'd-final' || e.target.id === 'e-final') gstHint(); if (e.target.id === 'sSearch') { relOn.jobs = true; renderJobs(); } if (e.target.id === 'cSearch') { relOn.challans = true; renderChallans(); } if (e.target.id === 'vSearch') { relOn.vendors = true; renderVendors(); } });
+document.addEventListener('change', function (e) { if (e.target.id === 'f-date') oldDelToggle(); });
 document.addEventListener('change', function (e) {
   var t = e.target.id;
   if (e.target.getAttribute('data-pick')) syncPick(e.target.getAttribute('data-pick'), t);

@@ -31,7 +31,7 @@ async function demo(){
   ok(!w.document.querySelector('[data-act=pickup]'),'modal closed after pickup');
   await sleep(60);
   ok(!w.document.getElementById('fup').hidden&&/Ready but not collected/.test(w.document.getElementById('fup').textContent),'follow-up card lists the ready job');
-  ok(/App v12.53 /.test(w.document.getElementById('ver').textContent),'app version label shown');
+  ok(/App v12.54 /.test(w.document.getElementById('ver').textContent),'app version label shown');
   click(w,'.rb[data-act=remind]');ok(/gentle reminder/.test(w.document.getElementById('rm-msg').value)&&/days? remain|collection period/.test(w.document.getElementById('rm-msg').value),'reminder text mentions the 25-day rule');
   click(w,'[data-act=sendReminder]');ok(/^https:\/\/wa\.me\/91\d{10}/.test(waUrl)&&/reminder/.test(decodeURIComponent(waUrl)),'reminder opens WhatsApp');
   w.open=ow;
@@ -495,6 +495,17 @@ ok(/Intake photos/.test($('mc').textContent)&&!!w.document.querySelector('[data-
     ok(/<option[^>]*>City Centre/.test(w.storeSel('x','Hill Cart Road'))&&!/Hill Cart Road/.test(w.storeSel('x','Hill Cart Road'))&&w.defStore()==='City Centre','forms offer only the locked store');
     w.STORE_LOCK='';w.ROLE=kr;w.showApp();w.storeFilter=kf;w.renderAll();
     ok(w.document.getElementById('storeSel').options.length===3&&!w.document.getElementById('storeSel').disabled&&!/\blocked\b/.test(w.document.body.className),'unlocked login can switch stores again'); }
+  // delivered-on date for old jobs
+  { const oldRole=w.ROLE,doc=w.document;w.ROLE='owner';
+    const old=Object.assign({},w.jobs[1],{JobID:'PW-9778',Date:'05/10/26',Status:'Pending',Payment:'Due'});w.jobs.push(old);
+    if(old){w.deliverMenu(old.JobID);ok(!!doc.getElementById('d-date')&&doc.getElementById('d-date').max===w.toISO(w.td())&&doc.getElementById('d-date').min===w.toISO(old.Date),'owner sees a Delivered-on date for a job received in the past');
+      setv(w,'d-date','2099-01-01');doc.getElementById('d-sheet').checked=true;setv(w,'d-pay-mode','Cash');click(w,'[data-act=saveDeliver]');await sleep(60);
+      ok(/future/.test(doc.body.textContent),'future delivery date refused in the form');w.closeModal();
+      w.ROLE='staff';w.deliverMenu(old.JobID);ok(!doc.getElementById('d-date'),'staff does not see the delivery date box');w.closeModal();w.jobs.pop(); }
+    w.ROLE='owner';w.openNewJob();ok(doc.getElementById('f-olddelw').hidden===true,'old-job checkbox hidden while received date is today');
+    setv(w,'f-date','2026-10-05');doc.getElementById('f-date').dispatchEvent(new w.Event('change',{bubbles:true}));ok(doc.getElementById('f-olddelw').hidden===false,'old-job checkbox appears for a past received date');
+    w.closeModal();w.ROLE='staff';w.openNewJob();ok(!doc.getElementById('f-olddel'),'staff does not get the old-job checkbox');w.closeModal();
+    w.ROLE=oldRole;w.renderAll(); }
   // css guard: a custom property must never be defined as itself (that made borders fall back to white in dark mode)
   { const fs=require('fs'),path=require('path');let bad=[];fs.readdirSync(path.join(__dirname,'..','css')).forEach(f=>{const t=fs.readFileSync(path.join(__dirname,'..','css',f),'utf8');const re=/(--[\w-]+)\s*:\s*var\(\1\s*[,)]/g;let x;while((x=re.exec(t)))bad.push(f+' '+x[1]);});ok(bad.length===0,'no self-referencing css variables: '+bad.join(','));}
   ok(w.roleName('owner')==='Admin'&&w.roleName('staff')==='Staff'&&w.roleName('tech')==='Technician','role names shown to people: Admin / Staff / Technician');

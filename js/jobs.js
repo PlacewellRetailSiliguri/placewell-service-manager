@@ -3,13 +3,14 @@
 /* ---- service jobs ---- */
 function openNewJob() {
   openModal('<div class="mh"><div class="mt">+ New Service Job</div></div>' +
-    '<div class="f2">' + fg('Received', 'f-date', 'type="date"', toISO(td())) + fg('Promise / due date', 'f-due', 'type="date"') + '</div>' + storeSel('f-store') +
+    '<div class="f2">' + fg('Received', 'f-date', 'type="date"', toISO(td())) + fg('Promise / due date', 'f-due', 'type="date"') + '</div>' + (ROLE === 'owner' ? '<label class="chk" id="f-olddelw" hidden><input type="checkbox" id="f-olddel"> Old job, already delivered: record the delivery date after saving</label>' : '') + storeSel('f-store') +
     fg('Customer name', 'f-cust', 'autocomplete="off"') + fg('Mobile number', 'f-phone', 'type="tel" inputmode="numeric" maxlength="10" autocomplete="off" placeholder="10-digit mobile"') + '<div class="hist" id="f-hist" hidden></div>' + addrBlock('f') +
     picker('f') + warrantySel('f-war', '') + '<div class="fg"><label class="fl" for="f-prob">Problem</label><textarea class="fi" id="f-prob" rows="2"></textarea></div>' + photoTiles() +
     fg('Technician', 'f-tech', 'list="techs"') + dl('techs', techNames()) + addonBox('f') +
     '<button class="go" data-act="saveJob">Save job</button><button class="no" data-act="close">Cancel</button>');
   setPick('f', '', '');
 }
+function oldDelToggle() { var w = $('f-olddelw'); if (!w) return; var d = v$('f-date'); w.hidden = !(d && d < toISO(td())); if (w.hidden) $('f-olddel').checked = false; }
 function saveJob(btn) {
   if (!v$('f-cust')) return fieldErr('f-cust', 'Customer name is required');
   var pk = readPick('f'); if (!pk) return;
@@ -28,10 +29,11 @@ function saveJob(btn) {
   remStore(data.Store);
   var hasPh = PHOTO_SIDES.some(function (p) { return PHOTOS[p[0]]; });
   if (LIVE && hasPh) { data.Photos = {}; PHOTO_SIDES.forEach(function (p) { if (PHOTOS[p[0]]) data.Photos[p[0]] = PHOTOS[p[0]]; }); }
+  var wasDelivered = !!($('f-olddel') && $('f-olddel').checked);
   busy(btn, addRec('jobs', data), LIVE && hasPh ? 'Saving photos… please wait' : 0).then(function (rec) {
     PHOTOS = {};
     replaceLocal('jobs', rec); closeModal(); renderAll(); toast('Saved ' + rec.JobID);
-    openJob(rec.JobID); checkBackend(rec); if (LIVE && rec.Antivirus === undefined && (data.Antivirus || data.AMC)) toast(OLD_BACKEND); if (LIVE && hasPh && rec.PhotoFolder === undefined) toast('WARNING: photos NOT saved. ' + OLD_BACKEND);
+    if (wasDelivered) deliverMenu(rec.JobID, toISO(rec.Date)); else openJob(rec.JobID); checkBackend(rec); if (LIVE && rec.Antivirus === undefined && (data.Antivirus || data.AMC)) toast(OLD_BACKEND); if (LIVE && hasPh && rec.PhotoFolder === undefined) toast('WARNING: photos NOT saved. ' + OLD_BACKEND);
   }).catch(explain);
 }
 
@@ -86,11 +88,13 @@ function saveStatus(btn, id) {
   busy(btn, updRec('jobs', id, data)).then(function (rec) { replaceLocal('jobs', rec); closeModal(); renderAll(); toast(id + ' updated'); }).catch(explain);
 }
 
-function deliverMenu(id) {
+function deliverMenu(id, presetISO) {
   var j = byId(jobs, 'JobID', id); if (!j) return;
+  var oldJob = ROLE === 'owner' && toISO(j.Date) && toISO(j.Date) < toISO(td());   // received in the past: the delivery date can be set
   openModal('<div class="mh"><div class="mt">Deliver ' + esc(id) + '</div></div><p style="color:var(--ink3);font-size:12px;margin-bottom:12px">' + esc(j.Customer) + ' · ' + esc(j.Product) + '</p>' +
     resultBox('d', j) + partsBox('d', j) + addonBox('d', j) + sel('Payment', 'd-pay', ['Paid', 'Due'], j.Payment === 'Due' ? 'Paid' : j.Payment) +
     modeSel('d-pay-mode', j.PaymentMode) + upiBox('d', j) + '<div class="hint" id="gsthint"></div><div id="upiqr" hidden></div>' +
+    (oldJob ? fg('Delivered on (received ' + j.Date + ')', 'd-date', 'type="date" min="' + toISO(j.Date) + '" max="' + toISO(td()) + '"', presetISO && presetISO >= toISO(j.Date) && presetISO <= toISO(td()) ? presetISO : toISO(td())) : '') +
     '<label class="chk"><input type="checkbox" id="d-sheet"> Customer has returned the job sheet (No Job Sheet, No Return)</label>' +
     '<button class="go" data-act="saveDeliver" data-id="' + esc(id) + '">Mark delivered</button><button class="no" data-act="close">Cancel</button>');
   gstHint();
@@ -99,7 +103,14 @@ function saveDeliver(btn, id) {
   if (!$('d-sheet').checked) return fieldErr('d-sheet', 'No Job Sheet, No Return. Collect the job sheet first.');
   if (v$('d-pay') !== 'Due' && !v$('d-pay-mode')) return fieldErr('d-pay-mode', 'Choose a payment option');
   if (!addonErr('d') || !upiOk('d')) return;
-  busy(btn, updRec('jobs', id, Object.assign({ Status: 'Delivered', Payment: v$('d-pay'), PaymentMode: v$('d-pay-mode'), JobSheet: 'Yes' }, readResult('d'), readParts('d'), readUpi('d'), readAddons('d')))).then(function (rec) { replaceLocal('jobs', rec); closeModal(); renderAll(); toast(id + ' delivered'); offerReview(id); }).catch(explain);
+  var dd = {}, jb = byId(jobs, 'JobID', id);
+  if ($('d-date')) {
+    var dv = v$('d-date'); if (!dv) return fieldErr('d-date', 'Choose the delivery date');
+    if (dv > toISO(td())) return fieldErr('d-date', 'Delivery date cannot be in the future');
+    if (jb && toISO(jb.Date) && dv < toISO(jb.Date)) return fieldErr('d-date', 'Delivery date cannot be before the received date (' + jb.Date + ')');
+    if (dv !== toISO(td())) dd.DeliveryDate = dv;
+  }
+  busy(btn, updRec('jobs', id, Object.assign(dd, { Status: 'Delivered', Payment: v$('d-pay'), PaymentMode: v$('d-pay-mode'), JobSheet: 'Yes' }, readResult('d'), readParts('d'), readUpi('d'), readAddons('d')))).then(function (rec) { replaceLocal('jobs', rec); closeModal(); renderAll(); toast(id + ' delivered'); offerReview(id); }).catch(explain);
 }
 
 function openEditJob(id) {

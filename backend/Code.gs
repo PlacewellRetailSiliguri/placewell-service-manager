@@ -18,7 +18,7 @@
  */
 
 var TZ = 'Asia/Kolkata';
-var BACKEND_VERSION = 'v12.14 store-locked-logins 2026-12-31';   // open your /exec link in a browser: it should show this
+var BACKEND_VERSION = 'v12.15 delivered-on-date 2026-12-31';   // open your /exec link in a browser: it should show this
 var MAX_BODY = 20000;                 // characters; rejects oversized requests (normal requests)
 var MAX_BODY_PHOTO = 4000000;         // a new job with its 4 intake photos
 var PHOTOS_REQUIRED = false;    // false = photos optional (any of the 4 may be sent). Set true to make all 4 compulsory again
@@ -647,6 +647,7 @@ function update_(role, type, id, data) {
   });
   if ('Date' in data && role !== 'owner') throw user_('Only the owner can change the entry date');
   if ('Date' in data && !String(data.Date).trim()) throw user_('Entry date cannot be empty');
+  if ('DeliveryDate' in data && String(data.DeliveryDate).trim() && role !== 'owner') throw user_('Only the owner can set the delivery date');
   var clean = {};
   keys.forEach(function (k) { clean[k] = cleanField_(cfg, k, data[k], data.IDType); });
   cfg.required.forEach(function (k) {
@@ -657,12 +658,18 @@ function update_(role, type, id, data) {
   }
   // Convenience stamps
   if (type === 'jobs' && clean.Status === 'Delivered' && !clean.DeliveryDate) clean.DeliveryDate = today_();
+  if (type === 'jobs' && clean.DeliveryDate && dmyNum_(clean.DeliveryDate) > dmyNum_(today_())) throw user_('Delivery date cannot be in the future');
   if (type === 'vendors' && clean.Status === 'Received Back' && !clean.ActualReturn) clean.ActualReturn = today_();
 
   var sh = sheetFor_(cfg);
   var rowIdx = findRow_(sh, cfg, id);
   if (!rowIdx) throw user_('Record not found (someone may have deleted it)');
   checkScope_(sh, cfg, rowIdx);
+  if (type === 'jobs' && clean.DeliveryDate) {
+    var recv = sh.getRange(rowIdx, cfg.headers.indexOf('Date') + 1).getDisplayValues()[0][0];
+    var recvNum = dmyNum_('Date' in clean ? clean.Date : recv);
+    if (recvNum && dmyNum_(clean.DeliveryDate) < recvNum) throw user_('Delivery date cannot be before the received date');
+  }
   if (SCOPE_ && 'Store' in clean && clean.Store !== SCOPE_) throw user_('You cannot move a record to another store');
   if (type === 'jobs' || type === 'challans') {
     var oldv = function (k) { return sh.getRange(rowIdx, cfg.headers.indexOf(k) + 1).getDisplayValues()[0][0]; };
@@ -1034,6 +1041,7 @@ function locked_(fn) {
   try { return fn(); } finally { lock.releaseLock(); }
 }
 
+function dmyNum_(s) { var m = /^(\d{2})\/(\d{2})\/(\d{2})$/.exec(String(s)); return m ? (+m[3]) * 10000 + (+m[2]) * 100 + (+m[1]) : 0; }
 function today_() { return Utilities.formatDate(new Date(), TZ, 'dd/MM/yy'); }
 function nowIso_() { return Utilities.formatDate(new Date(), TZ, "yyyy-MM-dd'T'HH:mm:ss"); }
 
