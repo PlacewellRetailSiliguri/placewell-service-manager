@@ -97,3 +97,9 @@
 @media(min-width:960px){.bk-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start}.bk-grid .card{margin-bottom:0}.bk-tiles{grid-template-columns:repeat(6,1fr)}}
 .bk-tiles .stat b{font-size:24px;white-space:nowrap}
 @media(min-width:960px){.bk-tiles .stat b{font-size:22px}}
+/* desktop forms: long fields (UPI ID with its hint, notes) use the full row instead of half a row */
+@media(min-width:960px){
+  .sheet #mc>.fg:has(textarea),.sheet #mc>#e-upiw,.sheet #mc>#d-upiw{grid-column:1/-1}
+  .sheet #mc>#e-upiw .fi,.sheet #mc>#d-upiw .fi{max-width:420px}
+}
+#e-upiw .hint,#d-upiw .hint{margin-top:8px}
