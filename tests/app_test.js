@@ -31,7 +31,7 @@ async function demo(){
   ok(!w.document.querySelector('[data-act=pickup]'),'modal closed after pickup');
   await sleep(60);
   ok(!w.document.getElementById('fup').hidden&&/Ready but not collected/.test(w.document.getElementById('fup').textContent),'follow-up card lists the ready job');
-  ok(/App v12.54 /.test(w.document.getElementById('ver').textContent),'app version label shown');
+  ok(/App v12.55 /.test(w.document.getElementById('ver').textContent),'app version label shown');
   click(w,'.rb[data-act=remind]');ok(/gentle reminder/.test(w.document.getElementById('rm-msg').value)&&/days? remain|collection period/.test(w.document.getElementById('rm-msg').value),'reminder text mentions the 25-day rule');
   click(w,'[data-act=sendReminder]');ok(/^https:\/\/wa\.me\/91\d{10}/.test(waUrl)&&/reminder/.test(decodeURIComponent(waUrl)),'reminder opens WhatsApp');
   w.open=ow;
@@ -505,6 +505,13 @@ ok(/Intake photos/.test($('mc').textContent)&&!!w.document.querySelector('[data-
     w.ROLE='owner';w.openNewJob();ok(doc.getElementById('f-olddelw').hidden===true,'old-job checkbox hidden while received date is today');
     setv(w,'f-date','2026-10-05');doc.getElementById('f-date').dispatchEvent(new w.Event('change',{bubbles:true}));ok(doc.getElementById('f-olddelw').hidden===false,'old-job checkbox appears for a past received date');
     w.closeModal();w.ROLE='staff';w.openNewJob();ok(!doc.getElementById('f-olddel'),'staff does not get the old-job checkbox');w.closeModal();
+    w.ROLE=oldRole;w.renderAll(); }
+  // edit a delivered job: owner can change the delivery date
+  { const oldRole=w.ROLE,doc=w.document,dj=w.jobs.find(x=>x.Status==='Delivered');
+    w.ROLE='owner';w.openEditJob(dj.JobID);ok(!!doc.getElementById('e-ddate')&&doc.getElementById('e-ddate').value===w.toISO(dj.DeliveryDate),'owner sees Delivered on in Edit for a delivered job');
+    setv(w,'e-ddate','2099-01-01');click(w,'[data-act=saveEdit]');await sleep(60);ok(/future/.test(doc.body.textContent),'future delivery date refused in Edit');w.closeModal();
+    w.ROLE='staff';w.openEditJob(dj.JobID);ok(!doc.getElementById('e-ddate'),'staff does not see Delivered on in Edit');w.closeModal();
+    const pj=w.jobs.find(x=>x.Status!=='Delivered');w.ROLE='owner';w.openEditJob(pj.JobID);ok(!doc.getElementById('e-ddate'),'no Delivered on for a job not yet delivered');w.closeModal();
     w.ROLE=oldRole;w.renderAll(); }
   // css guard: a custom property must never be defined as itself (that made borders fall back to white in dark mode)
   { const fs=require('fs'),path=require('path');let bad=[];fs.readdirSync(path.join(__dirname,'..','css')).forEach(f=>{const t=fs.readFileSync(path.join(__dirname,'..','css',f),'utf8');const re=/(--[\w-]+)\s*:\s*var\(\1\s*[,)]/g;let x;while((x=re.exec(t)))bad.push(f+' '+x[1]);});ok(bad.length===0,'no self-referencing css variables: '+bad.join(','));}

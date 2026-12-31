@@ -118,6 +118,7 @@ function openEditJob(id) {
   openModal('<div class="mh"><div class="mt">Edit ' + esc(id) + '</div></div>' +
     fg('Customer name', 'e-cust', 'maxlength="80"', j.Customer) + storeSel('e-store', j.Store) + fg('Technician', 'e-tech', 'list="techs"', j.Technician) + dl('techs', techNames()) +
     '<div class="f2">' + (ROLE === 'owner' ? fg('Entry (received) date', 'e-date', 'type="date"', toISO(j.Date)) : '') + fg('Due date', 'e-due', 'type="date"', toISO(j.DueDate)) + fg('Mobile number', 'e-phone', 'type="tel" inputmode="numeric" maxlength="10"', j.Phone) + '</div>' +
+    (ROLE === 'owner' && j.Status === 'Delivered' ? fg('Delivered on', 'e-ddate', 'type="date" max="' + toISO(td()) + '"', toISO(j.DeliveryDate)) : '') +
     addrBlock('e', j) + picker('e', j) + warrantySel('e-war', j.Warranty, j) + resultBox('e', j) + partsBox('e', j) + addonBox('e', j) +
     sel('Payment', 'e-pay', j.Payment === 'Advance' ? ['Due', 'Advance', 'Paid'] : ['Due', 'Paid'], j.Payment) + modeSel('e-mode', j.PaymentMode) + upiBox('e', j) + '<div class="hint" id="gsthint"></div><div id="upiqr" hidden></div>' +
     '<div class="fg"><label class="fl" for="e-rem">Remarks</label><textarea class="fi" id="e-rem" rows="2">' + esc(j.Remarks) + '</textarea></div>' +
@@ -133,6 +134,13 @@ function saveEdit(btn, id) {
   if (!addonErr('e') || !upiOk('e')) return;
   Object.assign(data, readResult('e'), readParts('e'), readUpi('e'), readAddons('e'));
   if (ROLE === 'owner' && $('e-date') && v$('e-date') && v$('e-date') !== toISO(j.Date)) data.Date = v$('e-date');
+  if ($('e-ddate')) {
+    var dv = v$('e-ddate'), rv = data.Date ? v$('e-date') : toISO(j.Date);
+    if (!dv) return fieldErr('e-ddate', 'Choose the delivery date');
+    if (dv > toISO(td())) return fieldErr('e-ddate', 'Delivery date cannot be in the future');
+    if (rv && dv < rv) return fieldErr('e-ddate', 'Delivery date cannot be before the received date');
+    if (dv !== toISO(j.DeliveryDate)) data.DeliveryDate = dv;
+  }
   var wr = readWarranty('e'); if (!wr) return;
   Object.keys(wr).forEach(function (k) { data[k] = wr[k]; });
   var ad = readAddr('e'); if (!ad) return;
