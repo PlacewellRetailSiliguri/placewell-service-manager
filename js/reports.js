@@ -97,60 +97,71 @@ function bkF(l, v, flag) { return { l: l, v: (v == null ? '' : String(v)), f: fl
 function bkWho(r) { return r ? roleName(r) : ''; }
 function bkMoney(v) { return v === '' || v == null || isNaN(Number(v)) ? '' : money(v); }
 function bkDays(a, b) { var x = parseDMY(a), y = parseDMY(b); return x && y ? Math.max(0, Math.round((y - x) / 86400000)) : ''; }
-function bkEntry(id, who, chip, chipCls, fields) {
-  var g = fields.filter(function (x) { return x.v !== '' || x.f === 'w' || x.f === 'keep'; }).map(function (x) {
-    var miss = x.v === '';
-    return '<div' + (x.f === 'full' ? ' class="full"' : '') + '><div class="bk-l">' + esc(x.l) + '</div><div class="bk-v' + (x.f === 'w' && miss ? ' w' : '') + '">' + esc(miss ? (x.f === 'w' ? 'Not recorded' : '—') : x.v) + '</div></div>';
+function bkEntry(id, who, chip, chipCls, groups) {
+  var body = groups.map(function (g) {
+    var rows = g[1].filter(function (x) { return x.v !== '' || x.f === 'w' || x.f === 'keep'; }).map(function (x) {
+      var miss = x.v === '';
+      return '<div class="bk-r"><div class="bk-l">' + esc(x.l) + '</div><div class="bk-v' + (x.f === 'w' && miss ? ' w' : '') + '">' + esc(miss ? (x.f === 'w' ? 'Not recorded' : '—') : x.v) + '</div></div>';
+    }).join('');
+    return rows ? '<div class="bk-grp"><div class="bk-gt">' + esc(g[0]) + '</div>' + rows + '</div>' : '';
   }).join('');
-  return '<div class="bk-ent"><div class="bk-top"><b>' + esc(id) + (who ? ' · ' + esc(who) : '') + '</b>' + (chip ? '<span class="bk-chip ' + (chipCls || '') + '">' + esc(chip) + '</span>' : '') + '</div><div class="bk-g">' + g + '</div></div>';
+  return '<div class="bk-ent"><div class="bk-top"><b>' + esc(id) + (who ? ' · ' + esc(who) : '') + '</b>' + (chip ? '<span class="bk-chip ' + (chipCls || '') + '">' + esc(chip) + '</span>' : '') + '</div>' + body + '</div>';
 }
-function bkJobBase(j) {
-  return [bkF('Customer', j.Customer), bkF('Phone', j.Phone), bkF('Store', j.Store),
-    bkF('Product', bkJoin([j.Product, j.Brand, j.Model])), bkF('Serial / IMEI', j.Serial),
-    bkF('Problem reported', j.Problem, 'full')];
+/* one spec per entry: { id, who, chip, cls, groups:[[title,[fields]]] }, fields = flat list for the WhatsApp text */
+function bkSpec(id, who, chip, cls, groups) {
+  return { id: id, who: who, chip: chip, cls: cls, groups: groups, fields: [].concat.apply([], groups.map(function (g) { return g[1]; })) };
 }
-/* one spec per entry: { id, who, chip, cls, fields } */
 function bkSpecs(d) {
   var own = can('owner');
+  var cust = function (j) { return ['Customer', [bkF('Phone', j.Phone), bkF('Store', j.Store)]]; };
+  var dev = function (j) { return ['Device', [bkF('Product', bkJoin([j.Product, j.Brand, j.Model])), bkF('Serial / IMEI', j.Serial), bkF('Problem reported', j.Problem), bkF('Warranty', j.Warranty)]]; };
   return {
     recv: d.recv.map(function (j) {
-      return { id: j.JobID, who: j.Customer, chip: 'Received ' + (j.Date || ''), cls: '', fields: [bkF('Received on', j.Date), bkF('Due date', j.DueDate)].concat(bkJobBase(j).slice(1), [
-        bkF('Technician', j.Technician, 'w'), bkF('Warranty', j.Warranty), bkF('Estimate', bkMoney(j.Estimate)), bkF('Part check', j.PartCheck),
-        bkF('Status now', effStatus(j)), bkF('Entered by', bkWho(j.CreatedByRole)), bkF('Remarks', j.Remarks, 'full')]) };
+      return bkSpec(j.JobID, j.Customer, 'Received ' + (j.Date || ''), '', [
+        ['Job', [bkF('Received on', j.Date), bkF('Due date', j.DueDate), bkF('Status now', effStatus(j)), bkF('Entered by', bkWho(j.CreatedByRole))]],
+        cust(j), dev(j),
+        ['Work', [bkF('Technician', j.Technician, 'w'), bkF('Part check', j.PartCheck), bkF('Estimate', bkMoney(j.Estimate)), bkF('Remarks', j.Remarks)]]]);
     }),
     rdy: d.rdy.map(function (j) {
-      return { id: j.JobID, who: j.Customer, chip: 'Ready ' + (j.ReadyDate || ''), cls: 'ok', fields: [bkF('Marked ready on', j.ReadyDate), bkF('Received on', j.Date), bkF('Waiting days', bkDays(j.Date, j.ReadyDate))].concat(bkJobBase(j).slice(1), [
-        bkF('Technician', j.Technician, 'w'), bkF('Part check', j.PartCheck), bkF('Estimate', bkMoney(j.Estimate)), bkF('Final amount', hasBill(j) ? bkMoney(subTotal(j)) : ''), bkF('Status now', effStatus(j)), bkF('Remarks', j.Remarks, 'full')]) };
+      return bkSpec(j.JobID, j.Customer, 'Ready ' + (j.ReadyDate || ''), 'ok', [
+        ['Job', [bkF('Marked ready on', j.ReadyDate), bkF('Received on', j.Date), bkF('Waiting days', bkDays(j.Date, j.ReadyDate)), bkF('Status now', effStatus(j))]],
+        cust(j), dev(j),
+        ['Work', [bkF('Technician', j.Technician, 'w'), bkF('Part check', j.PartCheck), bkF('Estimate', bkMoney(j.Estimate)), bkF('Final amount', hasBill(j) ? bkMoney(subTotal(j)) : ''), bkF('Remarks', j.Remarks)]]]);
     }),
     dlv: d.dlv.map(function (j) {
-      var paid = j.Payment === 'Paid', digital = isDigital(j.PaymentMode);
-      return { id: j.JobID, who: j.Customer, chip: hasBill(j) ? money(totalOf(j)) : 'No bill', cls: paid ? 'ok' : 'bad', fields: [bkF('Delivered on', j.DeliveryDate), bkF('Received on', j.Date), bkF('Days taken', bkDays(j.Date, j.DeliveryDate))].concat(bkJobBase(j).slice(1), [
-        bkF('Technician', j.Technician), bkF('Result', resultOf(j)),
-        bkF(isUnrep(j) ? 'Service charge' : 'Repair amount', bkMoney(amtRaw(j)), 'keep'), bkF('Add-ons', addonText(j), 'full'), bkF('GST', digital ? bkMoney(j.GST) : ''), bkF('Total billed', hasBill(j) ? bkMoney(totalOf(j)) : '', 'keep'),
-        bkF('Payment', paid ? 'Paid' : 'Due', 'keep'), bkF('Payment option', paid ? (j.PaymentMode || '') : '', paid ? 'w' : ''), bkF('UPI transaction ID', paid && j.PaymentMode === 'UPI' ? (j.UpiRef || '') : '', paid && j.PaymentMode === 'UPI' ? 'w' : ''),
-        bkF('Parts cost', own ? bkMoney(j.PartsCost) : ''), bkF('Profit (before GST)', own ? bkMoney(profitOf(j)) : ''), bkF('Remarks', j.Remarks, 'full')]) };
+      var paid = j.Payment === 'Paid', digital = isDigital(j.PaymentMode), upi = paid && j.PaymentMode === 'UPI';
+      return bkSpec(j.JobID, j.Customer, hasBill(j) ? money(totalOf(j)) : 'No bill', paid ? 'ok' : 'bad', [
+        ['Job', [bkF('Delivered on', j.DeliveryDate), bkF('Received on', j.Date), bkF('Days taken', bkDays(j.Date, j.DeliveryDate)), bkF('Technician', j.Technician), bkF('Result', resultOf(j))]],
+        cust(j), dev(j),
+        ['Payment', [bkF(isUnrep(j) ? 'Service charge' : 'Repair amount', bkMoney(amtRaw(j)), 'keep'), bkF('Add-ons', addonText(j)), bkF('GST', digital ? bkMoney(j.GST) : ''), bkF('Total billed', hasBill(j) ? bkMoney(totalOf(j)) : '', 'keep'),
+          bkF('Payment', paid ? 'Paid' : 'Due', 'keep'), bkF('Payment option', paid ? (j.PaymentMode || '') : '', paid ? 'w' : ''), bkF('UPI transaction ID', upi ? (j.UpiRef || '') : '', upi ? 'w' : '')]],
+        ['Owner only', [bkF('Parts cost', own ? bkMoney(j.PartsCost) : ''), bkF('Profit (before GST)', own ? bkMoney(profitOf(j)) : '')]],
+        ['Notes', [bkF('Remarks', j.Remarks)]]]);
     }),
     vSent: d.vSent.map(function (v) {
-      return { id: v.VendorJobID, who: v.VendorName, chip: 'Sent ' + (v.SentDate || ''), cls: '', fields: [bkF('Sent on', v.SentDate), bkF('Due back', v.ExpectedReturn), bkF('Vendor contact', v.VendorContact), bkF('Vendor address', v.VendorAddress, 'full'), bkF('Receipt no.', v.ReceiptNo),
-        bkF('Linked job', v.JobNo), bkF('Customer', v.Customer), bkF('Store', v.Store), bkF('Product', bkJoin([v.Product, v.Brand])), bkF('Serial / IMEI', v.Serial), bkF('Problem', v.Problem, 'full'),
-        bkF('Quoted charge', bkMoney(v.VendorCharge)), bkF('Charge reason', v.ChargeReason), bkF('Status', v.Status), bkF('Entered by', bkWho(v.CreatedByRole))] };
+      return bkSpec(v.VendorJobID, v.VendorName, 'Sent ' + (v.SentDate || ''), '', [
+        ['Vendor', [bkF('Contact', v.VendorContact), bkF('Address', v.VendorAddress), bkF('Receipt no.', v.ReceiptNo), bkF('Sent on', v.SentDate), bkF('Due back', v.ExpectedReturn), bkF('Status', v.Status), bkF('Quoted charge', bkMoney(v.VendorCharge)), bkF('Charge reason', v.ChargeReason)]],
+        ['Item', [bkF('Linked job', v.JobNo), bkF('Customer', v.Customer), bkF('Store', v.Store), bkF('Product', bkJoin([v.Product, v.Brand])), bkF('Serial / IMEI', v.Serial), bkF('Problem', v.Problem), bkF('Entered by', bkWho(v.CreatedByRole))]]]);
     }),
     vBack: d.vBack.map(function (v) {
       var ch = Number(v.VendorCharge) > 0;
-      return { id: v.VendorJobID, who: v.VendorName, chip: ch ? money(v.VendorCharge) : 'No charge', cls: ch ? 'bad' : 'ok', fields: [bkF('Returned on', v.ActualReturn), bkF('Sent on', v.SentDate), bkF('Days at vendor', bkDays(v.SentDate, v.ActualReturn)), bkF('Was due back', v.ExpectedReturn),
-        bkF('Vendor contact', v.VendorContact), bkF('Receipt no.', v.ReceiptNo), bkF('Linked job', v.JobNo), bkF('Customer', v.Customer), bkF('Store', v.Store), bkF('Product', bkJoin([v.Product, v.Brand])), bkF('Serial / IMEI', v.Serial),
-        bkF('Problem', v.Problem, 'full'), bkF('Work done', v.WorkDone, 'w'), bkF('Vendor charge', bkMoney(v.VendorCharge), 'keep'), bkF('Charge reason', v.ChargeReason), bkF('Status', v.Status)] };
+      return bkSpec(v.VendorJobID, v.VendorName, ch ? money(v.VendorCharge) : 'No charge', ch ? 'bad' : 'ok', [
+        ['Vendor', [bkF('Contact', v.VendorContact), bkF('Receipt no.', v.ReceiptNo), bkF('Sent on', v.SentDate), bkF('Returned on', v.ActualReturn), bkF('Days at vendor', bkDays(v.SentDate, v.ActualReturn)), bkF('Was due back', v.ExpectedReturn), bkF('Status', v.Status)]],
+        ['Item', [bkF('Linked job', v.JobNo), bkF('Customer', v.Customer), bkF('Store', v.Store), bkF('Product', bkJoin([v.Product, v.Brand])), bkF('Serial / IMEI', v.Serial), bkF('Problem', v.Problem)]],
+        ['Work and charge', [bkF('Work done', v.WorkDone, 'w'), bkF('Vendor charge', bkMoney(v.VendorCharge), 'keep'), bkF('Charge reason', v.ChargeReason)]]]);
     }),
     calls: d.calls.map(function (c) {
-      return { id: c.ChallanID, who: c.Customer, chip: c.CallType || '', cls: '', fields: [bkF('Date', c.Date), bkF('Call type', c.CallType), bkF('Service type', c.ServiceType), bkF('Phone', c.Phone), bkF('Store', c.Store),
-        bkF('Product', bkJoin([c.Product, c.Brand, c.Model])), bkF('Serial / IMEI', c.Serial), bkF('Problem', c.Problem, 'full'), bkF('Address', bkJoin([c.Address, c.Landmark, c.City]), 'full'),
-        bkF('Linked job', c.JobNo), bkF('Estimate', bkMoney(c.Estimate)), bkF('Advance taken', bkMoney(c.Advance)), bkF('Entered by', bkWho(c.CreatedByRole))] };
+      return bkSpec(c.ChallanID, c.Customer, c.CallType || '', '', [
+        ['Call', [bkF('Date', c.Date), bkF('Call type', c.CallType), bkF('Service type', c.ServiceType), bkF('Linked job', c.JobNo), bkF('Entered by', bkWho(c.CreatedByRole))]],
+        ['Customer', [bkF('Phone', c.Phone), bkF('Store', c.Store), bkF('Address', bkJoin([c.Address, c.Landmark, c.City]))]],
+        ['Device', [bkF('Product', bkJoin([c.Product, c.Brand, c.Model])), bkF('Serial / IMEI', c.Serial), bkF('Problem', c.Problem)]],
+        ['Money', [bkF('Estimate', bkMoney(c.Estimate)), bkF('Advance taken', bkMoney(c.Advance))]]]);
     })
   };
 }
 function bookDetailRows(d, multi) {
   var sp = bkSpecs(d), out = {};
-  Object.keys(sp).forEach(function (k) { out[k] = sp[k].map(function (e) { return bkEntry(e.id, e.who, e.chip, e.cls, e.fields); }); });
+  Object.keys(sp).forEach(function (k) { out[k] = sp[k].map(function (e) { return bkEntry(e.id, e.who, e.chip, e.cls, e.groups); }); });
   return out;
 }
 var BK_TEXT_MAX = 30;
