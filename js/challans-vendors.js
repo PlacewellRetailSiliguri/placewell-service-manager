@@ -5,7 +5,7 @@ function openNewChallan() {
   openModal('<div class="mh"><div class="mt">+ New Challan</div></div>' +
     '<div class="f2">' + fg('Entry date', 'c-date', 'type="date"', toISO(td())) + '</div>' + storeSel('c-store') + '<div class="fg"><label class="fl" for="c-job">Link to service job</label><select class="fi" id="c-job">' + jobOptions('') + '</select></div>' +
     sel('Call type', 'c-type', ['Regular Sales', 'Free Replacement', 'After Rectification', 'Warranty Replace', 'Given as Standby', 'Stock Transfer'], 'Regular Sales') +
-    fg('Customer name', 'c-cust') + '<div class="f2">' + fg('Mobile number', 'c-phone', 'type="tel" inputmode="numeric" maxlength="10" placeholder="10-digit mobile"') + '</div><div class="hist" id="c-hist" hidden></div>' + addrBlock('c') +
+    fg('Customer name', 'c-cust') + '<div class="f2">' + phoneBox('Mobile number', 'c-phone', '') + '</div><div class="hist" id="c-hist" hidden></div>' + addrBlock('c') +
     picker('c') + fg('Problem', 'c-prob') + photoTiles() +
     sel('Service type', 'c-svc', ['Repair', 'Replace', 'Demo', 'Installation', 'AMC'], 'Repair') +
     '<button class="go" data-act="saveChallan">Save challan</button><button class="no" data-act="close">Cancel</button>');
@@ -14,7 +14,7 @@ function openNewChallan() {
 function saveChallan(btn) {
   if (!v$('c-cust')) return fieldErr('c-cust', 'Customer name is required');
   var pk = readPick('c'); if (!pk) return;
-  var ph = normPhone(v$('c-phone'), true, true); if (ph.err) return fieldErr('c-phone', ph.err);
+  var ph = readPhone('c-phone', true); if (ph.err) return fieldErr('c-phone', ph.err);
   var data = { Date: v$('c-date'), JobNo: v$('c-job'), CallType: v$('c-type'), Customer: normName(v$('c-cust')), Phone: ph.v, Product: pk.Product, Brand: pk.Brand, Model: pk.Model, IDType: pk.IDType, Serial: pk.Serial, Problem: v$('c-prob'), ServiceType: v$('c-svc'), Store: v$('c-store') };
   var ad = readAddr('c'); if (!ad) return;
   Object.keys(ad).forEach(function (k) { data[k] = ad[k]; });
@@ -28,7 +28,7 @@ function saveChallan(btn) {
 function openChallan(id) {
   var c = byId(challans, 'ChallanID', id); if (!c) return;
   openModal('<div class="mh"><div class="mt">' + esc(c.ChallanID) + '</div></div>' +
-    sec('Challan', kv('Customer', c.Customer) + kv('Phone', c.Phone, 'mono') + kv('Product', c.Product) + kv('Linked job', c.JobNo, 'mono') + kv('Call type', c.CallType) + kv('Service type', c.ServiceType)) +
+    sec('Challan', kv('Customer', c.Customer) + kv('Phone', fmtPhone(c.Phone), 'mono') + kv('Product', c.Product) + kv('Linked job', c.JobNo, 'mono') + kv('Call type', c.CallType) + kv('Service type', c.ServiceType)) +
     (c.PhotoFolder ? '<div class="ds"><div class="dt">Intake photos</div><div class="ab"><button class="as" data-act="photos" data-type="challans" data-id="' + esc(id) + '">View photos</button>' + (ROLE === 'owner' ? '<a class="ag" data-act="noop" target="_blank" rel="noopener" href="' + esc(c.PhotoFolder) + '">Open in Drive</a>' : '') + '</div></div>' : sec('Intake photos', kv('Photos', 'None'))) +
     '<div class="ds"><div class="dt">Actions</div>' + pItem('pChallanRec', id, 'Print challan', 'A4, ready to print') +
     '<div class="ab"><button class="as" data-act="wa" data-type="challans" data-id="' + esc(id) + '">WhatsApp</button>' + (can('del') ? '<button class="ad" data-act="del" data-type="challans" data-id="' + esc(id) + '">Delete</button>' : '') + '</div></div><button class="no" data-act="close">Close</button>');

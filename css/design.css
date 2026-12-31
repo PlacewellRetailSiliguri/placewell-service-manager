@@ -137,3 +137,8 @@
 .ts-p{display:flex;justify-content:space-between;align-items:baseline;margin-top:10px;padding-top:8px;border-top:1px solid var(--bd);font-size:13px;color:var(--ink2)}
 .ts-p b{font-family:var(--fh);font-size:16px;color:var(--green)}
 @media(max-width:959px){.ts-cards{display:block}.ts-table{display:none}}
+
+/* Phone box with country chooser */
+.phrow{display:flex;gap:8px}
+.phrow .cc{flex:0 0 auto;width:auto;min-width:128px;padding-left:10px;padding-right:6px}
+.phrow input.fi{flex:1;min-width:0}

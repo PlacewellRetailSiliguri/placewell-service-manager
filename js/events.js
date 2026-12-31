@@ -89,7 +89,7 @@ document.addEventListener('change', function (e) {
   if (e.target.getAttribute('data-mf')) { monF[e.target.getAttribute('data-mf')] = /^\d{4}-\d{2}$/.test(e.target.value) ? e.target.value : ''; renderAll(); }
   if (e.target.getAttribute('data-gst')) gstHint();
   if (e.target.getAttribute('data-war')) syncWarranty(e.target.getAttribute('data-war'));
-  if (t === 'c-job') { var j = byId(jobs, 'JobID', e.target.value); if (j) { setIf('c-cust', j.Customer); setIf('c-phone', j.Phone); setIf('c-addr', j.Address); setIf('c-land', j.Landmark); setIf('c-city', j.City); setIf('c-dist', j.District); if (j.State) $('c-state').value = j.State; setIf('c-pin', j.Pincode); setIf('c-mail', j.Email); if (!v$('c-prodsel')) { if (j.IDType) $('c-idtype').value = j.IDType; setIf('c-serial', j.Serial); $('c-na').checked = v$('c-serial') === 'N/A'; setPick('c', j.Product, j.Brand, j.Model); } setIf('c-prob', j.Problem); } }
+  if (t === 'c-job') { var j = byId(jobs, 'JobID', e.target.value); if (j) { setIf('c-cust', j.Customer); if (!v$('c-phone')) setPhoneBox('c-phone', j.Phone); setIf('c-addr', j.Address); setIf('c-land', j.Landmark); setIf('c-city', j.City); setIf('c-dist', j.District); if (j.State) $('c-state').value = j.State; setIf('c-pin', j.Pincode); setIf('c-mail', j.Email); if (!v$('c-prodsel')) { if (j.IDType) $('c-idtype').value = j.IDType; setIf('c-serial', j.Serial); $('c-na').checked = v$('c-serial') === 'N/A'; setPick('c', j.Product, j.Brand, j.Model); } setIf('c-prob', j.Problem); } }
   if (t === 'sup-qb') { var hb = SUPPORT.filter(function (x) { return x.k === e.target.value; })[0]; if (hb && $('sup-hint')) $('sup-hint').textContent = 'Needs: ' + hb.id + '. The number is copied; paste it on the brand page that opens.'; }
   if (t === 'sup-q') { var pos = e.target.selectionStart; renderSupport(); var nq = $('sup-q'); if (nq) { nq.focus(); try { nq.setSelectionRange(pos, pos); } catch (er) {} } }
   if (t === 'x-job') { var k2 = byId(jobs, 'JobID', e.target.value); if (k2) { setIf('x-cust', k2.Customer); setIf('x-prod', k2.Product); setIf('x-brand', brandModel(k2)); setIf('x-serial', k2.Serial); setIf('x-prob', k2.Problem); } }
@@ -98,5 +98,6 @@ document.addEventListener('change', function (e) {
 document.addEventListener('change', function (e) {
   if (e.target.classList && e.target.classList.contains('phin')) onPhotoPicked(e.target); });
 document.addEventListener('input', function (e) { var t = e.target.id; if (t === 'f-phone' || t === 'e-phone' || t === 'c-phone' || t === 'f-otp' || t === 'e-otp') cleanPhoneBox(e.target); if (t === 'f-phone') showHist('f'); else if (t === 'c-phone') showHist('c'); });
+document.addEventListener('change', function (e) { var t = e.target.id || ''; if (/-cc$/.test(t)) { var b = t.slice(0, -3); ccApply(b); if (b === 'f-phone') showHist('f'); else if (b === 'c-phone') showHist('c'); } });
 document.addEventListener('visibilitychange', function () { if (!document.hidden && LIVE && CODE) { syncAll(true); checkUpdate(); } });
 setInterval(function () { if (!document.hidden && LIVE && CODE && !$('ov').classList.contains('on')) syncAll(true); }, 90000);

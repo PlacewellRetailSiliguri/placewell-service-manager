@@ -60,22 +60,65 @@ function vStatusKey(v) { return v.Status === 'Delivered' ? 'Delivered' : (v.Stat
 function telHref(p) { var d = String(p || '').replace(/[^0-9+]/g, ''); return d.length >= 8 ? 'tel:' + d : ''; }
 function callBtn(p, big) { var h = telHref(p); return h ? '<a class="call" data-act="noop" href="' + esc(h) + '">' + ic('phone') + ' Call</a>' : ''; }
 /* ---- input rules (same rules are enforced again on the server) ---- */
-function normPhone(p, required, mobileOnly) {
+/* Countries we take customers from. India numbers are stored as 10 digits (as always);
+   Nepal and Bhutan numbers are stored with their country code, e.g. +9779841234567 or +97517123456 */
+var PH_CC = [
+  { cc: '91',  name: 'India',  len: 10, re: /^[6-9]\d{9}$/,      hint: '10-digit mobile', err: 'Enter a 10-digit mobile number starting with 6, 7, 8 or 9' },
+  { cc: '977', name: 'Nepal',  len: 10, re: /^9[78]\d{8}$/,      hint: '10-digit mobile (97 or 98…)', err: 'Nepal mobile numbers have 10 digits and start with 97 or 98' },
+  { cc: '975', name: 'Bhutan', len: 8,  re: /^(17|77)\d{6}$/,    hint: '8-digit mobile (17 or 77…)', err: 'Bhutan mobile numbers have 8 digits and start with 17 or 77' }
+];
+function ccInfo(cc) { for (var i = 0; i < PH_CC.length; i++) if (PH_CC[i].cc === String(cc)) return PH_CC[i]; return PH_CC[0]; }
+// A stored number -> its country and the digits typed in the box
+function phoneParts(stored) {
+  var s = String(stored || '').trim();
+  if (s.charAt(0) === '+') {
+    var d = s.replace(/\D/g, '');
+    for (var i = 1; i < PH_CC.length; i++) if (d.indexOf(PH_CC[i].cc) === 0) return { cc: PH_CC[i].cc, num: d.slice(PH_CC[i].cc.length) };
+    if (d.indexOf('91') === 0) return { cc: '91', num: d.slice(2) };
+  }
+  return { cc: '91', num: s };
+}
+function fmtPhone(p) { var q = phoneParts(p); return q.cc === '91' ? String(p || '') : '+' + q.cc + ' ' + q.num; }
+// WhatsApp wants country code + number, no plus. Empty when the number is not a valid mobile.
+function waNum(p) {
+  var q = phoneParts(p), c = ccInfo(q.cc), d = String(q.num).replace(/\D/g, '');
+  if (q.cc === '91' && d.length === 12 && d.indexOf('91') === 0) d = d.slice(2);
+  return c.re.test(d) ? q.cc + d : '';
+}
+function normPhone(p, required, mobileOnly, cc) {
   var s = String(p || '').trim();
   if (!s) return required ? { err: 'Phone number is required' } : { v: '' };
-  var d = s.replace(/\D/g, '');
+  var d = s.replace(/\D/g, ''), c = ccInfo(cc || '91');
+  if (c.cc !== '91') {
+    if (d.indexOf(c.cc) === 0 && d.length === c.cc.length + c.len) d = d.slice(c.cc.length);
+    return c.re.test(d) ? { v: '+' + c.cc + d } : { err: c.err };
+  }
   if (d.length === 12 && d.indexOf('91') === 0) d = d.slice(2);
   if (d.length === 11 && d.charAt(0) === '0' && /^[6-9]/.test(d.charAt(1))) d = d.slice(1);
   if (/^[6-9]\d{9}$/.test(d)) return { v: d };
   if (!mobileOnly && /^0\d{9,10}$/.test(d)) return { v: d };
   return { err: mobileOnly ? 'Enter a 10-digit mobile number starting with 6, 7, 8 or 9' : 'Enter a 10-digit mobile number starting with 6, 7, 8 or 9 (landline: with STD code)' };
 }
-// Customer phone boxes accept digits only, at most 10: a pasted +91 / 0 prefix and spaces are dropped as you type
+// A phone box with a country chooser (India by default). id = the number box, id + '-cc' = the country.
+function phoneBox(label, id, stored, optional) {
+  var q = phoneParts(stored), c = ccInfo(q.cc);
+  return '<div class="fg"><label class="fl" for="' + id + '">' + esc(label) + '</label><div class="phrow"><select class="fi cc" id="' + id + '-cc" aria-label="Country">' +
+    PH_CC.map(function (x) { return '<option value="' + x.cc + '"' + (x.cc === c.cc ? ' selected' : '') + '>+' + x.cc + ' ' + x.name + '</option>'; }).join('') + '</select>' +
+    '<input class="fi" id="' + id + '" type="tel" inputmode="numeric" maxlength="' + c.len + '" autocomplete="off" placeholder="' + esc(c.hint) + '" value="' + esc(q.num) + '"></div></div>';
+}
+function phoneCc(id) { return $(id + '-cc') ? $(id + '-cc').value : '91'; }
+function readPhone(id, required) { return normPhone(v$(id), required, true, phoneCc(id)); }
+function setPhoneBox(id, stored) { var q = phoneParts(stored); if ($(id + '-cc')) $(id + '-cc').value = q.cc; if ($(id)) $(id).value = q.num; ccApply(id); }
+function ccApply(id) { var c = ccInfo(phoneCc(id)), el = $(id); if (!el) return; el.maxLength = c.len; el.placeholder = c.hint; cleanPhoneBox(el); }
+// The number typed so far in a phone box, in stored form (used to spot a returning customer)
+function phoneFull(id) { var d = v$(id).replace(/\D/g, ''), cc = phoneCc(id); return cc === '91' ? d : (d ? '+' + cc + d : ''); }
+// Phone boxes accept digits only: a pasted country code / 0 prefix and spaces are dropped as you type
 function cleanPhoneBox(el) {
+  var cc = $(el.id + '-cc') ? $(el.id + '-cc').value : '91', c = ccInfo(cc);
   var d = String(el.value || '').replace(/\D/g, '');
-  if (d.length === 12 && d.indexOf('91') === 0) d = d.slice(2);
-  else if (d.length === 11 && d.charAt(0) === '0') d = d.slice(1);
-  d = d.slice(0, 10);
+  if (cc === '91') { if (d.length === 12 && d.indexOf('91') === 0) d = d.slice(2); else if (d.length === 11 && d.charAt(0) === '0') d = d.slice(1); }
+  else if (d.indexOf(cc) === 0 && d.length === cc.length + c.len) d = d.slice(cc.length);
+  d = d.slice(0, c.len);
   if (el.value !== d) el.value = d;
 }
 function luhn(num) {

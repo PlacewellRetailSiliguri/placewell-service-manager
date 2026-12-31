@@ -18,7 +18,7 @@
  */
 
 var TZ = 'Asia/Kolkata';
-var BACKEND_VERSION = 'v12.16 otp-number 2026-12-31';   // open your /exec link in a browser: it should show this
+var BACKEND_VERSION = 'v12.16 otp-number-nepal-bhutan 2026-12-31';   // open your /exec link in a browser: it should show this
 var MAX_BODY = 20000;                 // characters; rejects oversized requests (normal requests)
 var MAX_BODY_PHOTO = 4000000;         // a new job with its 4 intake photos
 var PHOTOS_REQUIRED = false;    // false = photos optional (any of the 4 may be sent). Set true to make all 4 compulsory again
@@ -927,11 +927,19 @@ function cleanField_(cfg, key, val, idType) {
 function normPhone_(key, s) {
   if (!s) return '';
   var d = s.replace(/\D/g, '');
+  if (s.charAt(0) === '+' && d.indexOf('977') === 0) {   // Nepal: +977 and a 10-digit mobile starting 97 or 98
+    if (/^977(9[78]\d{8})$/.test(d)) return '+' + d;
+    throw user_('Nepal mobile numbers have 10 digits and start with 97 or 98');
+  }
+  if (s.charAt(0) === '+' && d.indexOf('975') === 0) {   // Bhutan: +975 and an 8-digit mobile starting 17 or 77
+    if (/^975((17|77)\d{6})$/.test(d)) return '+' + d;
+    throw user_('Bhutan mobile numbers have 8 digits and start with 17 or 77');
+  }
   if (d.length === 12 && d.indexOf('91') === 0) d = d.slice(2);
   if (d.length === 11 && d.charAt(0) === '0' && /^[6-9]/.test(d.charAt(1))) d = d.slice(1);
   if (/^[6-9]\d{9}$/.test(d)) return d;
   if (key !== 'Phone' && key !== 'OtpPhone' && /^0\d{9,10}$/.test(d)) return d;   // only the vendor's contact may be a landline
-  throw user_(key === 'Phone' ? 'Phone must be a 10-digit mobile number' : key === 'OtpPhone' ? 'OTP WhatsApp number must be a 10-digit mobile number' : key + ' must be a 10-digit mobile number (or a landline with STD code)');
+  throw user_(key === 'Phone' ? 'Phone must be a 10-digit mobile number (India), or a Nepal (+977) or Bhutan (+975) mobile' : key === 'OtpPhone' ? 'OTP WhatsApp number must be a 10-digit mobile number' : key + ' must be a 10-digit mobile number (or a landline with STD code)');
 }
 
 // Serial / IMEI. "N/A" is allowed. An IMEI is exactly 15 digits with a valid check digit.

@@ -31,7 +31,7 @@ async function demo(){
   ok(!w.document.querySelector('[data-act=pickup]'),'modal closed after pickup');
   await sleep(60);
   ok(!w.document.getElementById('fup').hidden&&/Ready but not collected/.test(w.document.getElementById('fup').textContent),'follow-up card lists the ready job');
-  ok(/App v12.60 /.test(w.document.getElementById('ver').textContent),'app version label shown');
+  ok(/App v12.61 /.test(w.document.getElementById('ver').textContent),'app version label shown');
   click(w,'.rb[data-act=remind]');ok(/gentle reminder/.test(w.document.getElementById('rm-msg').value)&&/days? remain|collection period/.test(w.document.getElementById('rm-msg').value),'reminder text mentions the 25-day rule');
   click(w,'[data-act=sendReminder]');ok(/^https:\/\/wa\.me\/91\d{10}/.test(waUrl)&&/reminder/.test(decodeURIComponent(waUrl)),'reminder opens WhatsApp');
   w.open=ow;
@@ -49,6 +49,12 @@ async function demo(){
   sel.value='All';sel.dispatchEvent(new w.Event('change',{bubbles:true}));
   click(w,'[data-act=newJob]');setv(w,'f-cust','Store Test');setv(w,'f-prodsel','Mobile');setv(w,'f-phone','9800033333');setv(w,'f-store','City Centre');click(w,'[data-act=saveJob]');await sleep(30);
   ok(/City Centre/.test(w.document.getElementById('mc').textContent),'new job saved with chosen store');
+  { ok(w.normPhone('984 123 4567',true,true,'977').v==='+9779841234567'&&w.normPhone('5771234567',true,true,'977').err&&w.normPhone('17123456',true,true,'975').v==='+97517123456'&&w.normPhone('27123456',true,true,'975').err,'Nepal and Bhutan numbers are checked with their own rules');
+    ok(w.waNum('9811122233')==='919811122233'&&w.waNum('+9779841234567')==='9779841234567'&&w.waNum('+97517123456')==='97517123456'&&w.waNum('12345')==='','WhatsApp number gets the right country code');
+    ok(w.fmtPhone('+9779841234567')==='+977 9841234567'&&w.fmtPhone('9811122233')==='9811122233'&&w.phoneParts('+97517123456').cc==='975','numbers display and split by country');
+    w.closeModal();click(w,'[data-act=newJob]');setv(w,'f-cust','Nepal Guest');setv(w,'f-prodsel','Mobile');setv(w,'f-phone-cc','977');setv(w,'f-phone','9841234567');click(w,'[data-act=saveJob]');await sleep(40);
+    const nj=w.jobs.find(j=>/nepal guest/i.test(j.Customer));ok(nj&&nj.Phone==='+9779841234567','job saved with a Nepal number');
+    if(nj){w.openJob(nj.JobID);ok(/\+977 9841234567/.test(w.document.getElementById('mc').textContent),'Nepal number shown with its country code');} w.closeModal(); }
   { w.closeModal();click(w,'[data-act=newJob]');setv(w,'f-cust','Otp Person');setv(w,'f-prodsel','Mobile');setv(w,'f-phone','9800044441');setv(w,'f-otp','12345');click(w,'[data-act=saveJob]');await sleep(30);
     ok(!w.jobs.some(j=>j.Customer==='OTP PERSON'||j.Customer==='Otp Person'),'a bad OTP number stops the job from saving');
     setv(w,'f-otp','98111 22233');click(w,'[data-act=saveJob]');await sleep(40);

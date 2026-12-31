@@ -4,7 +4,7 @@
 function openNewJob() {
   openModal('<div class="mh"><div class="mt">+ New Service Job</div></div>' +
     '<div class="f2">' + fg('Received', 'f-date', 'type="date"', toISO(td())) + fg('Promise / due date', 'f-due', 'type="date"') + '</div>' + (ROLE === 'owner' ? '<label class="chk" id="f-olddelw" hidden><input type="checkbox" id="f-olddel"> Old job, already delivered: record the delivery date after saving</label>' : '') + storeSel('f-store') +
-    fg('Customer name', 'f-cust', 'autocomplete="off"') + fg('Mobile number', 'f-phone', 'type="tel" inputmode="numeric" maxlength="10" autocomplete="off" placeholder="10-digit mobile"') + '<div class="hist" id="f-hist" hidden></div>' + fg('WhatsApp number for OTP (optional)', 'f-otp', 'type="tel" inputmode="numeric" maxlength="10" autocomplete="off" placeholder="another 10-digit mobile"') + '<div class="hint">Only if the phone being repaired can\'t get WhatsApp. Leave blank to use the mobile number.</div>' + addrBlock('f') +
+    fg('Customer name', 'f-cust', 'autocomplete="off"') + phoneBox('Mobile number', 'f-phone', '') + '<div class="hist" id="f-hist" hidden></div>' + phoneBox('WhatsApp number for OTP (optional)', 'f-otp', '') + '<div class="hint">Only if the phone being repaired can\'t get WhatsApp. Leave blank to use the mobile number.</div>' + addrBlock('f') +
     picker('f') + warrantySel('f-war', '') + '<div class="fg"><label class="fl" for="f-prob">Problem</label><textarea class="fi" id="f-prob" rows="2"></textarea></div>' + photoTiles() +
     fg('Technician', 'f-tech', 'list="techs"') + dl('techs', techNames()) + addonBox('f') +
     '<button class="go" data-act="saveJob">Save job</button><button class="no" data-act="close">Cancel</button>');
@@ -14,8 +14,8 @@ function oldDelToggle() { var w = $('f-olddelw'); if (!w) return; var d = v$('f-
 function saveJob(btn) {
   if (!v$('f-cust')) return fieldErr('f-cust', 'Customer name is required');
   var pk = readPick('f'); if (!pk) return;
-  var ph = normPhone(v$('f-phone'), true, true); if (ph.err) return fieldErr('f-phone', ph.err);
-  var op = normPhone(v$('f-otp'), false, true); if (op.err) return fieldErr('f-otp', op.err);
+  var ph = readPhone('f-phone', true); if (ph.err) return fieldErr('f-phone', ph.err);
+  var op = readPhone('f-otp', false); if (op.err) return fieldErr('f-otp', op.err);
   var dup = openSerialDup(pk.Serial);
   if (dup && !confirm('This serial number is already in ' + dup.JobID + ' (' + dup.Customer + ', ' + dup.Status + '). Save another job anyway?')) return;
   var data = { Date: v$('f-date'), DueDate: v$('f-due'), Customer: normName(v$('f-cust')), Phone: ph.v, Product: pk.Product, Brand: pk.Brand, Model: pk.Model, IDType: pk.IDType, Serial: pk.Serial, Problem: v$('f-prob'), Technician: normTech(v$('f-tech')), Store: v$('f-store') };
@@ -48,7 +48,7 @@ function openJob(id) {
   var k = effStatus(j);
   var write = can('write');
   openModal('<div class="mh"><div class="mt">' + esc(j.JobID) + '</div>' + badge(k) + '</div>' +
-    sec('Customer', kv('Store', j.Store || '-') + kv('Name', j.Customer) + kv('Phone', j.Phone, 'mono') + (j.OtpPhone ? kv('OTP WhatsApp no.', j.OtpPhone, 'mono') : '') + (fullAddr(j) ? kv('Address', fullAddr(j), '', true) : '') + (j.Email ? kv('Email', j.Email) : '')) +
+    sec('Customer', kv('Store', j.Store || '-') + kv('Name', j.Customer) + kv('Phone', fmtPhone(j.Phone), 'mono') + (j.OtpPhone ? kv('OTP WhatsApp no.', fmtPhone(j.OtpPhone), 'mono') : '') + (fullAddr(j) ? kv('Address', fullAddr(j), '', true) : '') + (j.Email ? kv('Email', j.Email) : '')) +
     sec('Product', kv('Product', j.Product) + kv('Brand', j.Brand) + kv('Model', j.Model) + kv(j.IDType === 'IMEI' ? 'IMEI' : 'Serial no.', j.Serial, 'mono') + kv('Warranty', j.Warranty) + (j.PurchaseBillNo ? kv('Purchase bill', j.PurchaseBillNo) + kv('Purchase date', j.PurchaseDate) : '') + kv('Technician', j.Technician || 'Unassigned') + kv('Problem', j.Problem, '', true) + (j.Remarks ? kv('Remarks', j.Remarks, '', true) : '')) +
     sec('Dates & money', kv('Received', j.Date, 'mono') + kv('Due', j.DueDate, 'mono') + (resultOf(j) ? kv('Repair result', resultOf(j)) : '') + (isUnrep(j) ? kv('Service charge', money(j.ServiceCharge), 'mono') : kv('Final amount', money(j.FinalAmount), 'mono')) + addonsOf(j).map(function (a) { return kv(a[0], money(a[1]), 'mono'); }).join('') + (can('owner') && j.PartsCost !== '' && j.PartsCost != null ? kv('Parts cost', money(j.PartsCost), 'mono') + (profitOf(j) !== '' ? kv('Profit (before GST)', money(profitOf(j)), 'mono') : '') : '') + kv('Payment', j.Payment) + kv('Payment option', modeName(j.PaymentMode)) + (j.UpiRef ? kv('UPI transaction ID', j.UpiRef, 'mono') : '') + kv('GST (18%)', j.GST ? money(j.GST) : '', 'mono') + kv('Total', hasBill(j) ? money(totalOf(j)) : '', 'mono') + (renewDue(j) ? kv('Renewal due', fmt(renewDue(j)), 'mono') : '') + kv('Delivered', j.DeliveryDate, 'mono')) +
     (j.PartCheck ? sec('Part check', parseParts(j.PartCheck).map(function (r) { return kv(r.n, r.s + (r.t ? ' - ' + r.t : '')); }).join('')) : '') +
@@ -117,7 +117,7 @@ function openEditJob(id) {
   var j = byId(jobs, 'JobID', id); if (!j) return;
   openModal('<div class="mh"><div class="mt">Edit ' + esc(id) + '</div></div>' +
     fg('Customer name', 'e-cust', 'maxlength="80"', j.Customer) + storeSel('e-store', j.Store) + fg('Technician', 'e-tech', 'list="techs"', j.Technician) + dl('techs', techNames()) +
-    '<div class="f2">' + (ROLE === 'owner' ? fg('Entry (received) date', 'e-date', 'type="date"', toISO(j.Date)) : '') + fg('Due date', 'e-due', 'type="date"', toISO(j.DueDate)) + fg('Mobile number', 'e-phone', 'type="tel" inputmode="numeric" maxlength="10"', j.Phone) + '</div>' + fg('WhatsApp number for OTP (optional)', 'e-otp', 'type="tel" inputmode="numeric" maxlength="10" autocomplete="off" placeholder="another 10-digit mobile"', j.OtpPhone) + '<div class="hint">Only if the phone being repaired can\'t get WhatsApp. Leave blank to use the mobile number.</div>' +
+    '<div class="f2">' + (ROLE === 'owner' ? fg('Entry (received) date', 'e-date', 'type="date"', toISO(j.Date)) : '') + fg('Due date', 'e-due', 'type="date"', toISO(j.DueDate)) + '</div>' + phoneBox('Mobile number', 'e-phone', j.Phone) + phoneBox('WhatsApp number for OTP (optional)', 'e-otp', j.OtpPhone) + '<div class="hint">Only if the phone being repaired can\'t get WhatsApp. Leave blank to use the mobile number.</div>' +
     (ROLE === 'owner' && j.Status === 'Delivered' ? fg('Delivered on', 'e-ddate', 'type="date" max="' + toISO(td()) + '"', toISO(j.DeliveryDate)) : '') +
     addrBlock('e', j) + picker('e', j) + warrantySel('e-war', j.Warranty, j) + resultBox('e', j) + partsBox('e', j) + addonBox('e', j) +
     sel('Payment', 'e-pay', j.Payment === 'Advance' ? ['Due', 'Advance', 'Paid'] : ['Due', 'Paid'], j.Payment) + modeSel('e-mode', j.PaymentMode) + upiBox('e', j) + '<div class="hint" id="gsthint"></div><div id="upiqr" hidden></div>' +
@@ -126,8 +126,8 @@ function openEditJob(id) {
   setPick('e', j.Product, j.Brand, j.Model); gstHint();
 }
 function saveEdit(btn, id) {
-  var ph = normPhone(v$('e-phone'), true, true); if (ph.err) return fieldErr('e-phone', ph.err);
-  var op = normPhone(v$('e-otp'), false, true); if (op.err) return fieldErr('e-otp', op.err);
+  var ph = readPhone('e-phone', true); if (ph.err) return fieldErr('e-phone', ph.err);
+  var op = readPhone('e-otp', false); if (op.err) return fieldErr('e-otp', op.err);
   var j = byId(jobs, 'JobID', id); if (!j) return;
   var nm = normName(v$('e-cust')); if (!nm) return fieldErr('e-cust', 'Customer name is required');
   var pk = readPick('e', j.Serial || ''); if (!pk) return;

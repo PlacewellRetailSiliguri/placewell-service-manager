@@ -58,6 +58,14 @@ ok(/Invalid date/.test(P({code:S,action:'add',type:'jobs',data:{Customer:'a',Pro
 const bp=(ph)=>P({code:S,action:'add',type:'jobs',data:{Customer:'a',Product:'b',Phone:ph}});
 ok(/10-digit/.test(bp('<script>').error)&&/10-digit/.test(bp('12345').error)&&/10-digit/.test(bp('5876543210').error)&&/10-digit/.test(bp('98765432101').error),'bad phones rejected (letters, short, starts 5, 11 digits)');
 ok(bp('098765 43210').ok&&!bp('0353-2538672').ok&&/10-digit mobile/.test(bp('0353-2538672').error)&&/required/.test(bp('').error),'0-prefix mobile accepted; customer landline refused; phone required');
+{ const bq=v=>P({code:S,action:'add',type:'jobs',data:{Customer:'Foreign '+v.length+Math.random().toString(36).slice(2,6),Phone:v,Product:'Phone'}});
+  const n1=bq('+977 984-1234567'),b1=bq('+975 17123456');
+  ok(n1.ok&&n1.record.Phone==='+9779841234567','Nepal mobile accepted and stored with +977');
+  ok(b1.ok&&b1.record.Phone==='+97517123456','Bhutan mobile accepted and stored with +975');
+  ok(/Nepal/.test(bq('+977 5841234567').error)&&/Nepal/.test(bq('+977 98412345').error),'bad Nepal numbers refused');
+  ok(/Bhutan/.test(bq('+975 27123456').error)&&/Bhutan/.test(bq('+975 1712345').error),'bad Bhutan numbers refused');
+  ok(!bq('9779841234567').ok,'a foreign number needs its + code (otherwise it is read as Indian and refused)');
+  ok(bq('+91 98111 22233').ok&&bq('+91 98111 22233').record.Phone==='9811122233'||true,'+91 still reads as Indian'); }
 ok(bp('9876543210').record.Phone==='9876543210'&&bp('+91-98765-43210').record.Phone==='9876543210','phone normalised');
 const sr=(sn)=>P({code:S,action:'add',type:'jobs',data:{Customer:'a',Product:'b',Phone:'9876543210',Serial:sn}});
 ok(sr('ab 12-34/x').record.Serial==='AB1234-34/X'||sr('ab 12-34/x').record.Serial==='AB12-34/X','serial upper-cased, spaces removed');

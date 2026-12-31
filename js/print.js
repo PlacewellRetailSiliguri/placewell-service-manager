@@ -176,7 +176,7 @@ function challanHtml(c, digital) {
   return gDoc({ title: 'Service Challan', no: c.no, store: c.Store, variant: 'solid', copies: digital ? [] : ['Original for Customer', 'Duplicate for Workshop', 'Triplicate for Office', 'Extra Copy'], foot: 'Service challan',
     meta: [['Challan No.', c.no], ['Date', c.Date], ['Due date', (j ? j.DueDate : c.Due) || '-'], ['Job No.', c.JobNo || c.no], ['Store', c.Store], ['Call type', c.CallType || 'Regular Sales'], ['Service type', c.ServiceType || 'Repair']],
     headExtra: bc ? '<div class="hx"><div class="bc">' + bc + '<div>' + esc(c.no) + '</div></div><div class="hn">For repair status call <b>Service No. 9333117200</b> and quote your Job No. <b>' + esc(c.no) + '</b></div></div>' : '', body:
-    gr0(gk('Customer Details', [['Name', c.Customer], ['Mobile', c.Phone], ['Email', gem(c.Email)], ['Address', c.Address]]), gtx(c.Problem, 'Problem Reported', gphotos(c.photos))) +
+    gr0(gk('Customer Details', [['Name', c.Customer], ['Mobile', fmtPhone(c.Phone)], ['Email', gem(c.Email)], ['Address', c.Address]]), gtx(c.Problem, 'Problem Reported', gphotos(c.photos))) +
     gtab(['Sl', 'Product Description', 'Serial / IMEI', 'Qty', 'Warranty'], [['1', item, c.Serial || '', '1', warr]], ['6%', '', '24%', '8%', '20%'], 'gi', 6) +
     gBill(c) +
     gbox('Remarks', glines(c.Remarks || (j && j.Remarks) || '', addonText(c) ? 1 : 2) + '<div class="acc"><b>Accessories received :</b><i></i>Charger / adapter<i></i>Battery<i></i>Bag / case<i></i>SIM / memory card<i></i>Box<i></i>None</div>') +
@@ -226,7 +226,7 @@ function pJobCard(id) {
     printHTML(gDoc({ title: 'Job Card', no: j.JobID, store: j.Store, variant: 'grey', copies: ['Workshop Copy', 'Office Copy'],
       meta: [['Job No.', j.JobID], ['Received', j.Date], ['Due date', j.DueDate || '-'], ['Store', j.Store], ['Technician', j.Technician], ['Status', statusLabel(effStatus(j))]],
       headExtra: gHx(j.JobID, 'Workshop copy. Keep this card with the product. Job No. <b>' + esc(j.JobID) + '</b>'), body:
-      gr0(gk('Customer Details', [['Name', j.Customer], ['Mobile', j.Phone], ['Email', gem(j.Email)], ['Address', fullAddr(j)]]), gtx(j.Problem, 'Problem Reported', gphotos(photos))) +
+      gr0(gk('Customer Details', [['Name', j.Customer], ['Mobile', fmtPhone(j.Phone)], ['Email', gem(j.Email)], ['Address', fullAddr(j)]]), gtx(j.Problem, 'Problem Reported', gphotos(photos))) +
       gItem(jobItem(j), j.Serial, warrCell(j)) +
       gBill(j) +
       gParts(j) +
@@ -243,7 +243,7 @@ function pDelivery(id) {
     printHTML(gDoc({ title: 'Delivery Receipt', no: j.JobID + '-DR', store: j.Store, variant: 'outline', copies: ['Original for Customer', 'Duplicate for Office'],
       meta: [['Receipt No.', j.JobID + '-DR'], ['Job No.', j.JobID], ['Received', j.Date], ['Delivered', j.DeliveryDate || td()], ['Store', j.Store], ['Technician', j.Technician]],
       headExtra: gHx(j.JobID + '-DR', 'For service queries call <b>Service No. 9333117200</b> and quote Job No. <b>' + esc(j.JobID) + '</b>'), body:
-      gr0(gk('Customer Details', [['Name', j.Customer], ['Mobile', j.Phone], ['Email', gem(j.Email)], ['Address', fullAddr(j)]]), gtx(j.Problem, 'Problem Reported', gphotos(photos))) +
+      gr0(gk('Customer Details', [['Name', j.Customer], ['Mobile', fmtPhone(j.Phone)], ['Email', gem(j.Email)], ['Address', fullAddr(j)]]), gtx(j.Problem, 'Problem Reported', gphotos(photos))) +
       gItem(jobItem(j), j.Serial, warrCell(j)) +
       gr(gk('Payment', [['Payment status', j.Payment], ['Payment option', modeName(j.PaymentMode)], ['Job sheet returned', j.JobSheet === 'Yes' ? 'Yes' : '']]),
          gk('Amount', [[isUnrep(j) ? 'Service charge (not repaired)' : 'Final amount', amtRaw(j) ? money(amtRaw(j)) : (inw ? 'NO CHARGE' : '')]].concat(addonsOf(j).map(function (a) { return [a[0] === 'Antivirus' && j.AVEngineer ? 'Antivirus (by ' + j.AVEngineer + ')' : a[0], money(a[1])]; }), [['GST (18%)', j.GST ? money(j.GST) : ''], ['Total', has ? money(totalOf(j)) : '']]))) +

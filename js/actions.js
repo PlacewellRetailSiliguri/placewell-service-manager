@@ -3,16 +3,15 @@
 /* ---- other actions ---- */
 function whatsapp(type, id) {
   var rec = type === 'challans' ? byId(challans, 'ChallanID', id) : byId(jobs, 'JobID', id); if (!rec) return;
-  var digits = String(rec.Phone || '').replace(/\D/g, '');
-  if (digits.length === 12 && digits.indexOf('91') === 0) digits = digits.slice(2);
-  if (digits.length !== 10) return toast('This customer has no valid 10-digit mobile number');
+  var wn = waNum(rec.Phone);
+  if (!wn) return toast('This customer has no valid mobile number');
   var text;
   if (type === 'challans') text = 'Dear ' + rec.Customer + ', we have received your ' + rec.Product + ' at Placewell Retail (ref ' + rec.ChallanID + '). ' + NO_SHEET_RULE + ' Call ' + COMPANY.customerPhone + ' for any query. Thank you.' + AUTO_MSG;
   else {
     var s = rec.Status === 'Delivered' ? 'has been delivered. Thank you for choosing Placewell' : (rec.Status === 'In Progress' ? 'is under repair' : 'has been received and is in our queue');
     text = 'Dear ' + rec.Customer + ', your ' + rec.Product + ' (job ' + rec.JobID + ') ' + s + '. ' + (rec.Status === 'Delivered' ? '' : NO_SHEET_RULE + ' ') + 'Call ' + COMPANY.customerPhone + ' for any query. - Placewell Retail' + AUTO_MSG;
   }
-  window.open('https://wa.me/91' + digits + '?text=' + encodeURIComponent(text), '_blank', 'noopener');
+  window.open('https://wa.me/' + wn + '?text=' + encodeURIComponent(text), '_blank', 'noopener');
 }
 
 /* ---- follow-up card: overdue, stuck, ready-but-uncollected ---- */
@@ -70,16 +69,15 @@ function openReminder(id) {
 }
 function sendReminder(id) {
   var j = byId(jobs, 'JobID', id); if (!j) return;
-  var digits = String(j.Phone || '').replace(/\D/g, '');
-  if (digits.length === 12 && digits.indexOf('91') === 0) digits = digits.slice(2);
-  if (digits.length !== 10) return toast('This customer has no valid 10-digit mobile number');
+  var wn = waNum(j.Phone);
+  if (!wn) return toast('This customer has no valid mobile number');
   var msg = $('rm-msg').value.trim(); if (!msg) return toast('Message is empty');
-  window.open('https://wa.me/91' + digits + '?text=' + encodeURIComponent(msg), '_blank', 'noopener');
+  window.open('https://wa.me/' + wn + '?text=' + encodeURIComponent(msg), '_blank', 'noopener');
   closeModal();
   updRec('jobs', id, { LastReminder: td() }).then(function (rec) { replaceLocal('jobs', rec); renderAll(); }).catch(function () {});
 }
 /* ---- customer history (by mobile number) ---- */
-function last10(p) { var d = String(p || '').replace(/\D/g, ''); return d.length >= 10 ? d.slice(-10) : ''; }
+function last10(p) { var d = String(p || '').replace(/\D/g, ''); if (String(p || '').trim().charAt(0) === '+') return d; return d.length >= 10 ? d.slice(-10) : ''; }   // a number with a country code is compared whole
 function historyFor(phone, skipId) {
   var k = last10(phone); if (!k) return [];
   var out = jobs.filter(function (j) { return last10(j.Phone) === k && j.JobID !== skipId; });
@@ -87,7 +85,7 @@ function historyFor(phone, skipId) {
 }
 function showHist(p) {
   var box = $(p + '-hist'); if (!box) return;
-  var h = historyFor(v$(p + '-phone'));
+  var h = historyFor(phoneFull(p + '-phone'));
   if (!h.length) { box.hidden = true; box.innerHTML = ''; return; }
   box.hidden = false;
   box.innerHTML = '<b>Returning customer: ' + h.length + ' earlier job' + (h.length === 1 ? '' : 's') + '</b>' + h.slice(0, 3).map(function (j) { return '<div>' + esc(j.JobID) + ' &middot; ' + esc(j.Date) + ' &middot; ' + esc([j.Brand, j.Model || j.Product].filter(Boolean).join(' ')) + ' &middot; ' + esc(statusLabel(effStatus(j))) + (j.Problem ? ' &middot; ' + esc(String(j.Problem).slice(0, 40)) : '') + '</div>'; }).join('') + (h.length > 3 ? '<div>+ ' + (h.length - 3) + ' more</div>' : '');
@@ -118,11 +116,10 @@ function openPickup(id) {
 }
 function sendPickup(id) {
   var j = byId(jobs, 'JobID', id); if (!j) return;
-  var digits = String(j.Phone || '').replace(/\D/g, '');
-  if (digits.length === 12 && digits.indexOf('91') === 0) digits = digits.slice(2);
-  if (digits.length !== 10) return toast('This customer has no valid 10-digit mobile number');
+  var wn = waNum(j.Phone);
+  if (!wn) return toast('This customer has no valid mobile number');
   var msg = $('pk-msg').value.trim(); if (!msg) return toast('Message is empty');
-  window.open('https://wa.me/91' + digits + '?text=' + encodeURIComponent(msg), '_blank', 'noopener');
+  window.open('https://wa.me/' + wn + '?text=' + encodeURIComponent(msg), '_blank', 'noopener');
   closeModal();
   var upd = { LastReminder: td() }; if (!parseDMY(j.ReadyDate)) upd.ReadyDate = td();
   updRec('jobs', id, upd).then(function (rec) { replaceLocal('jobs', rec); renderAll(); }).catch(function () {});
