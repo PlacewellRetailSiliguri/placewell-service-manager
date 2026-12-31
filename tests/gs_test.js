@@ -20,7 +20,7 @@ const E=withCodes('ownercode1','staffcode1','techcode11');
 E.ctx.setAccessCodes();E.ctx.setupSheets();
 ok(Object.keys(E.props).every(k=>!/ownercode1|staffcode1|techcode11/.test(E.props[k])),'plain codes not stored');
 ok(!!E.sheets.ServiceJobs&&!!E.sheets.Challans&&!!E.sheets.VendorJobs&&!!E.sheets.ActivityLog,'4 tabs created');
-ok(E.sheets.ServiceJobs.d[0][0]==='JobID'&&E.sheets.ServiceJobs.d[0].length===48&&E.sheets.ServiceJobs.d[0][47]==='UpiRef'&&E.sheets.ServiceJobs.d[0][21]==='Store'&&E.sheets.ServiceJobs.d[0][28]==='GST'&&E.sheets.ServiceJobs.d[0][34]==='Email'&&E.sheets.ServiceJobs.d[0][36]==='LastReminder','job headers (new columns come after Store)');
+ok(E.sheets.ServiceJobs.d[0][0]==='JobID'&&E.sheets.ServiceJobs.d[0].length===49&&E.sheets.ServiceJobs.d[0][47]==='UpiRef'&&E.sheets.ServiceJobs.d[0][48]==='OtpPhone'&&E.sheets.ServiceJobs.d[0][21]==='Store'&&E.sheets.ServiceJobs.d[0][28]==='GST'&&E.sheets.ServiceJobs.d[0][34]==='Email'&&E.sheets.ServiceJobs.d[0][36]==='LastReminder','job headers (new columns come after Store)');
 const PH=()=>{const j='data:image/jpeg;base64,'+Buffer.from([255,216,255,224,0,16,74,70,73,70]).toString('base64');return{front:j,back:j,left:j,right:j}};
 let _n=0;
 const P=(o)=>{ if(typeof o!=='string'&&o.action==='add'&&(o.type==='jobs'||o.type==='challans')&&o.data&&!o.strict){o=JSON.parse(JSON.stringify(o)); if(!o.data.Photos)o.data.Photos=PH(); if(!o.data.Email&&!o.data.Phone)o.data.Phone=o.data.Phone; o.data.ForceShared="Yes"; o.code=O;}
@@ -170,6 +170,11 @@ ok(!up({PartsCost:'300'},T).ok,'tech cannot enter parts cost');
 ok(up({PaymentMode:'UPI'}).ok,'set UPI mode');
 { const r=up({UpiRef:'  t2512-3456 7890ab '}); ok(r.ok&&r.record.UpiRef==='T25123456 7890AB'.replace(' ',''),'UPI ID cleaned and upper-cased'); }
 ok(!up({UpiRef:'12'}).ok&&!up({UpiRef:'bad id!!!!!!'}).ok,'bad UPI ID refused');
+{ const r=up({OtpPhone:'+91 98111-22233'}); ok(r.ok&&r.record.OtpPhone==='9811122233','OTP WhatsApp number cleaned to 10 digits');
+  ok(!up({OtpPhone:'12345'}).ok&&!up({OtpPhone:'0353-2510000'}).ok,'bad or landline OTP number refused');
+  ok(up({OtpPhone:''}).ok&&up({OtpPhone:''}).record.OtpPhone==='','OTP number can be cleared');
+  ok(!P({code:T,action:'update',type:'jobs',id:gid,data:{OtpPhone:'9811122233'}}).ok,'technician cannot set the OTP number');
+  const n=P({code:S,action:'add',type:'jobs',data:{Customer:'Otp Test',Phone:'9800077777',Product:'Phone',OtpPhone:'9811199999'}}); ok(n.ok&&n.record.OtpPhone==='9811199999','OTP number saved with a new job'); }
 { const o=P({code:S,action:'add',type:'jobs',data:{Customer:'Dup Test',Phone:'9800088888',Product:'Phone'}}).record;
   const r=P({code:S,action:'update',type:'jobs',id:o.JobID,data:{PaymentMode:'UPI',UpiRef:'T25123456 7890AB'}});
   ok(!r.ok&&/already recorded/.test(r.error||''),'same UPI ID cannot be used on two jobs');

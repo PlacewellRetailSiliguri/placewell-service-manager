@@ -97,6 +97,6 @@ document.addEventListener('change', function (e) {
 });
 document.addEventListener('change', function (e) {
   if (e.target.classList && e.target.classList.contains('phin')) onPhotoPicked(e.target); });
-document.addEventListener('input', function (e) { var t = e.target.id; if (t === 'f-phone' || t === 'e-phone' || t === 'c-phone') cleanPhoneBox(e.target); if (t === 'f-phone') showHist('f'); else if (t === 'c-phone') showHist('c'); });
+document.addEventListener('input', function (e) { var t = e.target.id; if (t === 'f-phone' || t === 'e-phone' || t === 'c-phone' || t === 'f-otp' || t === 'e-otp') cleanPhoneBox(e.target); if (t === 'f-phone') showHist('f'); else if (t === 'c-phone') showHist('c'); });
 document.addEventListener('visibilitychange', function () { if (!document.hidden && LIVE && CODE) { syncAll(true); checkUpdate(); } });
 setInterval(function () { if (!document.hidden && LIVE && CODE && !$('ov').classList.contains('on')) syncAll(true); }, 90000);

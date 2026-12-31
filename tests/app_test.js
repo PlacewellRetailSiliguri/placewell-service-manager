@@ -31,7 +31,7 @@ async function demo(){
   ok(!w.document.querySelector('[data-act=pickup]'),'modal closed after pickup');
   await sleep(60);
   ok(!w.document.getElementById('fup').hidden&&/Ready but not collected/.test(w.document.getElementById('fup').textContent),'follow-up card lists the ready job');
-  ok(/App v12.59 /.test(w.document.getElementById('ver').textContent),'app version label shown');
+  ok(/App v12.60 /.test(w.document.getElementById('ver').textContent),'app version label shown');
   click(w,'.rb[data-act=remind]');ok(/gentle reminder/.test(w.document.getElementById('rm-msg').value)&&/days? remain|collection period/.test(w.document.getElementById('rm-msg').value),'reminder text mentions the 25-day rule');
   click(w,'[data-act=sendReminder]');ok(/^https:\/\/wa\.me\/91\d{10}/.test(waUrl)&&/reminder/.test(decodeURIComponent(waUrl)),'reminder opens WhatsApp');
   w.open=ow;
@@ -49,6 +49,11 @@ async function demo(){
   sel.value='All';sel.dispatchEvent(new w.Event('change',{bubbles:true}));
   click(w,'[data-act=newJob]');setv(w,'f-cust','Store Test');setv(w,'f-prodsel','Mobile');setv(w,'f-phone','9800033333');setv(w,'f-store','City Centre');click(w,'[data-act=saveJob]');await sleep(30);
   ok(/City Centre/.test(w.document.getElementById('mc').textContent),'new job saved with chosen store');
+  { w.closeModal();click(w,'[data-act=newJob]');setv(w,'f-cust','Otp Person');setv(w,'f-prodsel','Mobile');setv(w,'f-phone','9800044441');setv(w,'f-otp','12345');click(w,'[data-act=saveJob]');await sleep(30);
+    ok(!w.jobs.some(j=>j.Customer==='OTP PERSON'||j.Customer==='Otp Person'),'a bad OTP number stops the job from saving');
+    setv(w,'f-otp','98111 22233');click(w,'[data-act=saveJob]');await sleep(40);
+    const oj=w.jobs.find(j=>/otp person/i.test(j.Customer));ok(oj&&oj.OtpPhone==='9811122233','job saved with the optional OTP WhatsApp number');
+    if(oj){w.openJob(oj.JobID);ok(/OTP WhatsApp no\./.test(w.document.getElementById('mc').textContent)&&/9811122233/.test(w.document.getElementById('mc').textContent),'job detail shows the OTP number');} w.closeModal(); }
   click(w,'[data-act=close]');
   // print doc
   let printed='';w.open=()=>({document:{open(){},write(h){printed=h},close(){}},focus(){},print(){}});

@@ -18,7 +18,7 @@
  */
 
 var TZ = 'Asia/Kolkata';
-var BACKEND_VERSION = 'v12.15 delivered-on-date 2026-12-31';   // open your /exec link in a browser: it should show this
+var BACKEND_VERSION = 'v12.16 otp-number 2026-12-31';   // open your /exec link in a browser: it should show this
 var MAX_BODY = 20000;                 // characters; rejects oversized requests (normal requests)
 var MAX_BODY_PHOTO = 4000000;         // a new job with its 4 intake photos
 var PHOTOS_REQUIRED = false;    // false = photos optional (any of the 4 may be sent). Set true to make all 4 compulsory again
@@ -42,15 +42,15 @@ var CFG = {
       'Status', 'DeliveryDate', 'ChallanNo', 'Remarks', 'CreatedByRole', 'CreatedAt', 'UpdatedAt', 'Store',
       'Model', 'IDType', 'Warranty', 'PartCheck', 'JobSheet', 'PaymentMode', 'GST',
       'Landmark', 'City', 'District', 'State', 'Pincode', 'Email', 'ReadyDate', 'LastReminder', 'PhotoFolder',
-      'PurchaseBillNo', 'PurchaseDate', 'Antivirus', 'AMC', 'RenewDate', 'AVEngineer', 'Outcome', 'ServiceCharge', 'PartsCost', 'UpiRef'],
+      'PurchaseBillNo', 'PurchaseDate', 'Antivirus', 'AMC', 'RenewDate', 'AVEngineer', 'Outcome', 'ServiceCharge', 'PartsCost', 'UpiRef', 'OtpPhone'],
     photos: true,
     add: ['Date', 'DueDate', 'Customer', 'Phone', 'Address', 'Product', 'Brand', 'Serial',
       'Problem', 'Technician', 'Estimate', 'Remarks', 'Store', 'Model', 'IDType', 'Warranty',
-      'Landmark', 'City', 'District', 'State', 'Pincode', 'Email', 'PurchaseBillNo', 'PurchaseDate', 'Antivirus', 'AMC', 'AVEngineer'],
+      'Landmark', 'City', 'District', 'State', 'Pincode', 'Email', 'PurchaseBillNo', 'PurchaseDate', 'Antivirus', 'AMC', 'AVEngineer', 'OtpPhone'],
     update: ['Date', 'DueDate', 'Customer', 'Phone', 'Address', 'Product', 'Brand', 'Serial', 'Problem',
       'Technician', 'Estimate', 'FinalAmount', 'Payment', 'Status', 'DeliveryDate', 'Remarks', 'Store',
       'Model', 'IDType', 'Warranty', 'PartCheck', 'JobSheet', 'PaymentMode',
-      'Landmark', 'City', 'District', 'State', 'Pincode', 'Email', 'ReadyDate', 'LastReminder', 'PurchaseBillNo', 'PurchaseDate', 'Antivirus', 'AMC', 'RenewDate', 'AVEngineer', 'Outcome', 'ServiceCharge', 'PartsCost', 'UpiRef'],
+      'Landmark', 'City', 'District', 'State', 'Pincode', 'Email', 'ReadyDate', 'LastReminder', 'PurchaseBillNo', 'PurchaseDate', 'Antivirus', 'AMC', 'RenewDate', 'AVEngineer', 'Outcome', 'ServiceCharge', 'PartsCost', 'UpiRef', 'OtpPhone'],
     required: ['Customer', 'Phone', 'Product'],
     enums: { Outcome: ['Repaired', 'Unrepaired'], Status: ['Pending', 'In Progress', 'Delivered'], Payment: ['Due', 'Advance', 'Paid'], Store: STORES,
       IDType: ['IMEI', 'Serial'], Warranty: ['In Warranty', 'Out of Warranty'], JobSheet: ['Yes'], PaymentMode: ['Cash', 'UPI', 'Credit Card', 'Debit Card'] },
@@ -105,7 +105,7 @@ var LOG_HEADERS = ['Timestamp', 'Role', 'Action', 'Type', 'RecordID', 'Details']
 var FIELD_TYPE = {
   Date: 'date', DueDate: 'date', DeliveryDate: 'date', SentDate: 'date',
   ExpectedReturn: 'date', ActualReturn: 'date', ReadyDate: 'date', LastReminder: 'date', PurchaseDate: 'date', RenewDate: 'date',
-  Phone: 'phone', VendorContact: 'phone', Serial: 'serial', Pincode: 'pin', Email: 'email',
+  Phone: 'phone', OtpPhone: 'phone', VendorContact: 'phone', Serial: 'serial', Pincode: 'pin', Email: 'email',
   Estimate: 'num', FinalAmount: 'num', Advance: 'num', VendorCharge: 'num', Antivirus: 'num', AMC: 'num', ServiceCharge: 'num', PartsCost: 'num', UpiRef: 'upiref'
 };
 var LONG_FIELDS = { Problem: 1, Remarks: 1, Address: 1, WorkDone: 1 };   // 300 chars; others 120
@@ -930,8 +930,8 @@ function normPhone_(key, s) {
   if (d.length === 12 && d.indexOf('91') === 0) d = d.slice(2);
   if (d.length === 11 && d.charAt(0) === '0' && /^[6-9]/.test(d.charAt(1))) d = d.slice(1);
   if (/^[6-9]\d{9}$/.test(d)) return d;
-  if (key !== 'Phone' && /^0\d{9,10}$/.test(d)) return d;   // only the vendor's contact may be a landline
-  throw user_(key === 'Phone' ? 'Phone must be a 10-digit mobile number' : key + ' must be a 10-digit mobile number (or a landline with STD code)');
+  if (key !== 'Phone' && key !== 'OtpPhone' && /^0\d{9,10}$/.test(d)) return d;   // only the vendor's contact may be a landline
+  throw user_(key === 'Phone' ? 'Phone must be a 10-digit mobile number' : key === 'OtpPhone' ? 'OTP WhatsApp number must be a 10-digit mobile number' : key + ' must be a 10-digit mobile number (or a landline with STD code)');
 }
 
 // Serial / IMEI. "N/A" is allowed. An IMEI is exactly 15 digits with a valid check digit.
