@@ -8,8 +8,8 @@ function showApp() {
   if ($('navBook')) $('navBook').hidden = !can('write');   // front desk and owner only
   if ($('navVen')) $('navVen').hidden = ROLE === 'tech';   // technicians do not deal with vendors
   $('login').hidden = true; $('app').hidden = false;
-  document.body.className = 'r-' + ROLE;
-  $('roleChip').textContent = LIVE ? roleName(ROLE) : 'Demo';
+  document.body.className = 'r-' + ROLE + (STORE_LOCK ? ' locked' : '');
+  $('roleChip').textContent = LIVE ? roleName(ROLE) + (STORE_LOCK ? ' · ' + STORE_LOCK : '') : 'Demo';
   var sv = lsGet('pw_filter'); storeFilter = STORE_LOCK || (STORES.indexOf(sv) >= 0 ? sv : 'All');
   var ss = $('storeSel'); ss.innerHTML = (STORE_LOCK ? [STORE_LOCK] : ['All'].concat(STORES)).map(function (x) { return '<option value="' + esc(x) + '">' + esc(x === 'All' ? 'All stores' : x) + '</option>'; }).join(''); ss.value = storeFilter; ss.disabled = !!STORE_LOCK;
   ss.onchange = function () { if (STORE_LOCK) return; storeFilter = ss.value; lsSet('pw_filter', storeFilter); renderAll(); };

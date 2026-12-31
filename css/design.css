@@ -115,3 +115,8 @@
 #e-upiw .hint,#d-upiw .hint{margin-top:8px}
 .nav span{white-space:nowrap}
 @media(max-width:340px){.nav span{font-size:10px;letter-spacing:0}.bottomnav{margin-left:6px;margin-right:6px}.nav{margin:3px 1px}}
+
+/* store-locked login: the store lives in the badge, no store selector */
+.locked .topbar .stlabel,.locked .topbar .storesel{display:none!important}
+.locked #roleChip{font-size:13px;padding:5px 12px;font-weight:700}
+@media(max-width:959px){.locked .topbar .chip{order:6;flex:1 1 0;min-width:0;max-width:none;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:12px 10px;font-size:14px}}
