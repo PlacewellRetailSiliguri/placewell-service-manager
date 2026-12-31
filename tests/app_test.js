@@ -31,7 +31,7 @@ async function demo(){
   ok(!w.document.querySelector('[data-act=pickup]'),'modal closed after pickup');
   await sleep(60);
   ok(!w.document.getElementById('fup').hidden&&/Ready but not collected/.test(w.document.getElementById('fup').textContent),'follow-up card lists the ready job');
-  ok(/App v12.44 /.test(w.document.getElementById('ver').textContent),'app version label shown');
+  ok(/App v12.45 /.test(w.document.getElementById('ver').textContent),'app version label shown');
   click(w,'.rb[data-act=remind]');ok(/gentle reminder/.test(w.document.getElementById('rm-msg').value)&&/days? remain|collection period/.test(w.document.getElementById('rm-msg').value),'reminder text mentions the 25-day rule');
   click(w,'[data-act=sendReminder]');ok(/^https:\/\/wa\.me\/91\d{10}/.test(waUrl)&&/reminder/.test(decodeURIComponent(waUrl)),'reminder opens WhatsApp');
   w.open=ow;
@@ -300,14 +300,14 @@ ok(/Intake photos/.test($('mc').textContent)&&!!w.document.querySelector('[data-
     w.jobs.length=0; const t0=w.dmyOf(w.dayStart(0)); const b=Object.assign({},keepJ[0],{Status:'Pending',Outcome:'',Technician:'',ReadyDate:'',Date:t0,DueDate:'01/01/30',Payment:'Due',PaymentMode:'',FinalAmount:'',DeliveryDate:'',UpiRef:''});
     w.jobs.push(Object.assign({},b,{JobID:'PW-9101',Technician:'ROHAN'}),Object.assign({},b,{JobID:'PW-9102',Technician:'BIMAL',Status:'In Progress'}),Object.assign({},b,{JobID:'PW-9103',Technician:''}),Object.assign({},b,{JobID:'PW-9104',Technician:'ROHAN',ReadyDate:t0}),Object.assign({},b,{JobID:'PW-9105',Status:'Delivered',DeliveryDate:t0,Payment:'Paid',PaymentMode:'UPI',FinalAmount:'500',Technician:'BIMAL'}));
     w.ROLE='staff'; w.renderAll(); const st=w.document.getElementById('stats').textContent;
-    ok(/Received today/.test(st)&&/Unassigned/.test(st)&&/Ready for pickup/.test(st)&&/Delivered today/.test(st)&&/Total Jobs/.test(st)&&/Unrepaired/.test(st)&&!/Collected today/.test(st),'staff dashboard: Today group + All jobs group (incl. Unrepaired), no money');
-    ok(/Front desk today/.test(w.document.getElementById('dHello').textContent)&&w.document.getElementById('renew').hidden===false&&/UPI payments with no transaction ID/.test(w.document.getElementById('fup').textContent),'staff dashboard: hello line, follow-up incl. UPI without ID');
+    ok(/Needs action/.test(st)&&/Unassigned/.test(st)&&/Ready for pickup/.test(st)&&/Total Jobs/.test(st)&&/Unrepaired/.test(st)&&!/Received today|Delivered today|Collected today/.test(st),'staff dashboard: Needs action + All jobs (incl. Unrepaired), no Today tiles (they live in the Day book)');
+    ok(/Front desk/.test(w.document.getElementById('dHello').textContent)&&!!w.document.querySelector('#dHello [data-act=book]')&&w.document.getElementById('renew').hidden===false&&/UPI payments with no transaction ID/.test(w.document.getElementById('fup').textContent),'staff dashboard: hello line, follow-up incl. UPI without ID');
     w.ROLE='tech'; w.ME='ROHAN'; w.renderAll(); const tt=w.document.getElementById('stats').textContent;
     ok(/My open jobs/.test(tt)&&/To start/.test(tt)&&/Finished, waiting for pickup/.test(tt)&&!/Payment pending/.test(tt)&&!/At Vendor/.test(tt),'technician dashboard: only work tiles');
     ok(w.document.querySelector('.stat[data-k=total] b').textContent==='2'&&w.document.getElementById('feed').textContent.indexOf('PW-9102')<0&&w.document.getElementById('feed').textContent.indexOf('PW-9101')>=0,'technician sees only their own jobs');
     ok(w.document.getElementById('fup').hidden&&w.document.getElementById('vcard').hidden&&w.document.getElementById('renew').hidden&&w.document.getElementById('money').hidden,'technician dashboard hides follow-up, vendors, renewals and money');
     w.ME=''; w.renderAll(); ok(/Choose your name/.test(w.document.getElementById('dHello').textContent),'technician without a name is asked to choose one');
-    w.ROLE='owner'; w.renderAll(); ok(/Total Jobs/.test(w.document.getElementById('stats').textContent)&&/Collected today/.test(w.document.getElementById('stats').textContent)&&/Rs\. 500/.test(w.document.getElementById('stats').textContent),'owner dashboard: Today group with money collected, plus All jobs');
+    w.ROLE='owner'; w.renderAll(); ok(/Total Jobs/.test(w.document.getElementById('stats').textContent)&&/Needs action/.test(w.document.getElementById('stats').textContent)&&!/Collected today|Received today/.test(w.document.getElementById('stats').textContent),'owner dashboard: Needs action + All jobs, no Today tiles');
     w.jobs.length=0; keepJ.forEach(x=>w.jobs.push(x)); w.ROLE=keep; w.ME=keepME; w.renderAll(); }
   // ---- v12.35: UPI transaction ID, Day Book, assign, My jobs ----
   { const t=w.dayStart(0), td=w.dmyOf(t);
@@ -451,9 +451,9 @@ ok(/Intake photos/.test($('mc').textContent)&&!!w.document.querySelector('[data-
     for(const m of ['UPI','Credit Card','Debit Card']){setv(w,'d-pay-mode',m);ok(/GST 18% Rs\. 207 = Total Rs\. 1,357/.test($('gsthint').textContent),m+': 18% GST '+$('gsthint').textContent);}
     $('d-sheet').checked=true;click(w,'[data-act=saveDeliver]');await sleep(150);
     r=S.d.find(x=>x[0]===id);ok(r[14]==='Delivered'&&r[27]==='Debit Card'&&r[28]==='207'&&r[40]==='50'&&r[41]==='100','delivery saved with server GST: '+JSON.stringify([r[27],r[28],r[40],r[41]]));
-    click(w,'[data-act=close]');click(w,'.stat[data-k=dtoday]');ok(!$('dashlist').hidden&&!!$('dashlist').querySelector('[data-id='+id+']')&&/Delivered \d\d\/\d\d\/\d\d/.test($('dashlist').textContent),'Delivered box opens a dated list');
+    click(w,'[data-act=close]');click(w,'.stat[data-k=done]');ok(!$('dashlist').hidden&&!!$('dashlist').querySelector('[data-id='+id+']')&&/Delivered \d\d\/\d\d\/\d\d/.test($('dashlist').textContent),'Delivered box opens a dated list');
     click(w,'#dashlist [data-id='+id+']');ok($('mc').textContent.includes(id)&&/Renewal due/.test($('mc').textContent),'row opens the job with its renewal date');click(w,'[data-act=close]');
-    click(w,'.stat[data-k=dtoday]');ok($('dashlist').hidden,'second click closes the list');
+    click(w,'.stat[data-k=done]');ok($('dashlist').hidden,'second click closes the list');
     const nx=new Date(new Date().getFullYear()+1,new Date().getMonth(),1),mk=nx.getFullYear()+'-'+String(nx.getMonth()+1).padStart(2,'0');
     const chip=$('renew').querySelector('[data-m="'+mk+'"]');ok(chip&&+chip.querySelector('b').textContent>=1&&$('renew').querySelectorAll('.ren').length>=13,'renewals counted month-wise');
     click(w,'[data-m="'+mk+'"]');ok(!!$('renew').querySelector('[data-id='+id+']')&&/Antivirus Rs\. 50( \(installed by ROHAN\))?, AMC Rs\. 100/.test($('renew').textContent),'month opens its renewal list');

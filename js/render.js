@@ -159,15 +159,13 @@ function renderDash() {
   var unasT = ['unassigned', cnt(function (j) { return open_(j) && !normTech(j.Technician); }), 'Unassigned'];
   var allT = [['total', jobs_.length, 'Total Jobs'], ['pending', c.Pending, 'Pending'], ['progress', c.Progress, 'In Progress'], ['done', c.Delivered, 'Delivered'], ['over', c.Overdue, 'Overdue'], ['unrep', unrepN, 'Unrepaired'], ['vendor', atV, 'At Vendor'],
     ['pay', cnt(function (j) { return j.Status === 'Delivered' && j.Payment !== 'Paid'; }), 'Payment pending']];
-  var collected = 0; jobs_.filter(delivT).forEach(function (j) { if (j.Payment === 'Paid' && hasBill(j)) collected += Number(totalOf(j)) || 0; });
   var G = tech ? [['', [['total', cnt(open_), 'My open jobs'], ['pending', c.Pending, 'To start'], ['progress', c.Progress, 'In progress'], ['over', c.Overdue, 'Overdue'], ['ready', readyN, 'Finished, waiting for pickup']]]]
-    : desk ? [['Today', [recvT, dlvT, rdyT, unasT]], ['All jobs', allT]]
-    : [['Today', [recvT, dlvT, ['collect', rs(collected), 'Collected today', 'book'], rdyT]], ['All jobs', allT]];
+    : [['Needs action', [rdyT, unasT]], ['All jobs', allT]];   // daily figures live in the Day book section
   var S = []; G.forEach(function (g) { S = S.concat(g[1]); });
   var hello = $('dHello');
   if (hello) {
     if (tech) hello.innerHTML = ME ? 'Hello <b>' + esc(ME) + '</b>. You have <b>' + cnt(open_) + '</b> open job' + (cnt(open_) === 1 ? '' : 's') + (c.Pending ? ', <b>' + c.Pending + '</b> to start' : '') + '. <button type="button" class="linkbtn" data-act="meOpen">Not you?</button>' : '<b>Choose your name</b> to see your jobs. <button type="button" class="linkbtn" data-act="meOpen">Choose</button>';
-    else if (desk) hello.innerHTML = 'Front desk today: <b>' + recvT[1] + '</b> received, <b>' + dlvT[1] + '</b> delivered, <b>' + readyN + '</b> waiting for pickup, <b>' + unasT[1] + '</b> without an engineer.';
+    else if (desk) hello.innerHTML = 'Front desk: <b>' + readyN + '</b> waiting for pickup, <b>' + unasT[1] + '</b> without an engineer. Daily figures are in <button type="button" class="linkbtn" data-act="book">Day book</button>.';
     else hello.textContent = '';
     hello.hidden = !hello.innerHTML;
   }
