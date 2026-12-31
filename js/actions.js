@@ -145,6 +145,6 @@ function askReview(id) {
 function offerReview(id) {
   var j = byId(jobs, 'JobID', id); if (!j || !reviewLinkOf(j) || !phone10(j.Phone) || isUnrep(j) || !can('write')) return;
   openModal('<div class="mh"><div class="mt">' + esc(id) + ' delivered</div></div>' +
-    '<p style="color:var(--ink2);margin:4px 0 14px">Optional: ask <b>' + esc(firstNameOf(j.Customer)) + '</b> for a Google review on WhatsApp. Best asked when the customer is happy.</p>' +
+    '<p style="color:var(--ink2);margin:4px 0 14px">Optional: ask <b>' + esc(firstNameOf(j.Customer)) + '</b> for a Google review on WhatsApp. Ask every customer, not only the happy ones.</p>' +
     '<button class="go" data-act="askReview" data-id="' + esc(id) + '">Ask for Google review</button><button class="no" data-act="close">Skip</button>');
 }
