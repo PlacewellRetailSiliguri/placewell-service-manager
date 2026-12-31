@@ -30,10 +30,17 @@ function openTechs() {
   var rows = L.map(function (r) {
     return '<tr><td>' + esc(r.n) + '</td><td>' + r.jobs + '</td><td>' + r.dlv + '</td><td>' + r.open + '</td><td>' + (r.dlv ? Math.round(r.unrep * 100 / r.dlv) + '%' : '-') + '</td><td>' + (r.dn ? (r.days / r.dn).toFixed(1) : '-') + '</td><td>' + esc(money(r.cash)) + '</td><td>' + (r.profit ? esc(money(r.profit)) : '-') + '</td></tr>';
   }).join('');
+  var cards = L.map(function (r) {
+    var st = function (l, v, c) { return '<div class="ts-s"><b' + (c ? ' class="' + c + '"' : '') + '>' + v + '</b><span>' + l + '</span></div>'; };
+    return '<div class="ts-c"><div class="ts-n">' + esc(r.n) + '</div><div class="ts-g">' +
+      st('Jobs', r.jobs) + st('Delivered', r.dlv) + st('Open', r.open, r.open ? 'w' : '') +
+      st('Unrepaired', r.dlv ? Math.round(r.unrep * 100 / r.dlv) + '%' : '-') + st('Avg days', r.dn ? (r.days / r.dn).toFixed(1) : '-') + st('Billed', esc(money(r.cash))) + '</div>' +
+      (r.profit ? '<div class="ts-p"><span>Profit</span><b>' + esc(money(r.profit)) + '</b></div>' : '') + '</div>';
+  }).join('');
   openModal('<div class="mh"><div class="mt">Technician scorecard</div></div>' +
     '<div class="ab"><button class="' + (techDays === 30 ? 'ap' : 'as') + '" data-act="techPeriod" data-v="30">Last 30 days</button><button class="' + (techDays === 0 ? 'ap' : 'as') + '" data-act="techPeriod" data-v="0">All time</button></div>' +
     '<p style="color:var(--ink3);font-size:12px;margin:8px 0">Jobs received in this period, grouped by technician. Days = average from received to delivered.</p>' +
-    (rows ? '<div class="tbl-scroll"><table class="reg"><thead><tr><th>Technician</th><th>Jobs</th><th>Delivered</th><th>Open</th><th>Unrepaired</th><th>Avg days</th><th>Billed</th><th>Profit</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '<div class="empty"><b>No jobs in this period</b></div>'));
+    (rows ? '<div class="ts-cards">' + cards + '</div><div class="tbl-scroll ts-table"><table class="reg"><thead><tr><th>Technician</th><th>Jobs</th><th>Delivered</th><th>Open</th><th>Unrepaired</th><th>Avg days</th><th>Billed</th><th>Profit</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '<div class="empty"><b>No jobs in this period</b></div>'));
 }
 
 /* =====================================================================
