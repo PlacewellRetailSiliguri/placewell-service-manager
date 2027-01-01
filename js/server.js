@@ -21,7 +21,7 @@ function explain(e) {
   if (/^Request too large/i.test(m)) m = OLD_BACKEND;
   if (/^DUPLICATE: /.test(m)) m = m.slice(11) + ' Use the same name or correct it.';
   if (/^Unknown action/i.test(m)) m = 'Your Google backend is an older version. In Apps Script: Deploy > Manage deployments > pencil icon > New version > Deploy.';
-  if (/^You cannot change (Model|IDType|Warranty|PartCheck|JobSheet|PaymentMode|Outcome|ServiceCharge|Antivirus|AMC|RenewDate|Landmark|City|District|State|Pincode|Email)/.test(m)) m = OLD_BACKEND;
+  if (/^You cannot change (Model|IDType|Warranty|PartCheck|JobSheet|PaymentMode|Outcome|ServiceCharge|Antivirus|AMC|RenewDate|Landmark|City|District|State|Pincode|Email|HoldReason|OtpPhone)/.test(m) || /^Unknown record type/.test(m)) m = OLD_BACKEND;
   if (!m || e.name === 'TypeError' || /fetch|network|reachable/i.test(m)) m = 'No connection. NOT saved. Please try again.';
   toast(m);
 }
@@ -39,8 +39,8 @@ function delRec(type, id) {
   if (!LIVE) { var L = listFor(type); L.splice(L.indexOf(byId(L, idCol(type), id)), 1); return Promise.resolve(); }
   return api('delete', { type: type, id: id });
 }
-function listFor(t) { return t === 'jobs' ? jobs : (t === 'challans' ? challans : vendors); }
-function idCol(t) { return t === 'jobs' ? 'JobID' : (t === 'challans' ? 'ChallanID' : 'VendorJobID'); }
+function listFor(t) { return t === 'jobs' ? jobs : (t === 'challans' ? challans : (t === 'buybacks' ? buybacks : vendors)); }
+function idCol(t) { return t === 'jobs' ? 'JobID' : (t === 'challans' ? 'ChallanID' : (t === 'buybacks' ? 'BuyBackID' : 'VendorJobID')); }
 
 function replaceLocal(type, rec) {
   var L = listFor(type), k = idCol(type);
@@ -59,7 +59,7 @@ function syncAll(quiet) {
   $('dot').className = 'dot syncing';
   return api('getAll').then(function (r) {
     ROLE = r.role; STORE_LOCK = r.store || '';
-    jobs = r.jobs.slice().reverse(); challans = r.challans.slice().reverse(); vendors = r.vendors.slice().reverse();
+    jobs = r.jobs.slice().reverse(); challans = r.challans.slice().reverse(); vendors = r.vendors.slice().reverse(); buybacks = (r.buybacks || []).slice().reverse();
     $('dot').className = 'dot'; renderAll(); if (!quiet) toast('Synced');
   }).catch(function (e) {
     $('dot').className = 'dot err';

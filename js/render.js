@@ -16,7 +16,7 @@ function monthBars() {
         return '<button type="button" class="mchip' + (c[2] ? ' on' : '') + '" data-act="mfSet" data-type="' + t + '" data-v="' + c[0] + '" aria-pressed="' + c[2] + '">' + c[1] + '</button>'; }).join('');
   });
 }
-function renderAll() { if ($('p-book') && $('p-book').classList.contains('on')) renderBookPage(); syncCols(); monthBars(); renderCompany(); if ($('techBtn')) $('techBtn').hidden = !can('owner'); renderFollowup(); renderDash(); renderJobs(); renderChallans(); renderVendors(); }
+function renderAll() { if ($('p-book') && $('p-book').classList.contains('on')) renderBookPage(); syncCols(); monthBars(); renderCompany(); if ($('techBtn')) $('techBtn').hidden = !can('owner'); renderFollowup(); renderDash(); renderJobs(); renderChallans(); renderVendors(); renderPending(); renderBuy(); }
 
 var dashSel = '', renSel = '';   // which dashboard box / renewal month is open
 function dateVal(s) { var d = parseDMY(s); return d ? d.getTime() : 0; }
@@ -147,7 +147,7 @@ function renderDash() {
   ['renew', 'vcard'].forEach(function (id) { if ($(id)) $(id).hidden = tech; });
   if ($('dash2')) $('dash2').className = 'dash2' + (tech ? ' one' : '');
   if ($('feedT')) $('feedT').textContent = tech ? 'My work, most urgent first' : 'Needs attention & recent jobs';
-  var c = { Pending: 0, Progress: 0, Delivered: 0, Overdue: 0 };
+  var c = { Pending: 0, Progress: 0, Delivered: 0, Overdue: 0, Hold: 0 };
   jobs_.forEach(function (j) { c[effStatus(j)]++; });
   var atV = vend_.filter(function (v) { return v.Status === 'At Vendor'; }).length;
   var unrepN = jobs_.filter(isUnrep).length;
@@ -235,7 +235,7 @@ function searchInfo(id, n, q, extra) {
   var c = el.parentNode.querySelector('.sclr'); if (c) c.hidden = !q;
 }
 function renderJobs() {
-  var q = $('sSearch').value.trim(), cnt = { All: 0, Pending: 0, 'In Progress': 0, Delivered: 0, Overdue: 0, Unassigned: 0, 'My jobs': 0 }, sc = {};
+  var q = $('sSearch').value.trim(), cnt = { All: 0, Pending: 0, 'In Progress': 0, 'On Hold': 0, Delivered: 0, Overdue: 0, Unassigned: 0, 'My jobs': 0 }, sc = {};
   if (ROLE === 'tech' && !ME && !meAsked && jobs.length) { meAsked = true; openMe(); }
   if (ROLE === 'tech' && ME && !meDefault) { meDefault = true; sFilter = 'My jobs'; }
   var base = jobs.filter(inStore).filter(function (j) {
@@ -248,7 +248,7 @@ function renderJobs() {
     }
     return ok;
   });
-  var tabs = ['All', 'Pending', 'In Progress', 'Delivered', 'Overdue'];
+  var tabs = ['All', 'Pending', 'In Progress', 'On Hold', 'Delivered', 'Overdue'];
   if (ROLE === 'tech') { if (ME) tabs.unshift('My jobs'); } else tabs.push('Unassigned');
   if (tabs.indexOf(sFilter) < 0) sFilter = 'All';
   $('sTabs').innerHTML = tabsHTML(tabs, sFilter, 'sf', cnt) + (ROLE === 'tech' ? '<button type="button" class="tab" data-act="meOpen">' + (ME ? 'Working as ' + esc(ME) + ' (change)' : 'Choose your name') + '</button>' : '');

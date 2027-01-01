@@ -18,7 +18,7 @@
  */
 
 var TZ = 'Asia/Kolkata';
-var BACKEND_VERSION = 'v12.16 otp-number-nepal-bhutan 2026-12-31';   // open your /exec link in a browser: it should show this
+var BACKEND_VERSION = 'v12.17 buyback-hold 2026-01-01';   // open your /exec link in a browser: it should show this
 var MAX_BODY = 20000;                 // characters; rejects oversized requests (normal requests)
 var MAX_BODY_PHOTO = 4000000;         // a new job with its 4 intake photos
 var PHOTOS_REQUIRED = false;    // false = photos optional (any of the 4 may be sent). Set true to make all 4 compulsory again
@@ -42,7 +42,7 @@ var CFG = {
       'Status', 'DeliveryDate', 'ChallanNo', 'Remarks', 'CreatedByRole', 'CreatedAt', 'UpdatedAt', 'Store',
       'Model', 'IDType', 'Warranty', 'PartCheck', 'JobSheet', 'PaymentMode', 'GST',
       'Landmark', 'City', 'District', 'State', 'Pincode', 'Email', 'ReadyDate', 'LastReminder', 'PhotoFolder',
-      'PurchaseBillNo', 'PurchaseDate', 'Antivirus', 'AMC', 'RenewDate', 'AVEngineer', 'Outcome', 'ServiceCharge', 'PartsCost', 'UpiRef', 'OtpPhone'],
+      'PurchaseBillNo', 'PurchaseDate', 'Antivirus', 'AMC', 'RenewDate', 'AVEngineer', 'Outcome', 'ServiceCharge', 'PartsCost', 'UpiRef', 'OtpPhone', 'HoldReason'],
     photos: true,
     add: ['Date', 'DueDate', 'Customer', 'Phone', 'Address', 'Product', 'Brand', 'Serial',
       'Problem', 'Technician', 'Estimate', 'Remarks', 'Store', 'Model', 'IDType', 'Warranty',
@@ -50,9 +50,9 @@ var CFG = {
     update: ['Date', 'DueDate', 'Customer', 'Phone', 'Address', 'Product', 'Brand', 'Serial', 'Problem',
       'Technician', 'Estimate', 'FinalAmount', 'Payment', 'Status', 'DeliveryDate', 'Remarks', 'Store',
       'Model', 'IDType', 'Warranty', 'PartCheck', 'JobSheet', 'PaymentMode',
-      'Landmark', 'City', 'District', 'State', 'Pincode', 'Email', 'ReadyDate', 'LastReminder', 'PurchaseBillNo', 'PurchaseDate', 'Antivirus', 'AMC', 'RenewDate', 'AVEngineer', 'Outcome', 'ServiceCharge', 'PartsCost', 'UpiRef', 'OtpPhone'],
+      'Landmark', 'City', 'District', 'State', 'Pincode', 'Email', 'ReadyDate', 'LastReminder', 'PurchaseBillNo', 'PurchaseDate', 'Antivirus', 'AMC', 'RenewDate', 'AVEngineer', 'Outcome', 'ServiceCharge', 'PartsCost', 'UpiRef', 'OtpPhone', 'HoldReason'],
     required: ['Customer', 'Phone', 'Product'],
-    enums: { Outcome: ['Repaired', 'Unrepaired'], Status: ['Pending', 'In Progress', 'Delivered'], Payment: ['Due', 'Advance', 'Paid'], Store: STORES,
+    enums: { Outcome: ['Repaired', 'Unrepaired'], Status: ['Pending', 'In Progress', 'On Hold', 'Delivered'], Payment: ['Due', 'Advance', 'Paid'], Store: STORES,
       IDType: ['IMEI', 'Serial'], Warranty: ['In Warranty', 'Out of Warranty'], JobSheet: ['Yes'], PaymentMode: ['Cash', 'UPI', 'Credit Card', 'Debit Card'] },
     fixed: { FinalAmount: '', Payment: 'Due', Status: 'Pending', DeliveryDate: '' },
     defaults: function () { return { Date: today_(), Store: STORES[0] }; },
@@ -96,6 +96,33 @@ var CFG = {
     enums: { Status: ['At Vendor', 'Received Back', 'Delivered'], Store: STORES },
     fixed: { ActualReturn: '', WorkDone: '', Status: 'At Vendor' },
     defaults: function () { return { SentDate: today_(), Store: STORES[0] }; }
+  },
+  // Second-hand devices bought from customers and sold again
+  buybacks: {
+    sheet: 'BuyBacks', idCol: 'BuyBackID', prefix: 'PW-B-', start: 1,
+    headers: ['BuyBackID', 'Date', 'Store', 'Category', 'SellerName', 'SellerPhone', 'SellerIDType', 'SellerIDNo',
+      'Brand', 'Model', 'IDType', 'Serial', 'Processor', 'RAM', 'Storage', 'Screen', 'Graphics', 'OS',
+      'Condition', 'Accessories', 'Notes', 'PricePaid', 'PayMode', 'AskingPrice', 'Status',
+      'SoldDate', 'BuyerName', 'BuyerPhone', 'SalePrice', 'SaleWarranty', 'CreatedByRole', 'CreatedAt', 'UpdatedAt'],
+    add: ['Date', 'Store', 'Category', 'SellerName', 'SellerPhone', 'SellerIDType', 'SellerIDNo',
+      'Brand', 'Model', 'IDType', 'Serial', 'Processor', 'RAM', 'Storage', 'Screen', 'Graphics', 'OS',
+      'Condition', 'Accessories', 'Notes', 'PricePaid', 'PayMode', 'AskingPrice'],
+    update: ['Date', 'Category', 'SellerName', 'SellerPhone', 'SellerIDType', 'SellerIDNo',
+      'Brand', 'Model', 'IDType', 'Serial', 'Processor', 'RAM', 'Storage', 'Screen', 'Graphics', 'OS',
+      'Condition', 'Accessories', 'Notes', 'PricePaid', 'PayMode', 'AskingPrice', 'Status',
+      'SoldDate', 'BuyerName', 'BuyerPhone', 'SalePrice', 'SaleWarranty', 'Store'],
+    required: ['SellerName', 'SellerPhone', 'Category', 'Model', 'PricePaid'],
+    enums: {
+      Category: ['Laptop', 'Desktop', 'Mobile', 'Tablet', 'Other'],
+      SellerIDType: ['Aadhaar', 'PAN', 'Voter ID', 'Driving Licence', 'Passport', 'Other'],
+      Condition: ['Excellent', 'Good', 'Fair', 'Poor'],
+      PayMode: ['Cash', 'UPI', 'Bank transfer'],
+      Status: ['In Stock', 'Sold'],
+      IDType: ['IMEI', 'Serial'],
+      Store: STORES
+    },
+    fixed: { Status: 'In Stock', SoldDate: '', BuyerName: '', BuyerPhone: '', SalePrice: '', SaleWarranty: '' },
+    defaults: function () { return { Date: today_(), Store: STORES[0] }; }
   }
 };
 
@@ -105,10 +132,10 @@ var LOG_HEADERS = ['Timestamp', 'Role', 'Action', 'Type', 'RecordID', 'Details']
 var FIELD_TYPE = {
   Date: 'date', DueDate: 'date', DeliveryDate: 'date', SentDate: 'date',
   ExpectedReturn: 'date', ActualReturn: 'date', ReadyDate: 'date', LastReminder: 'date', PurchaseDate: 'date', RenewDate: 'date',
-  Phone: 'phone', OtpPhone: 'phone', VendorContact: 'phone', Serial: 'serial', Pincode: 'pin', Email: 'email',
-  Estimate: 'num', FinalAmount: 'num', Advance: 'num', VendorCharge: 'num', Antivirus: 'num', AMC: 'num', ServiceCharge: 'num', PartsCost: 'num', UpiRef: 'upiref'
+  Phone: 'phone', OtpPhone: 'phone', SellerPhone: 'phone', BuyerPhone: 'phone', VendorContact: 'phone', Serial: 'serial', Pincode: 'pin', Email: 'email',
+  Estimate: 'num', FinalAmount: 'num', Advance: 'num', VendorCharge: 'num', Antivirus: 'num', AMC: 'num', ServiceCharge: 'num', PartsCost: 'num', PricePaid: 'num', AskingPrice: 'num', SalePrice: 'num', SoldDate: 'date', UpiRef: 'upiref'
 };
-var LONG_FIELDS = { Problem: 1, Remarks: 1, Address: 1, WorkDone: 1 };   // 300 chars; others 120
+var LONG_FIELDS = { Problem: 1, Remarks: 1, Address: 1, WorkDone: 1, Notes: 1 };   // 300 chars; others 120
 
 // What each access level may do.
 //   owner : everything, including delete
@@ -521,7 +548,8 @@ function handle_(req) {
     case 'getAll':
       return {
         ok: true, role: role, store: SCOPE_, reviewLinks: scopedLinks_(reviewLinks_()),
-        jobs: maskCost_(role, scoped_(readAll_(CFG.jobs))), challans: scoped_(readAll_(CFG.challans)), vendors: scoped_(readAll_(CFG.vendors))
+        jobs: maskCost_(role, scoped_(readAll_(CFG.jobs))), challans: scoped_(readAll_(CFG.challans)), vendors: scoped_(readAll_(CFG.vendors)),
+        buybacks: role === 'tech' ? [] : scoped_(readAll_(CFG.buybacks))   // technicians do not see second-hand purchases
       };
     case 'getSettings':
       if (role !== 'owner') throw user_('Only the owner can open settings');
@@ -645,7 +673,7 @@ function update_(role, type, id, data) {
   keys.forEach(function (k) {
     if (allowed.indexOf(k) < 0) throw user_('You cannot change ' + k);
   });
-  if ('Date' in data && role !== 'owner') throw user_('Only the owner can change the entry date');
+  if ((type === 'jobs' || type === 'challans') && 'Date' in data && role !== 'owner') throw user_('Only the owner can change the entry date');
   if ('Date' in data && !String(data.Date).trim()) throw user_('Entry date cannot be empty');
   if ('DeliveryDate' in data && String(data.DeliveryDate).trim() && role !== 'owner') throw user_('Only the owner can set the delivery date');
   var clean = {};
@@ -660,6 +688,17 @@ function update_(role, type, id, data) {
   if (type === 'jobs' && clean.Status === 'Delivered' && !clean.DeliveryDate) clean.DeliveryDate = today_();
   if (type === 'jobs' && clean.DeliveryDate && dmyNum_(clean.DeliveryDate) > dmyNum_(today_())) throw user_('Delivery date cannot be in the future');
   if (type === 'vendors' && clean.Status === 'Received Back' && !clean.ActualReturn) clean.ActualReturn = today_();
+  if (type === 'jobs' && 'Status' in clean) {                        // On Hold needs a reason; any other status clears it
+    if (clean.Status === 'On Hold') {
+      if (role === 'tech') throw user_('Only the front desk can put a job on hold');
+      if (!clean.HoldReason) throw user_('Choose why the job is on hold');
+    } else if (!('HoldReason' in clean)) clean.HoldReason = '';
+  }
+  if (type === 'buybacks' && clean.Status === 'Sold') {
+    if (!clean.SalePrice) throw user_('Enter the selling price');
+    if (!clean.BuyerName) throw user_('Enter the buyer\'s name');
+    if (!clean.SoldDate) clean.SoldDate = today_();
+  }
 
   var sh = sheetFor_(cfg);
   var rowIdx = findRow_(sh, cfg, id);
@@ -938,8 +977,8 @@ function normPhone_(key, s) {
   if (d.length === 12 && d.indexOf('91') === 0) d = d.slice(2);
   if (d.length === 11 && d.charAt(0) === '0' && /^[6-9]/.test(d.charAt(1))) d = d.slice(1);
   if (/^[6-9]\d{9}$/.test(d)) return d;
-  if (key !== 'Phone' && key !== 'OtpPhone' && /^0\d{9,10}$/.test(d)) return d;   // only the vendor's contact may be a landline
-  throw user_(key === 'Phone' ? 'Phone must be a 10-digit mobile number (India), or a Nepal (+977) or Bhutan (+975) mobile' : key === 'OtpPhone' ? 'OTP WhatsApp number must be a 10-digit mobile number' : key + ' must be a 10-digit mobile number (or a landline with STD code)');
+  if (key !== 'Phone' && key !== 'OtpPhone' && key !== 'SellerPhone' && key !== 'BuyerPhone' && /^0\d{9,10}$/.test(d)) return d;   // only the vendor's contact may be a landline
+  throw user_(key === 'Phone' || key === 'SellerPhone' || key === 'BuyerPhone' ? 'Phone must be a 10-digit mobile number (India), or a Nepal (+977) or Bhutan (+975) mobile' : key === 'OtpPhone' ? 'OTP WhatsApp number must be a 10-digit mobile number' : key + ' must be a 10-digit mobile number (or a landline with STD code)');
 }
 
 // Serial / IMEI. "N/A" is allowed. An IMEI is exactly 15 digits with a valid check digit.

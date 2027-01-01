@@ -310,7 +310,7 @@ function pVPay(id) {
 }
 function pReport() {
   var L = jobs.filter(inStore), st = storeFilter !== 'All' ? storeFilter : '';
-  var c = { Pending: 0, Progress: 0, Delivered: 0, Overdue: 0 }; L.forEach(function (j) { c[effStatus(j)]++; });
+  var c = { Pending: 0, Progress: 0, Delivered: 0, Overdue: 0, Hold: 0 }; L.forEach(function (j) { c[effStatus(j)]++; });
   var rows = L.map(function (j) { return [H('<b>' + esc(j.JobID) + '</b>'), j.Date, j.Customer, j.Product, j.Technician, hasBill(j) ? totalOf(j).toLocaleString('en-IN') : '', H('<b>' + esc(statusLabel(effStatus(j))) + '</b>'), j.DueDate]; });
   printHTML(gDoc({ title: 'Register Report', no: td(), store: st, variant: 'light', copies: ['Office Copy'], foot: 'Service register',
     meta: [['Date', td()], ['Store', st || 'All stores'], ['Total jobs', String(L.length)]], body:

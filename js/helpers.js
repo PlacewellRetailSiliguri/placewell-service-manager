@@ -40,11 +40,12 @@ function byId(list, key, id) {
 }
 function effStatus(j) {
   if (j.Status === 'Delivered') return 'Delivered';
+  if (j.Status === 'On Hold') return 'Hold';   // parked on purpose: never counted as overdue
   var due = parseDMY(j.DueDate), t = new Date(); t.setHours(0, 0, 0, 0);
   if (due && due < t) return 'Overdue';
   return j.Status === 'In Progress' ? 'Progress' : 'Pending';
 }
-function statusLabel(k) { return k === 'Progress' ? 'In Progress' : k; }
+function statusLabel(k) { return k === 'Progress' ? 'In Progress' : (k === 'Hold' ? 'On Hold' : k); }
 function badge(k) { return '<span class="badge b-' + esc(k) + '">' + esc(statusLabel(k)) + '</span>'; }
 function daysBetween(a, b) { return a && b ? Math.max(0, Math.round((b - a) / 86400000)) : null; }
 function vendorProgress(v) {

@@ -4,7 +4,7 @@
    FLOATING BUTTON + ADD TO HOME SCREEN
    ===================================================================== */
 function setFab(page) {
-  var f = $('fab'), m = { dash: ['newJob', 'New Job'], job: ['newJob', 'New Job'], chal: ['newChallan', 'New Challan'], ven: ['newVendor', 'Send to Vendor'] }[page] || ['newJob', 'New Job'];
+  var f = $('fab'), m = { dash: ['newJob', 'New Job'], job: ['newJob', 'New Job'], chal: ['newChallan', 'New Challan'], ven: ['newVendor', 'Send to Vendor'], pend: ['newJob', 'New Job'], buy: ['newBuy', 'Buy a device'] }[page] || ['newJob', 'New Job'];
   f.setAttribute('data-act', m[0]); $('fabLbl').textContent = m[1]; f.hidden = page === 'sup' || page === 'book';
 }
 var deferredPrompt = null;

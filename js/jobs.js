@@ -49,7 +49,7 @@ function openJob(id) {
   var write = can('write');
   openModal('<div class="mh"><div class="mt">' + esc(j.JobID) + '</div>' + badge(k) + '</div>' +
     sec('Customer', kv('Store', j.Store || '-') + kv('Name', j.Customer) + kv('Phone', fmtPhone(j.Phone), 'mono') + (j.OtpPhone ? kv('OTP WhatsApp no.', fmtPhone(j.OtpPhone), 'mono') : '') + (fullAddr(j) ? kv('Address', fullAddr(j), '', true) : '') + (j.Email ? kv('Email', j.Email) : '')) +
-    sec('Product', kv('Product', j.Product) + kv('Brand', j.Brand) + kv('Model', j.Model) + kv(j.IDType === 'IMEI' ? 'IMEI' : 'Serial no.', j.Serial, 'mono') + kv('Warranty', j.Warranty) + (j.PurchaseBillNo ? kv('Purchase bill', j.PurchaseBillNo) + kv('Purchase date', j.PurchaseDate) : '') + kv('Technician', j.Technician || 'Unassigned') + kv('Problem', j.Problem, '', true) + (j.Remarks ? kv('Remarks', j.Remarks, '', true) : '')) +
+    sec('Product', kv('Product', j.Product) + kv('Brand', j.Brand) + kv('Model', j.Model) + kv(j.IDType === 'IMEI' ? 'IMEI' : 'Serial no.', j.Serial, 'mono') + kv('Warranty', j.Warranty) + (j.PurchaseBillNo ? kv('Purchase bill', j.PurchaseBillNo) + kv('Purchase date', j.PurchaseDate) : '') + kv('Technician', j.Technician || 'Unassigned') + (j.Status === 'On Hold' ? kv('On hold', j.HoldReason || 'No reason recorded', '', true) : '') + kv('Problem', j.Problem, '', true) + (j.Remarks ? kv('Remarks', j.Remarks, '', true) : '')) +
     sec('Dates & money', kv('Received', j.Date, 'mono') + kv('Due', j.DueDate, 'mono') + (resultOf(j) ? kv('Repair result', resultOf(j)) : '') + (isUnrep(j) ? kv('Service charge', money(j.ServiceCharge), 'mono') : kv('Final amount', money(j.FinalAmount), 'mono')) + addonsOf(j).map(function (a) { return kv(a[0], money(a[1]), 'mono'); }).join('') + (can('owner') && j.PartsCost !== '' && j.PartsCost != null ? kv('Parts cost', money(j.PartsCost), 'mono') + (profitOf(j) !== '' ? kv('Profit (before GST)', money(profitOf(j)), 'mono') : '') : '') + kv('Payment', j.Payment) + kv('Payment option', modeName(j.PaymentMode)) + (j.UpiRef ? kv('UPI transaction ID', j.UpiRef, 'mono') : '') + kv('GST (18%)', j.GST ? money(j.GST) : '', 'mono') + kv('Total', hasBill(j) ? money(totalOf(j)) : '', 'mono') + (renewDue(j) ? kv('Renewal due', fmt(renewDue(j)), 'mono') : '') + kv('Delivered', j.DeliveryDate, 'mono')) +
     (j.PartCheck ? sec('Part check', parseParts(j.PartCheck).map(function (r) { return kv(r.n, r.s + (r.t ? ' - ' + r.t : '')); }).join('')) : '') +
     (j.PhotoFolder ? '<div class="ds"><div class="dt">Intake photos</div><div class="ab"><button class="as" data-act="photos" data-id="' + esc(id) + '">View photos</button>' + (ROLE === 'owner' ? '<a class="ag" data-act="noop" target="_blank" rel="noopener" href="' + esc(j.PhotoFolder) + '">Open in Drive</a>' : '') + '</div></div>' : sec('Intake photos', kv('Photos', 'None'))) +
@@ -70,11 +70,13 @@ function openJob(id) {
 }
 function pItem(act, id, t, s) { return '<div class="pi" data-act="' + act + '" data-id="' + esc(id) + '"><span class="pic">' + ic('printer') + '</span><div><b>' + esc(t) + '</b><small>' + esc(s) + '</small></div></div>'; }
 
+var HOLD_REASONS = ['Waiting for spare part', 'Waiting for customer approval', 'Waiting for payment', 'Customer will collect later', 'Other'];
 function openStatusMenu(id) {
   var j = byId(jobs, 'JobID', id); if (!j) return;
-  var opts = ROLE === 'tech' ? ['Pending', 'In Progress'] : ['Pending', 'In Progress', 'Delivered'];
+  var opts = ROLE === 'tech' ? ['Pending', 'In Progress'] : ['Pending', 'In Progress', 'On Hold', 'Delivered'];
   openModal('<div class="mh"><div class="mt">Update ' + esc(id) + '</div></div>' +
     opts.map(function (o) { return '<label class="opt"><input type="radio" name="st" value="' + esc(o) + '"' + (j.Status === o ? ' checked' : '') + '> ' + esc(o) + '</label>'; }).join('') +
+    (ROLE === 'tech' ? '' : '<div id="st-holdw"' + (j.Status === 'On Hold' ? '' : ' hidden') + '>' + sel('Why is it on hold?', 'st-hold', HOLD_REASONS, HOLD_REASONS.indexOf(String(j.HoldReason || '').split(' - ')[0]) >= 0 ? String(j.HoldReason).split(' - ')[0] : HOLD_REASONS[0]) + '</div>') +
     '<div class="fg"><label class="fl" for="st-rem">Note / remarks</label><textarea class="fi" id="st-rem" rows="2">' + esc(j.Remarks) + '</textarea></div>' +
     (ROLE === 'tech' && j.Status !== 'Delivered' ? '<label class="chk"><input type="checkbox" id="st-ready"' + (parseDMY(j.ReadyDate) ? ' checked disabled' : '') + '> Work finished - ready for the front desk to call the customer</label>' : '') +
     '<button class="go" data-act="saveStatus" data-id="' + esc(id) + '">Save</button><button class="no" data-act="close">Cancel</button>');
@@ -84,6 +86,7 @@ function saveStatus(btn, id) {
   var data = { Remarks: v$('st-rem') };
   if (r) data.Status = r.value;
   if (data.Status === 'Delivered') return deliverMenu(id);
+  if (data.Status === 'On Hold') data.HoldReason = v$('st-hold');
   if ($('st-ready') && $('st-ready').checked && !$('st-ready').disabled) data.ReadyDate = td();
   busy(btn, updRec('jobs', id, data)).then(function (rec) { replaceLocal('jobs', rec); closeModal(); renderAll(); toast(id + ' updated'); }).catch(explain);
 }

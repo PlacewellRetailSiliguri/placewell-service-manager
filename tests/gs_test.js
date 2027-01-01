@@ -20,7 +20,7 @@ const E=withCodes('ownercode1','staffcode1','techcode11');
 E.ctx.setAccessCodes();E.ctx.setupSheets();
 ok(Object.keys(E.props).every(k=>!/ownercode1|staffcode1|techcode11/.test(E.props[k])),'plain codes not stored');
 ok(!!E.sheets.ServiceJobs&&!!E.sheets.Challans&&!!E.sheets.VendorJobs&&!!E.sheets.ActivityLog,'4 tabs created');
-ok(E.sheets.ServiceJobs.d[0][0]==='JobID'&&E.sheets.ServiceJobs.d[0].length===49&&E.sheets.ServiceJobs.d[0][47]==='UpiRef'&&E.sheets.ServiceJobs.d[0][48]==='OtpPhone'&&E.sheets.ServiceJobs.d[0][21]==='Store'&&E.sheets.ServiceJobs.d[0][28]==='GST'&&E.sheets.ServiceJobs.d[0][34]==='Email'&&E.sheets.ServiceJobs.d[0][36]==='LastReminder','job headers (new columns come after Store)');
+ok(E.sheets.ServiceJobs.d[0][0]==='JobID'&&E.sheets.ServiceJobs.d[0].length===50&&E.sheets.ServiceJobs.d[0][47]==='UpiRef'&&E.sheets.ServiceJobs.d[0][48]==='OtpPhone'&&E.sheets.ServiceJobs.d[0][49]==='HoldReason'&&E.sheets.ServiceJobs.d[0][21]==='Store'&&E.sheets.ServiceJobs.d[0][28]==='GST'&&E.sheets.ServiceJobs.d[0][34]==='Email'&&E.sheets.ServiceJobs.d[0][36]==='LastReminder','job headers (new columns come after Store)');
 const PH=()=>{const j='data:image/jpeg;base64,'+Buffer.from([255,216,255,224,0,16,74,70,73,70]).toString('base64');return{front:j,back:j,left:j,right:j}};
 let _n=0;
 const P=(o)=>{ if(typeof o!=='string'&&o.action==='add'&&(o.type==='jobs'||o.type==='challans')&&o.data&&!o.strict){o=JSON.parse(JSON.stringify(o)); if(!o.data.Photos)o.data.Photos=PH(); if(!o.data.Email&&!o.data.Phone)o.data.Phone=o.data.Phone; o.data.ForceShared="Yes"; o.code=O;}
@@ -178,6 +178,26 @@ ok(!up({PartsCost:'300'},T).ok,'tech cannot enter parts cost');
 ok(up({PaymentMode:'UPI'}).ok,'set UPI mode');
 { const r=up({UpiRef:'  t2512-3456 7890ab '}); ok(r.ok&&r.record.UpiRef==='T25123456 7890AB'.replace(' ',''),'UPI ID cleaned and upper-cased'); }
 ok(!up({UpiRef:'12'}).ok&&!up({UpiRef:'bad id!!!!!!'}).ok,'bad UPI ID refused');
+// ---- on hold ----
+{ const hold=(d,c)=>up(Object.assign({Status:'On Hold'},d),c);
+  ok(/why the job is on hold/.test(hold({}).error),'On Hold needs a reason');
+  const h=hold({HoldReason:'Waiting for spare part'}); ok(h.ok&&h.record.Status==='On Hold'&&h.record.HoldReason==='Waiting for spare part','job put on hold with a reason');
+  ok(!hold({HoldReason:'x'},T).ok,'technician cannot put a job on hold');
+  const r=up({Status:'In Progress'}); ok(r.ok&&r.record.Status==='In Progress'&&r.record.HoldReason==='','resuming clears the hold reason'); }
+// ---- buy-back (second-hand) ----
+{ const bb=(d,c)=>P({code:c||S,action:'add',type:'buybacks',data:Object.assign({Category:'Laptop',SellerName:'Asha Roy',SellerPhone:'98111 22233',Model:'15s-fq5007TU',Brand:'HP',Processor:'Intel i5',RAM:'8 GB',Storage:'512 GB SSD',PricePaid:'21000'},d||{})});
+  const a=bb(); ok(a.ok&&/^PW-B-\d{4}$/.test(a.record.BuyBackID)&&a.record.Status==='In Stock'&&a.record.SellerPhone==='9811122233','buy-back saved with its own ID, in stock');
+  ok(a.record.Processor==='Intel i5'&&a.record.RAM==='8 GB'&&a.record.Storage==='512 GB SSD'&&a.record.Model==='15s-fq5007TU','specs and model saved');
+  ok(!bb({Model:''}).ok&&!bb({SellerName:''}).ok&&!bb({PricePaid:''}).ok&&!bb({SellerPhone:'12345'}).ok,'model, seller, phone and price are required');
+  ok(bb({SellerPhone:'+977 9841234567'}).ok,'a Nepal seller is accepted');
+  ok(!bb({},T).ok,'technician cannot buy a device');
+  const id=a.record.BuyBackID, upd=(d,c)=>P({code:c||S,action:'update',type:'buybacks',id,data:d});
+  ok(/selling price/.test(upd({Status:'Sold'}).error)&&/buyer/.test(upd({Status:'Sold',SalePrice:'25000'}).error),'selling needs a price and a buyer');
+  const sd=upd({Status:'Sold',SalePrice:'25000',BuyerName:'Ravi Das',BuyerPhone:'9800011122',SaleWarranty:'3 months shop warranty'}); ok(sd.ok&&sd.record.Status==='Sold'&&sd.record.SoldDate&&sd.record.SalePrice==='25000','device marked sold with today\'s date');
+  ok(upd({Status:'In Stock',SoldDate:'',BuyerName:'',BuyerPhone:'',SalePrice:'',SaleWarranty:''}).ok,'a sale can be undone');
+  ok(upd({PricePaid:'22000'}).ok&&upd({Date:'2026-12-20'}).ok,'staff can edit a buy-back and its date');
+  ok(!P({code:S,action:'delete',type:'buybacks',id}).ok&&P({code:O,action:'delete',type:'buybacks',id}).ok,'only the owner can delete a buy-back');
+  ok((P({code:S,action:'getAll'}).buybacks||[]).length>0&&(P({code:T,action:'getAll'}).buybacks||[]).length===0,'technicians are not sent the second-hand list'); }
 { const r=up({OtpPhone:'+91 98111-22233'}); ok(r.ok&&r.record.OtpPhone==='9811122233','OTP WhatsApp number cleaned to 10 digits');
   ok(!up({OtpPhone:'12345'}).ok&&!up({OtpPhone:'0353-2510000'}).ok,'bad or landline OTP number refused');
   ok(up({OtpPhone:''}).ok&&up({OtpPhone:''}).record.OtpPhone==='','OTP number can be cleared');

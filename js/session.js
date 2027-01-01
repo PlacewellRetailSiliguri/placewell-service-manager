@@ -7,6 +7,7 @@ function showApp() {
   if ($('navChal')) $('navChal').hidden = !SHOW_CHALLANS;
   if ($('navBook')) $('navBook').hidden = !can('write');   // front desk and owner only
   if ($('navVen')) $('navVen').hidden = ROLE === 'tech';   // technicians do not deal with vendors
+  if ($('navBuy')) $('navBuy').hidden = !can('write');     // second-hand buying is for the front desk and owner
   $('login').hidden = true; $('app').hidden = false;
   requestAnimationFrame(function () { pageIn($('p-dash')); });
   document.body.className = 'r-' + ROLE + (STORE_LOCK ? ' locked' : '');

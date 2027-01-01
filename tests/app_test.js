@@ -31,7 +31,7 @@ async function demo(){
   ok(!w.document.querySelector('[data-act=pickup]'),'modal closed after pickup');
   await sleep(60);
   ok(!w.document.getElementById('fup').hidden&&/Ready but not collected/.test(w.document.getElementById('fup').textContent),'follow-up card lists the ready job');
-  ok(/App v12.63 /.test(w.document.getElementById('ver').textContent),'app version label shown');
+  ok(/App v12.64 /.test(w.document.getElementById('ver').textContent),'app version label shown');
   click(w,'.rb[data-act=remind]');ok(/gentle reminder/.test(w.document.getElementById('rm-msg').value)&&/days? remain|collection period/.test(w.document.getElementById('rm-msg').value),'reminder text mentions the 25-day rule');
   click(w,'[data-act=sendReminder]');ok(/^https:\/\/wa\.me\/91\d{10}/.test(waUrl)&&/reminder/.test(decodeURIComponent(waUrl)),'reminder opens WhatsApp');
   w.open=ow;
@@ -49,6 +49,42 @@ async function demo(){
   sel.value='All';sel.dispatchEvent(new w.Event('change',{bubbles:true}));
   click(w,'[data-act=newJob]');setv(w,'f-cust','Store Test');setv(w,'f-prodsel','Mobile');setv(w,'f-phone','9800033333');setv(w,'f-store','City Centre');click(w,'[data-act=saveJob]');await sleep(30);
   ok(/City Centre/.test(w.document.getElementById('mc').textContent),'new job saved with chosen store');
+  { // pending page + hold
+    const ids=()=>[...w.document.querySelectorAll('#pendList .item')].map(e=>e.getAttribute('data-id'));
+    click(w,'[data-act=nav][data-page=pend]');w.renderPending();
+    const open0=w.jobs.filter(j=>j.Status!=='Delivered').length;
+    ok(ids().length===open0&&!ids().some(i=>w.byId(w.jobs,'JobID',i).Status==='Delivered'),'Pending page lists every open job and no delivered job');
+    const dts=ids().map(i=>w.dateVal(w.byId(w.jobs,'JobID',i).Date));ok(dts.every((d,i)=>i===0||d>=dts[i-1]),'Pending page shows the oldest job first');
+    const hj=w.jobs.find(j=>j.Status==='Pending'||j.Status==='In Progress');
+    w.openStatusMenu(hj.JobID);click(w,'input[name=st][value="On Hold"]');setv(w,'st-hold','Waiting for spare part');click(w,'[data-act=saveStatus]');await sleep(40);
+    ok(w.byId(w.jobs,'JobID',hj.JobID).Status==='On Hold'&&w.byId(w.jobs,'JobID',hj.JobID).HoldReason==='Waiting for spare part','job put on hold from the status menu');
+    w.renderPending();ok(/On hold/.test(w.document.getElementById('pTabs').textContent)&&/Waiting for spare part/.test(w.document.getElementById('pendList').textContent),'on-hold job shows its reason in Pending');
+    w.pFilter='On hold';w.renderPending();ok(ids().length===1&&ids()[0]===hj.JobID,'On hold tab lists only held jobs');
+    ok(w.effStatus(w.byId(w.jobs,'JobID',hj.JobID))==='Hold','a held job is never overdue');
+    w.pFilter='All open';w.openJob(hj.JobID);ok(/Waiting for spare part/.test(w.document.getElementById('mc').textContent),'job detail shows why it is on hold');w.closeModal();
+    w.openStatusMenu(hj.JobID);click(w,'input[name=st][value="In Progress"]');click(w,'[data-act=saveStatus]');await sleep(40);
+    ok(w.byId(w.jobs,'JobID',hj.JobID).Status==='In Progress','job resumed');w.closeModal();
+    click(w,'[data-act=nav][data-page=dash]'); }
+  { // buy-back
+    click(w,'[data-act=nav][data-page=buy]');w.renderBuy();
+    const bl=()=>[...w.document.querySelectorAll('#buyList .item')].map(e=>e.getAttribute('data-id'));
+    ok(bl().length===1&&bl()[0]==='PW-B-0002','Buy-back page shows the device in stock by default');
+    w.bFilter='Sold';w.renderBuy();ok(bl().length===1&&bl()[0]==='PW-B-0001','Sold tab lists sold devices');w.bFilter='In stock';
+    click(w,'[data-act=newBuy]');ok(!!w.document.getElementById('bb-cpu')&&!!w.document.getElementById('bb-ram')&&!!w.document.getElementById('bb-model'),'buy form has model, processor and RAM');
+    setv(w,'bb-cat','Mobile');ok(w.document.getElementById('bb-lapw1').hidden,'laptop-only fields hide for a mobile');setv(w,'bb-cat','Laptop');ok(!w.document.getElementById('bb-lapw1').hidden,'laptop fields show for a laptop');
+    click(w,'[data-act=saveBuy]');ok(bl().length===1,'empty buy form does not save');
+    setv(w,'bb-sname','Mina Rai');setv(w,'bb-sph-cc','977');setv(w,'bb-sph','9841234567');setv(w,'bb-brand','Lenovo');setv(w,'bb-model','IdeaPad 3 15ITL6');setv(w,'bb-cpu','Intel i3-1115G4');setv(w,'bb-ram','8 GB');setv(w,'bb-sto','256 GB SSD');setv(w,'bb-scr','15.6 inch');setv(w,'bb-paid','15000');setv(w,'bb-ask','19000');
+    click(w,'[data-act=saveBuy]');await sleep(40);
+    const nb=w.buybacks.find(b=>b.Model==='IdeaPad 3 15ITL6');ok(nb&&nb.SellerPhone==='+9779841234567'&&nb.Status==='In Stock'&&nb.Processor==='Intel i3-1115G4'&&nb.Storage==='256 GB SSD','buy-back saved with specs and a Nepal seller');
+    ok(/Intel i3-1115G4/.test(w.document.getElementById('mc').textContent)&&/15000|15,000/.test(w.document.getElementById('mc').textContent),'detail shows specs and price paid');
+    click(w,'[data-act=sellBuy]');click(w,'[data-act=saveSell]');ok(!nb.BuyerName,'sale needs buyer and price');
+    setv(w,'sl-name','Tara Das');setv(w,'sl-price','18500');click(w,'[data-act=saveSell]');await sleep(40);
+    const sb=w.byId(w.buybacks,'BuyBackID',nb.BuyBackID);ok(sb.Status==='Sold'&&sb.SalePrice==='18500'&&sb.BuyerName==='TARA DAS'||sb.BuyerName==='Tara Das','device sold');
+    ok(w.bbProfit(sb)===3500&&/3,500/.test(w.document.getElementById('mc').textContent),'profit worked out and shown to the owner');
+    w.closeModal();w.renderBuy();ok(/profit on sold/.test(w.document.getElementById('bSum').textContent),'summary shows profit for the owner');
+    { const keep=w.ROLE;w.ROLE='staff';w.renderBuy();ok(!/profit on sold/.test(w.document.getElementById('bSum').textContent),'profit is hidden from staff');w.ROLE=keep;w.renderAll(); }
+    w.openMore();ok(/Buy-back/.test(w.document.getElementById('mc').textContent)&&/Vendor job work/.test(w.document.getElementById('mc').textContent),'More menu lists Vendor, Buy-back and Support');w.closeModal();
+    click(w,'[data-act=nav][data-page=dash]'); }
   { ok(w.normPhone('984 123 4567',true,true,'977').v==='+9779841234567'&&w.normPhone('5771234567',true,true,'977').err&&w.normPhone('17123456',true,true,'975').v==='+97517123456'&&w.normPhone('27123456',true,true,'975').err,'Nepal and Bhutan numbers are checked with their own rules');
     ok(w.waNum('9811122233')==='919811122233'&&w.waNum('+9779841234567')==='9779841234567'&&w.waNum('+97517123456')==='97517123456'&&w.waNum('12345')==='','WhatsApp number gets the right country code');
     ok(w.fmtPhone('+9779841234567')==='+977 9841234567'&&w.fmtPhone('9811122233')==='9811122233'&&w.phoneParts('+97517123456').cc==='975','numbers display and split by country');
