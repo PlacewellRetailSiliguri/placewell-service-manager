@@ -60,9 +60,9 @@ function syncAll(quiet) {
   return api('getAll').then(function (r) {
     ROLE = r.role; STORE_LOCK = r.store || '';
     jobs = r.jobs.slice().reverse(); challans = r.challans.slice().reverse(); vendors = r.vendors.slice().reverse(); buybacks = (r.buybacks || []).slice().reverse();
-    $('dot').className = 'dot'; renderAll(); if (!quiet) toast('Synced');
+    LOADING = false; $('dot').className = 'dot'; renderAll(); if (!quiet) toast('Synced');
   }).catch(function (e) {
-    $('dot').className = 'dot err';
+    $('dot').className = 'dot err'; if (LOADING) { LOADING = false; renderAll(); }
     if (e.auth) explain(e); else if (!quiet) explain(e);
   });
 }

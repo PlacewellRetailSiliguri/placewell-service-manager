@@ -31,7 +31,7 @@ async function demo(){
   ok(!w.document.querySelector('[data-act=pickup]'),'modal closed after pickup');
   await sleep(60);
   ok(!w.document.getElementById('fup').hidden&&/Ready but not collected/.test(w.document.getElementById('fup').textContent),'follow-up card lists the ready job');
-  ok(/App v12.68 /.test(w.document.getElementById('ver').textContent),'app version label shown');
+  ok(/App v12.69 /.test(w.document.getElementById('ver').textContent),'app version label shown');
   click(w,'.rb[data-act=remind]');ok(/gentle reminder/.test(w.document.getElementById('rm-msg').value)&&/days? remain|collection period/.test(w.document.getElementById('rm-msg').value),'reminder text mentions the 25-day rule');
   click(w,'[data-act=sendReminder]');ok(/^https:\/\/wa\.me\/91\d{10}/.test(waUrl)&&/reminder/.test(decodeURIComponent(waUrl)),'reminder opens WhatsApp');
   w.open=ow;
@@ -49,6 +49,9 @@ async function demo(){
   sel.value='All';sel.dispatchEvent(new w.Event('change',{bubbles:true}));
   click(w,'[data-act=newJob]');setv(w,'f-cust','Store Test');setv(w,'f-prodsel','Mobile');setv(w,'f-phone','9800033333');setv(w,'f-store','City Centre');click(w,'[data-act=saveJob]');await sleep(30);
   ok(/City Centre/.test(w.document.getElementById('mc').textContent),'new job saved with chosen store');
+  { // skeleton placeholders during first load
+    w.LOADING=true;w.renderAll();ok(!!w.document.querySelector('#jobList .sk-card')&&!!w.document.querySelector('#stats .sk-tile'),'skeleton cards show while the first load runs');
+    w.LOADING=false;w.renderAll();ok(!w.document.querySelector('#jobList .sk-card')&&!w.document.querySelector('#stats .sk-tile'),'skeletons are replaced by real data when loading ends'); }
   { // pending page + hold
     const ids=()=>[...w.document.querySelectorAll('#pendList .item')].map(e=>e.getAttribute('data-id'));
     click(w,'[data-act=nav][data-page=pend]');w.renderPending();

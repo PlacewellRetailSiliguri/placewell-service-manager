@@ -17,7 +17,20 @@ function monthBars() {
         return '<button type="button" class="mchip' + (c[2] ? ' on' : '') + '" data-act="mfSet" data-type="' + t + '" data-v="' + c[0] + '" aria-pressed="' + c[2] + '">' + c[1] + '</button>'; }).join('');
   });
 }
-function renderAll() { if ($('p-book') && $('p-book').classList.contains('on')) renderBookPage(); syncCols(); monthBars(); renderCompany(); if ($('techBtn')) $('techBtn').hidden = !can('owner'); renderFollowup(); renderDash(); renderJobs(); renderChallans(); renderVendors(); renderPending(); renderBuy(); }
+/* skeleton placeholders shown while the first load runs */
+function skTile() { return '<div class="sk-tile"><span class="sk sk-n"></span><span class="sk sk-l"></span></div>'; }
+function skCard() { return '<div class="sk-card"><div class="sk-row"><span class="sk sk-w30"></span><span class="sk sk-pill"></span></div><span class="sk sk-w60 sk-h16"></span><span class="sk sk-w80"></span><div class="sk-row"><span class="sk sk-w40"></span><span class="sk sk-btn"></span></div></div>'; }
+function skRows(n) { var h = ''; for (var i = 0; i < n; i++) h += '<div class="sk-line"><span class="sk sk-dot"></span><div><span class="sk sk-w60 sk-h14"></span><span class="sk sk-w40"></span></div></div>'; return h; }
+function skList(n) { var h = ''; for (var i = 0; i < n; i++) h += skCard(); return h; }
+function renderSkeletons() {
+  var set = function (id, h) { var e = $(id); if (e) { e.innerHTML = h; e.hidden = false; } };
+  var tiles = ''; for (var i = 0; i < 6; i++) tiles += skTile();
+  set('stats', '<div class="sk-tiles" aria-hidden="true">' + tiles + '</div>');
+  set('feed', skRows(4)); set('vfeed', skRows(2));
+  ['jobList', 'chalList', 'venList', 'pendList', 'buyList'].forEach(function (id) { set(id, skList(3)); });
+  set('bookPage', '<div class="sk-tiles" aria-hidden="true">' + tiles + '</div>' + skList(2));
+}
+function renderAll() { if (LOADING) return renderSkeletons(); if ($('p-book') && $('p-book').classList.contains('on')) renderBookPage(); syncCols(); monthBars(); renderCompany(); if ($('techBtn')) $('techBtn').hidden = !can('owner'); renderFollowup(); renderDash(); renderJobs(); renderChallans(); renderVendors(); renderPending(); renderBuy(); }
 
 var dashSel = '', renSel = '';   // which dashboard box / renewal month is open
 function dateVal(s) { var d = parseDMY(s); return d ? d.getTime() : 0; }

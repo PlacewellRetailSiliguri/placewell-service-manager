@@ -9,6 +9,7 @@ function showApp() {
   if ($('navVen')) $('navVen').hidden = ROLE === 'tech';   // technicians do not deal with vendors
   if ($('navBuy')) $('navBuy').hidden = !can('write');     // second-hand buying is for the front desk and owner
   $('login').hidden = true; $('app').hidden = false;
+  if (LIVE && !jobs.length && !challans.length && !vendors.length) { LOADING = true; renderSkeletons(); }
   requestAnimationFrame(function () { pageIn($('p-dash')); });
   document.body.className = 'r-' + ROLE + (STORE_LOCK ? ' locked' : '');
   $('roleChip').textContent = LIVE ? roleName(ROLE) + (STORE_LOCK ? ' · ' + STORE_LOCK : '') : 'Demo';

@@ -11,6 +11,7 @@ var sFilter = 'All', vFilter = 'All';
 /* ---- stores ---- */
 var STORES = PICKUP_POINTS.map(function (x) { return x.name; });
 var storeFilter = 'All';
+var LOADING = false;   // true only while the first data load is running (shows skeleton placeholders)
 function lsGet(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
 function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
 var ME = lsGet('pw_me'), meAsked = false, meDefault = false;   // technician login only: whose jobs "My jobs" shows (a convenience, not a security control)

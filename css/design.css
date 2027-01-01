@@ -202,3 +202,16 @@
   .mbar{gap:6px}.mbar .mpill{min-width:0;padding:0 8px}.mbar .mstep{min-width:32px}.mbar .mchip{padding:0 10px}
 }
 a[href^="tel:"]:not([class]){display:inline-block;padding:9px 3px;margin:-9px -3px}
+
+/* skeleton screens (whole app, first load) */
+.sk-tiles{grid-column:1/-1;width:100%;display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+@media(min-width:700px){.sk-tiles{grid-template-columns:repeat(3,1fr)}}
+.sk-tile{background:var(--s1,rgba(127,127,127,.08));border:1px solid var(--bd,rgba(127,127,127,.2));border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px;min-height:84px}
+.sk-card{background:var(--s1,rgba(127,127,127,.08));border:1px solid var(--bd,rgba(127,127,127,.2));border-radius:16px;padding:16px;margin-bottom:12px;display:flex;flex-direction:column;gap:10px}
+.sk-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.sk-line{display:flex;align-items:center;gap:12px;padding:10px 0}.sk-line>div{flex:1;display:flex;flex-direction:column;gap:8px}
+.sk-n{height:26px;width:38%}.sk-l{height:11px;width:70%}
+.sk-w30{height:12px;width:30%}.sk-w40{height:11px;width:40%}.sk-w60{height:14px;width:60%}.sk-w80{height:11px;width:80%}
+.sk-h16{height:18px}.sk-h14{height:13px}
+.sk-pill{height:22px;width:76px;border-radius:999px}.sk-btn{height:34px;width:86px;border-radius:999px}.sk-dot{width:12px;height:12px;border-radius:50%;flex:none}
+@media(min-width:960px){.cards .sk-card,#jobList .sk-card{max-width:none}}
