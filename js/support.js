@@ -73,13 +73,10 @@ function currentPicked(p) { var b = $(p + '-brandsel') ? picked(p + '-brand') : 
 /* ---------- Support page: warranty check, brand support and Siliguri centres (office use) ---------- */
 var supCat = 'all', supQ = '';
 var SUP_CATS = [['all', 'All brands'], ['mobile', 'Mobiles'], ['laptop', 'Laptops & PCs'], ['printer', 'Printers'], ['audio', 'Speakers & Headphones'], ['cctv', 'CCTV'], ['net', 'Routers & Wi-Fi'], ['cam', 'Cameras & Gaming'], ['acc', 'Accessories']];
-function brandMark(b) {
-  return '<span class="bm" style="background:' + b.bg + ';color:' + b.fg + '"><span>' + esc(b.n.slice(0, 2)) + '</span><img src="assets/brands/' + b.k + '.png" alt="" onerror="this.remove()"></span>';
-}
 function centreCats(c) { if (c.b === '*') return ['acc']; var b = SUPPORT.filter(function (x) { return x.k === c.b; })[0]; return b ? b.cats.split(',') : []; }
 function supBrandCard(b) {
   var tags = b.cats.split(',').map(function (c) { return '<span class="tag">' + ({ mobile: 'Mobile', laptop: 'Laptop', printer: 'Printer', audio: 'Audio', cctv: 'CCTV', net: 'Router', cam: 'Camera / Gaming' }[c] || c) + '</span>'; }).join('');
-  return '<div class="bc">' + '<div class="bch">' + brandMark(b) + '<div><b>' + esc(b.n) + '</b><div>' + tags + '</div></div></div>' +
+  return '<div class="bc">' + '<div class="bch">' + '<div><b>' + esc(b.n) + '</b><div>' + tags + '</div></div></div>' +
     '<div class="bnote">Warranty check needs: ' + esc(b.id) + '</div><div class="ab">' +
     '<button class="ap" data-act="supWarr" data-k="' + b.k + '">Check warranty</button>' +
     '<a class="ag" href="tel:' + esc(telDigits(b.toll)) + '">' + ic('phone') + ' ' + esc(b.toll) + '</a>' +
@@ -89,7 +86,7 @@ function supBrandCard(b) {
 }
 function supCentreCard(c) {
   var br = SUPPORT.filter(function (x) { return x.k === c.b; })[0];
-  return '<div class="bc">' + '<div class="bch">' + (br ? brandMark(br) : '<span class="bm" style="background:#555;color:#fff"><span>+</span></span>') + '<div><b>' + esc(c.name) + '</b><div><span class="tag">Confirm by phone</span></div></div></div>' +
+  return '<div class="bc">' + '<div class="bch">' + '<div><b>' + esc(c.name) + '</b><div><span class="tag">Confirm by phone</span></div></div></div>' +
     '<div class="bnote">' + esc(c.addr) + '</div>' + (c.items ? '<div class="bnote">Handles: ' + esc(c.items) + '</div>' : '') + '<div class="ab">' +
     (c.phone ? '<a class="ag" href="tel:' + esc(telDigits(c.phone.split('/')[0])) + '">' + ic('phone') + ' ' + esc(c.phone) + '</a>' : '<span class="bnote">Phone not listed</span>') +
     (c.email ? '<a class="tb as" href="mailto:' + esc(c.email) + '">Email</a>' : '') +
