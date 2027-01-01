@@ -142,3 +142,13 @@
 .phrow{display:flex;gap:8px}
 .phrow .cc{flex:0 0 auto;width:auto;min-width:128px;padding-left:10px;padding-right:6px}
 .phrow input.fi{flex:1;min-width:0}
+
+/* Support: phone numbers as a clear call button, other links as small chips */
+.ab .bt{grid-column:1/-1;flex-direction:column;gap:2px;padding:9px 14px;line-height:1.2;text-align:center}
+.bt small{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.85}
+.bt small svg.ic{width:13px;height:13px;margin:0}
+.bt b{font-family:var(--fh);font-size:19px;font-weight:800;letter-spacing:.02em;white-space:nowrap}
+.bc .ab{display:flex;flex-wrap:wrap;gap:8px}
+.bc .ab .ap{flex:1 1 100%}
+.bc .ab .bt{flex:1 1 100%}
+.bc .ab .tb{flex:1 1 auto;min-height:40px;font-size:14px;padding:0 12px}

@@ -50,8 +50,8 @@ function supportCard(b) {
   var cs = SILIGURI_CENTRES.filter(function (c) { return c.b === b.k; });
   return '<div class="sup"><div class="supt"><b>' + esc(b.n) + '</b><small>Needs: ' + esc(b.id) + '</small></div><div class="ab">' +
     '<a class="tb as" href="' + esc(b.w) + '" target="_blank" rel="noopener">Check warranty</a>' +
-    '<a class="ag" href="tel:' + esc(telDigits(b.toll)) + '">' + ic('phone') + ' ' + esc(b.toll) + '</a>' +
-    (b.toll2 ? '<a class="ag" href="tel:' + esc(telDigits(b.toll2)) + '">' + esc(b.toll2) + '</a>' : '') +
+    '<a class="ag bt" href="tel:' + esc(telDigits(b.toll)) + '"><small>' + ic('phone') + ' Toll-free</small><b>' + esc(b.toll) + '</b></a>' +
+    (b.toll2 ? '<a class="ag bt" href="tel:' + esc(telDigits(b.toll2)) + '"><small>Toll-free 2</small><b>' + esc(b.toll2) + '</b></a>' : '') +
     (b.email ? '<a class="tb as" href="mailto:' + esc(b.email) + '">Email</a>' : '') +
     '<a class="tb as" href="' + esc(mapsLink(b.n + ' authorised service centre Siliguri')) + '" target="_blank" rel="noopener">Find centre in Siliguri</a></div>' +
     (cs.length ? '<div class="supc">' + cs.map(function (c) { return '<div><b>' + esc(c.name) + '</b><span>' + esc(c.addr) + '</span>' + (c.items ? '<span>Handles: ' + esc(c.items) + '</span>' : '') +
@@ -79,7 +79,7 @@ function supBrandCard(b) {
   return '<div class="bc">' + '<div class="bch">' + '<div><b>' + esc(b.n) + '</b><div>' + tags + '</div></div></div>' +
     '<div class="bnote">Warranty check needs: ' + esc(b.id) + '</div><div class="ab">' +
     '<button class="ap" data-act="supWarr" data-k="' + b.k + '">Check warranty</button>' +
-    '<a class="ag" href="tel:' + esc(telDigits(b.toll)) + '">' + ic('phone') + ' ' + esc(b.toll) + '</a>' +
+    '<a class="ag bt" href="tel:' + esc(telDigits(b.toll)) + '"><small>' + ic('phone') + ' Toll-free</small><b>' + esc(b.toll) + '</b></a>' +
     (b.email ? '<a class="tb as" href="mailto:' + esc(b.email) + '">Email</a>' : '') +
     '<a class="tb as" href="' + esc(mapsLink(b.n + ' authorised service centre Siliguri')) + '" target="_blank" rel="noopener">Find centre</a>' +
     (b.loc ? '<a class="tb as" href="' + esc(b.loc) + '" target="_blank" rel="noopener">Official centre list</a>' : '') + '</div></div>';
@@ -88,7 +88,7 @@ function supCentreCard(c) {
   var br = SUPPORT.filter(function (x) { return x.k === c.b; })[0];
   return '<div class="bc">' + '<div class="bch">' + '<div><b>' + esc(c.name) + '</b><div><span class="tag">Confirm by phone</span></div></div></div>' +
     '<div class="bnote">' + esc(c.addr) + '</div>' + (c.items ? '<div class="bnote">Handles: ' + esc(c.items) + '</div>' : '') + '<div class="ab">' +
-    (c.phone ? '<a class="ag" href="tel:' + esc(telDigits(c.phone.split('/')[0])) + '">' + ic('phone') + ' ' + esc(c.phone) + '</a>' : '<span class="bnote">Phone not listed</span>') +
+    (c.phone ? '<a class="ag bt" href="tel:' + esc(telDigits(c.phone.split('/')[0])) + '"><small>' + ic('phone') + ' Phone</small><b>' + esc(c.phone) + '</b></a>' : '<span class="bnote">Phone not listed</span>') +
     (c.email ? '<a class="tb as" href="mailto:' + esc(c.email) + '">Email</a>' : '') +
     '<a class="tb as" href="' + esc(mapsLink(c.name + ' ' + c.addr)) + '" target="_blank" rel="noopener">Directions</a></div></div>';
 }
