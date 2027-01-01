@@ -169,3 +169,15 @@
 /* phones: the bottom bar keeps five buttons; Vendor, Buy-back and Support sit behind More */
 .bottomnav .nav.mobile-only{display:none}
 @media(max-width:959px){.bottomnav .nav.dsk{display:none!important}.bottomnav .nav.mobile-only{display:flex}}
+
+/* loading skeleton (photos) */
+.sk{display:block;border-radius:10px;background:linear-gradient(100deg,var(--line,rgba(127,127,127,.16)) 30%,rgba(127,127,127,.32) 50%,var(--line,rgba(127,127,127,.16)) 70%);background-size:220% 100%;animation:skm 1.3s ease-in-out infinite}
+.sk-g{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0 14px}
+.sk-t{display:flex;flex-direction:column;gap:8px}
+.sk-c{height:10px;width:46%;border-radius:6px}
+.sk-i{aspect-ratio:4/3;border-radius:14px}
+.sk-st{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600;color:var(--ink2);margin:4px 0}
+.sk-sp{width:18px;height:18px;border-radius:50%;border:2.5px solid rgba(255,152,0,.28);border-top-color:#FF9800;animation:sks .8s linear infinite;flex:none}
+@keyframes skm{0%{background-position:120% 0}100%{background-position:-120% 0}}
+@keyframes sks{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.sk,.sk-sp{animation:none}.sk-sp{border-top-color:rgba(255,152,0,.28)}}

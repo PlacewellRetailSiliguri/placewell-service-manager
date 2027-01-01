@@ -126,10 +126,14 @@ function photosReady() {
   if (miss.length) { toast('Take all 4 photos first. Missing: ' + miss.join(', ')); var t = $('pt-' + PHOTO_SIDES.filter(function (p) { return !PHOTOS[p[0]]; })[0][0]); if (t && t.scrollIntoView) t.scrollIntoView({ block: 'center' }); return false; }
   return true;
 }
+function photoSkel() {
+  var t = PHOTO_SIDES.map(function (p) { return '<div class="sk-t"><span class="sk sk-c"></span><span class="sk sk-i"></span></div>'; }).join('');
+  return '<div class="sk-st" role="status" aria-live="polite"><span class="sk-sp" aria-hidden="true"></span>Fetching photos securely&hellip;</div><div class="sk-g" aria-hidden="true">' + t + '</div>';
+}
 function openPhotos(id, type) {
   type = type || 'jobs';
   var j = type === 'challans' ? byId(challans, 'ChallanID', id) : byId(jobs, 'JobID', id); if (!j) return;
-  openModal('<div class="mh"><div class="mt">Photos ' + esc(id) + '</div></div><div id="ph-body"><p style="color:var(--ink3)">Loading photos&hellip;</p></div><button class="no" data-act="close">Close</button>');
+  openModal('<div class="mh"><div class="mt">Photos ' + esc(id) + '</div></div><div id="ph-body">' + photoSkel() + '</div><button class="no" data-act="close">Close</button>');
   if (!LIVE) { $('ph-body').innerHTML = '<p style="color:var(--ink3)">Demo mode: photos are only stored in the live version.</p>'; return; }
   api('getPhotos', { type: type, id: id }).then(function (r) {
     var h = PHOTO_SIDES.map(function (p) { return r.photos && r.photos[p[0]] ? '<div class="pcap">' + p[1] + '</div><img class="pbig" alt="' + p[1] + '" src="' + r.photos[p[0]] + '">' : ''; }).join('');
