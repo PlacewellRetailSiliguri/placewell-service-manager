@@ -12,7 +12,8 @@ function monthBars() {
     box.innerHTML = '<div class="mnavb"><button type="button" class="mstep" data-act="mfStep" data-type="' + t + '" data-step="-1" aria-label="Previous month">&#9664;</button>' +
       '<label class="mpill"><span>' + esc(lab) + '</span><small>&#9662;</small><input class="mhid" type="month" id="mf-' + t + '" data-mf="' + t + '" value="' + esc(cur) + '" aria-label="Pick a month"></label>' +
       '<button type="button" class="mstep" data-act="mfStep" data-type="' + t + '" data-step="1" aria-label="Next month"' + (cur && cur >= now ? ' disabled' : '') + '>&#9654;</button></div>' +
-      [['all', 'All months', !cur], ['this', 'This month', cur === now], ['last', 'Last month', cur === last]].map(function (c) {
+      (cur ? '<button type="button" class="mchip mclr" data-act="mfSet" data-type="' + t + '" data-v="all" aria-label="Show all months">&#10005; All months</button>' : '') +
+      [['this', 'This month', cur === now], ['last', 'Last month', cur === last]].map(function (c) {
         return '<button type="button" class="mchip' + (c[2] ? ' on' : '') + '" data-act="mfSet" data-type="' + t + '" data-v="' + c[0] + '" aria-pressed="' + c[2] + '">' + c[1] + '</button>'; }).join('');
   });
 }

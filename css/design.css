@@ -187,3 +187,18 @@
 @media(min-width:960px){.tabs{-webkit-mask-image:none;mask-image:none;padding-right:0;flex-wrap:wrap;overflow:visible}}
 .supc a[href^="tel:"],.supc a[href^="mailto:"]{display:inline-block;padding:9px 2px;margin:-9px 0}
 .sb input::placeholder{text-overflow:ellipsis}
+/* v12.68: compact top area on phones */
+.mbar .mclr{border-color:var(--amber);color:var(--amber-t)}
+@media(max-width:959px){
+  #p-job>.sh,#p-chal>.sh,#p-ven>.sh{flex-wrap:wrap;justify-content:flex-start;gap:8px}
+  #p-job>.sh>.st,#p-chal>.sh>.st,#p-ven>.sh>.st{flex:1 1 100%}
+  #p-job>.sh>.mfw,#p-chal>.sh>.mfw,#p-ven>.sh>.mfw{display:contents}
+  #p-job>.sh .ordbtn,#p-chal>.sh .ordbtn,#p-ven>.sh .ordbtn{order:2}
+  #p-job>.sh #techBtn{order:1}
+  #p-job>.sh .exp,#p-ven>.sh .exp{order:3;margin-left:0}
+  #p-job>.sh .mbar,#p-chal>.sh .mbar,#p-ven>.sh .mbar{order:9;flex:1 1 100%}
+}
+@media(max-width:959px){
+  .mbar{gap:6px}.mbar .mpill{min-width:0;padding:0 8px}.mbar .mstep{min-width:32px}.mbar .mchip{padding:0 10px}
+}
+a[href^="tel:"]:not([class]){display:inline-block;padding:9px 3px;margin:-9px -3px}
