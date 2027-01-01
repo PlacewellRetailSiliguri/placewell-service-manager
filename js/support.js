@@ -106,7 +106,7 @@ function renderSupport() {
   host.innerHTML = '<div class="sh"><div class="st">Support &amp; Warranty</div></div>' +
     '<section class="card wq"><div class="ct">Quick warranty check</div><div class="wqr"><div class="fg"><label class="fl" for="sup-qb">Brand</label><select class="fi" id="sup-qb">' + qb + '</select></div>' +
     '<div class="fg"><label class="fl" for="sup-qs">Serial no. / IMEI</label><input class="fi" id="sup-qs" autocapitalize="characters" autocomplete="off" value="' + esc(keepS) + '"></div>' +
-    '<button class="go wqb" data-act="supQuick">Check warranty</button></div><div class="bnote" id="sup-hint">Needs: ' + esc(cur.id) + '. The number is copied; paste it on the brand page that opens.</div></section>' +
+    '<button class="go wqb" data-act="supQuick">Check warranty</button></div><div class="bnote" id="sup-hint">Needs: ' + esc(cur.id) + '. The number is copied for you, so just paste it on the brand page that opens.</div></section>' +
     '<div class="sb" style="margin:6px 0 10px"><span data-ic="search"></span><input id="sup-q" type="search" placeholder="Search brand or service centre" value="' + esc(supQ) + '"></div>' +
     '<div class="tabs">' + SUP_CATS.map(function (c) { return '<button class="tab' + (c[0] === supCat ? ' on' : '') + '" data-act="supCat" data-val="' + c[0] + '" aria-pressed="' + (c[0] === supCat) + '">' + c[1] + '</button>'; }).join('') + '</div>' +
     (brands.length ? '<div class="bgrid">' + brands.map(supBrandCard).join('') + '</div>' : '') +
