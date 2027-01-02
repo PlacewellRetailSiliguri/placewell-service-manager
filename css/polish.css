@@ -1,0 +1,30 @@
+/* Polish (v12.78): page headers, touch targets, small details */
+.hm{font-weight:700}
+@media(max-width:600px){.hm{display:none}}
+
+/* Page headers: title on the left; everything else sits together on the right (desktop) or under the title (phones). */
+@media(min-width:960px){
+  .sh{flex-wrap:wrap;gap:10px;justify-content:flex-start}
+  .sh .st{margin-right:auto}
+  .sh .vtog,.sh .exp,.sh #techBtn,.sh>.tb{margin-left:0}
+  .sh .vtog{order:2}.sh #techBtn{order:3}.sh .exp,.sh>.tb{order:4}
+  body.r-owner .sh .exp{display:inline-flex}
+}
+@media(max-width:959px){
+  .sh,#p-job>.sh,#p-chal>.sh,#p-ven>.sh{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:8px}
+  .sh>.st,#p-job>.sh>.st,#p-chal>.sh>.st,#p-ven>.sh>.st{flex:1 1 auto;min-width:0;order:1;margin:0}
+  .sh::after{content:'';flex:0 0 100%;order:3;height:0;margin-top:-8px}
+  .sh>.vtog,#p-job>.sh .vtog,#p-chal>.sh .vtog,#p-ven>.sh .vtog{order:2;margin-left:0}
+  .sh>.tb,.sh>.exp,#p-job>.sh #techBtn,#p-job>.sh .exp,#p-ven>.sh .exp{order:4;margin-left:0}
+  #p-job>.sh .ordbtn,#p-chal>.sh .ordbtn,#p-ven>.sh .ordbtn,.sh .ordbtn{order:5}
+  .sh .mfw{display:contents}
+  .sh .mbar,#p-job>.sh .mbar,#p-chal>.sh .mbar,#p-ven>.sh .mbar{order:9;flex:1 1 100%;flex-wrap:nowrap}
+  .mbar .mchip{padding:0 9px}.mbar .mpill{min-width:0;padding:0 6px}
+}
+
+/* touch targets of at least 40px */
+.mbar .mstep{min-width:40px;min-height:40px}
+.mbar .mchip{min-height:40px}
+.acc-code .tb,.topbar .tbph a{min-height:40px}
+.topbar .tbph a{display:inline-flex;align-items:center;padding:0 2px}
+.sclr{min-width:40px;min-height:40px}

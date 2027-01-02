@@ -12,8 +12,13 @@ function chromeCrumb() {
   var label = CRUMBS[on.id.replace(/^p-/, '')] || ''; if (el.getAttribute('data-p') === label) return;
   el.setAttribute('data-p', label); el.innerHTML = 'Service management<i>/</i><strong>' + esc(label) + '</strong>';
 }
+/* give every search box (and the Web App URL box) an accessible name taken from its placeholder */
+function labelInputs(root) {
+  [].forEach.call((root || document).querySelectorAll('input[type=search]:not([aria-label]),#apiIn:not([aria-label])'), function (i) { var t = i.getAttribute('placeholder'); if (t) i.setAttribute('aria-label', t); });
+}
 (function () {
   function init() {
+    labelInputs(document);
     var t = document.querySelector('.topbar'), n = document.querySelector('.bottomnav'), m = document.querySelector('.main');
     if (window.ResizeObserver) { var ro = new ResizeObserver(chromeMeasure); [t, n, m].forEach(function (e) { if (e) ro.observe(e); }); }
     window.addEventListener('resize', chromeMeasure);

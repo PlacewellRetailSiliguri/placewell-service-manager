@@ -96,6 +96,7 @@ function ofPrintList() {
   var L = ofShown.slice(); if (!L.length) return toast('Nothing to print in this list');
   var st = storeFilter !== 'All' ? storeFilter : '';
   var rows = L.map(function (a) { return [H('<b>' + esc(a.AssetID) + '</b>'), a.Category, ofTitle(a), a.Serial, ofSpecs(a), a.AssignedTo, a.Location, a.Status, a.WarrantyUntil]; });
+  toast('In the print box choose "Save as PDF" to download it');
   printHTML(gDoc({ title: 'Office Systems List', no: td(), store: st, variant: 'light', copies: ['Office Copy'],
     meta: [['Date', td()], ['Store', st || 'All stores'], ['List', oFilter], ['Systems', String(L.length)]],
     body: gtab(['No', 'Type', 'Name / model', 'Serial', 'Configuration', 'Used by', 'Location', 'Status', 'Warranty'], rows, null, 'sm') }));

@@ -187,8 +187,14 @@ function bbPrintList() {
   var st = storeFilter !== 'All' ? storeFilter : '', heads = ['No', 'Bought', 'Device', 'Serial', 'Specification', 'Cond.', 'Status', 'Use / assigned', own ? 'Paid' : '', 'Asking'].filter(Boolean);
   var rows = L.map(function (b) { var r = [H('<b>' + esc(b.BuyBackID) + '</b>'), b.Date, bbTitle(b), b.Serial, bbSpecs(b), b.Condition, b.Status === 'Sold' ? 'Sold' : 'In stock', bbUseTxt(b)];
     if (own) r.push(bbPaidTxt(b)); r.push(b.AskingPrice !== '' && b.AskingPrice != null ? money(b.AskingPrice) : ''); return r; });
-  printHTML(gDoc({ title: 'Second-hand Stock List', no: td(), store: st, variant: 'light', copies: ['Office Copy'],
-    meta: [['Date', td()], ['Store', st || 'All stores'], ['List', bFilter], ['Devices', String(L.length)]], body: gtab(heads, rows, null, 'sm') }));
+  var stock = L.filter(function (b) { return b.Status !== 'Sold'; }), sold = L.filter(function (b) { return b.Status === 'Sold'; }), prof = bbSum(sold, bbProfit);
+  var left = [['Devices in this list', String(L.length)], ['In stock', String(stock.length)], ['Sold', String(sold.length)]];
+  var right = [['Asking value of stock', money(bbSum(stock, function (b) { return b.AskingPrice; }))], ['Sold for', money(bbSum(sold, function (b) { return b.SalePrice; }))]];
+  if (own) { right.unshift(['Money in stock', money(bbSum(stock, function (b) { return b.PricePaid; }))]); right.push([prof < 0 ? 'Loss on sold' : 'Profit on sold', money(Math.abs(prof))]); }
+  printHTML(gDoc({ title: 'Second-hand Stock Report', no: td(), store: st, variant: 'light', copies: ['Office Copy'],
+    meta: [['Date', td()], ['Store', st || 'All stores'], ['List', bFilter + (monF.buybacks ? ' (' + monF.buybacks + ')' : '')], ['Devices', String(L.length)]],
+    body: gr(gk('Summary', left), gk('', right)) + gtab(heads, rows, null, 'sm') }));
+  toast('In the print box choose "Save as PDF" to download it');
 }
 function bbPrintConfig(id) {
   var b = byId(buybacks, 'BuyBackID', id); if (!b) return;

@@ -31,7 +31,7 @@ async function demo(){
   ok(!w.document.querySelector('[data-act=pickup]'),'modal closed after pickup');
   await sleep(60);
   ok(!w.document.getElementById('fup').hidden&&/Ready but not collected/.test(w.document.getElementById('fup').textContent),'follow-up card lists the ready job');
-  ok(/App v12.77 /.test(w.document.getElementById('ver').textContent),'app version label shown');
+  ok(/App v12.78 /.test(w.document.getElementById('ver').textContent),'app version label shown');
   click(w,'.rb[data-act=remind]');ok(/gentle reminder/.test(w.document.getElementById('rm-msg').value)&&/days? remain|collection period/.test(w.document.getElementById('rm-msg').value),'reminder text mentions the 25-day rule');
   click(w,'[data-act=sendReminder]');ok(/^https:\/\/wa\.me\/91\d{10}/.test(waUrl)&&/reminder/.test(decodeURIComponent(waUrl)),'reminder opens WhatsApp');
   w.open=ow;
@@ -86,7 +86,7 @@ async function demo(){
     let opened=[];w.open=(u)=>{opened.push(u);return null};w.lookupGo('psref',{model:'21KC00C1IN',serial:''});ok(opened[0]==='https://psref.lenovo.com/Search?kw=21KC00C1IN','PSREF link searches by the model number');
     w.lookupGo('apple',{serial:'C02XYZ',model:''});w.lookupGo('lenovo',{serial:'PF123',model:''});ok(opened[1]==='https://checkcoverage.apple.com/'&&/pcsupport\.lenovo\.com/.test(opened[2]),'Apple and Lenovo warranty pages open');
     ok(w.lookupBtns('Dell Inspiron','x','y')==='','no lookup buttons for other brands'&&/Apple warranty check/.test(w.lookupBtns('Apple MacBook','A2337','S1')));
-    let html='';const _ph=w.printHTML,_wo=w.open;w.printHTML=(h)=>{html=h};w.bbShown=w.buybacks.slice();w.bbPrintList();ok(/Second-hand Stock List/.test(html)&&/PW-B-0002/.test(html)&&/size:A4/.test(html)&&/Assigned to Ravi/.test(html),'A4 stock list is built');
+    let html='';const _ph=w.printHTML,_wo=w.open;w.printHTML=(h)=>{html=h};w.bbShown=w.buybacks.slice();w.bbPrintList();ok(/Second-hand Stock Report/.test(html)&&/PW-B-0002/.test(html)&&/size:A4/.test(html)&&/Assigned to Ravi/.test(html),'A4 stock list is built');
     ok(/Paid/.test(html),'owner list has the Paid column');w.ROLE='staff';w.bbPrintList();ok(!/>Paid</.test(html),'staff list has no Paid column');w.ROLE='owner';
     w.bbPrintConfig('PW-B-0002');ok(/Device Configuration/.test(html)&&/Inspiron/.test(html)&&!/DEMO SELLER|Demo Seller|ABCDE1234F/.test(html),'A4 configuration sheet has the specs and no seller details');
     w.ofShown=w.assets.slice();w.ofPrintList();ok(/Office Systems List/.test(html)&&/PW-A-0001/.test(html),'A4 office systems list is built');
