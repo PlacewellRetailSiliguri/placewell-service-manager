@@ -237,11 +237,13 @@ function lookupGo(kind, d) {
 }
 
 /* ----- A4 print: stock list and one-device configuration sheet ----- */
+/* each specification on its own line for the printed list: "RAM: 8 GB" */
+function bbSpecList(b) { var P = bbSpecPairs(b); return P.length ? H(P.map(function (p) { return '<span style="color:#555">' + esc(p[0]) + ':</span> <b>' + esc(p[1]) + '</b>'; }).join('<br>')) : ''; }
 function bbPrintList() {
   var L = ordered(bbShown.slice(), 'Date', 'BuyBackID'), own = can('owner');
   if (!L.length) return toast('Nothing to print in this list');
   var st = storeFilter !== 'All' ? storeFilter : '', heads = ['No', 'Bought', 'Device', 'Serial', 'Specification', 'Cond.', 'Status', 'Use / assigned', own ? 'Paid' : '', 'Asking'].filter(Boolean);
-  var rows = L.map(function (b) { var r = [H('<b>' + esc(b.BuyBackID) + '</b>'), b.Date, bbTitle(b), b.Serial, bbSpecs(b), b.Condition, b.Status === 'Sold' ? 'Sold' : 'In stock', bbUseTxt(b)];
+  var rows = L.map(function (b) { var r = [H('<b>' + esc(b.BuyBackID) + '</b>'), b.Date, bbTitle(b), b.Serial, bbSpecList(b), b.Condition, b.Status === 'Sold' ? 'Sold' : 'In stock', bbUseTxt(b)];
     if (own) r.push(bbPaidTxt(b)); r.push(b.AskingPrice !== '' && b.AskingPrice != null ? money(b.AskingPrice) : ''); return r; });
   var stock = L.filter(function (b) { return b.Status !== 'Sold'; }), sold = L.filter(function (b) { return b.Status === 'Sold'; }), prof = bbSum(sold, bbProfit);
   var left = [['Devices in this list', String(L.length)], ['In stock', String(stock.length)], ['Sold', String(sold.length)]];
@@ -249,7 +251,7 @@ function bbPrintList() {
   if (own) { right.unshift(['Money in stock', money(bbSum(stock, function (b) { return b.PricePaid; }))]); right.push([prof < 0 ? 'Loss on sold' : 'Profit on sold', money(Math.abs(prof))]); }
   printHTML(gDoc({ title: 'Second-hand Stock Report', no: td(), store: st, variant: 'light', copies: ['Office Copy'],
     meta: [['Date', td()], ['Store', st || 'All stores'], ['List', bFilter + (monF.buybacks ? ' (' + monF.buybacks + ')' : '')], ['Devices', String(L.length)]],
-    body: gr(gk('Summary', left), gk('', right)) + gtab(heads, rows, null, 'sm') }));
+    body: gr(gk('Summary', left), gk('', right)) + gtab(heads, rows, own ? ['7%', '7%', '11%', '9%', '27%', '5%', '6%', '11%', '8%', '8%'] : ['8%', '8%', '12%', '10%', '30%', '6%', '7%', '11%', '8%'], 'sm') }));
   toast('In the print box choose "Save as PDF" to download it');
 }
 function bbPrintConfig(id) {
