@@ -188,6 +188,7 @@ ok(!up({UpiRef:'12'}).ok&&!up({UpiRef:'bad id!!!!!!'}).ok,'bad UPI ID refused');
 { const bb=(d,c)=>P({code:c||S,action:'add',type:'buybacks',data:Object.assign({Category:'Laptop',SellerName:'Asha Roy',SellerPhone:'98111 22233',Model:'15s-fq5007TU',Brand:'HP',Processor:'Intel i5',RAM:'8 GB',Storage:'512 GB SSD',PricePaid:'21000'},d||{})});
   const a=bb(); ok(a.ok&&/^PW-B-\d{4}$/.test(a.record.BuyBackID)&&a.record.Status==='In Stock'&&a.record.SellerPhone==='9811122233','buy-back saved with its own ID, in stock');
   ok(a.record.Processor==='Intel i5'&&a.record.RAM==='8 GB'&&a.record.Storage==='512 GB SSD'&&a.record.Model==='15s-fq5007TU','specs and model saved');
+  ok(bb({PricePaid:'0'}).ok&&bb({PricePaid:0}).ok,'price paid can be 0 (price not fixed yet)');
   ok(!bb({Model:''}).ok&&!bb({SellerName:''}).ok&&!bb({PricePaid:''}).ok&&!bb({SellerPhone:'12345'}).ok,'model, seller, phone and price are required');
   ok(bb({SellerPhone:'+977 9841234567'}).ok,'a Nepal seller is accepted');
   ok(!bb({},T).ok,'technician cannot buy a device');

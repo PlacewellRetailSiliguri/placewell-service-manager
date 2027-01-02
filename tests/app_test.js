@@ -31,7 +31,7 @@ async function demo(){
   ok(!w.document.querySelector('[data-act=pickup]'),'modal closed after pickup');
   await sleep(60);
   ok(!w.document.getElementById('fup').hidden&&/Ready but not collected/.test(w.document.getElementById('fup').textContent),'follow-up card lists the ready job');
-  ok(/App v12.69 /.test(w.document.getElementById('ver').textContent),'app version label shown');
+  ok(/App v12.70 /.test(w.document.getElementById('ver').textContent),'app version label shown');
   click(w,'.rb[data-act=remind]');ok(/gentle reminder/.test(w.document.getElementById('rm-msg').value)&&/days? remain|collection period/.test(w.document.getElementById('rm-msg').value),'reminder text mentions the 25-day rule');
   click(w,'[data-act=sendReminder]');ok(/^https:\/\/wa\.me\/91\d{10}/.test(waUrl)&&/reminder/.test(decodeURIComponent(waUrl)),'reminder opens WhatsApp');
   w.open=ow;
@@ -84,6 +84,7 @@ async function demo(){
     setv(w,'sl-name','Tara Das');setv(w,'sl-price','18500');click(w,'[data-act=saveSell]');await sleep(40);
     const sb=w.byId(w.buybacks,'BuyBackID',nb.BuyBackID);ok(sb.Status==='Sold'&&sb.SalePrice==='18500'&&sb.BuyerName==='TARA DAS'||sb.BuyerName==='Tara Das','device sold');
     ok(w.bbProfit(sb)===3500&&/3,500/.test(w.document.getElementById('mc').textContent),'profit worked out and shown to the owner');
+    { const z={BuyBackID:'PW-B-0099',Status:'Sold',PricePaid:'0',SalePrice:'5000',Model:'X',Category:'Mobile'};ok(w.bbProfit(z)===''&&w.bbPaidTxt(z)==='Not paid yet','price 0 shows Not paid yet and no profit'); }
     w.closeModal();w.renderBuy();ok(/profit on sold/.test(w.document.getElementById('bSum').textContent),'summary shows profit for the owner');
     { const keep=w.ROLE;w.ROLE='staff';w.renderBuy();ok(!/profit on sold/.test(w.document.getElementById('bSum').textContent),'profit is hidden from staff');w.ROLE=keep;w.renderAll(); }
     w.openMore();ok(/Buy-back/.test(w.document.getElementById('mc').textContent)&&/Vendor job work/.test(w.document.getElementById('mc').textContent),'More menu lists Vendor, Buy-back and Support');w.closeModal();

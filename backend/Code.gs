@@ -587,7 +587,7 @@ function add_(role, type, data) {
     if (data[k] !== undefined) rec[k] = cleanField_(cfg, k, data[k], data.IDType);
   });
   cfg.required.forEach(function (k) {
-    if (!rec[k]) throw user_(k + ' is required');
+    if (rec[k] === '' || rec[k] == null || rec[k] === false) throw user_(k + ' is required');   // 0 is a valid amount
   });
   if (type === 'jobs' || type === 'challans') {
     checkIdentity_(rec.Customer, rec.Phone, rec.Email, null, role === 'owner' && data.ForceShared === 'Yes');
@@ -679,7 +679,7 @@ function update_(role, type, id, data) {
   var clean = {};
   keys.forEach(function (k) { clean[k] = cleanField_(cfg, k, data[k], data.IDType); });
   cfg.required.forEach(function (k) {
-    if (k in clean && !clean[k]) throw user_(k + ' cannot be empty');
+    if (k in clean && (clean[k] === '' || clean[k] == null)) throw user_(k + ' cannot be empty');
   });
   if (role === 'tech' && clean.Status === 'Delivered') {
     throw user_('Only the front desk can mark a job Delivered');

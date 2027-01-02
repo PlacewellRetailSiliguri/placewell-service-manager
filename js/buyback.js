@@ -12,7 +12,9 @@ var BB_WARR = ['No warranty', '1 month shop warranty', '3 months shop warranty',
 var BB_BRANDS = ['Apple', 'HP', 'Dell', 'Lenovo', 'Asus', 'Acer', 'MSI', 'Samsung', 'Xiaomi', 'Realme', 'Vivo', 'Oppo', 'OnePlus'];
 function bbTitle(b) { return [b.Brand, b.Model].filter(Boolean).join(' ') || b.Category || 'Device'; }
 function bbSpecs(b) { return [b.Processor, b.RAM, b.Storage, b.Screen, b.Graphics].filter(Boolean).join(' · '); }
-function bbProfit(b) { return b.Status === 'Sold' && b.SalePrice !== '' && b.PricePaid !== '' ? Number(b.SalePrice) - Number(b.PricePaid) : ''; }
+function bbPaidTxt(b) { return b.PricePaid !== '' && Number(b.PricePaid) > 0 ? money(b.PricePaid) : 'Not paid yet'; }
+/* profit is only worked out once a real price paid is on record (0 means the price is still to be fixed) */
+function bbProfit(b) { return b.Status === 'Sold' && b.SalePrice !== '' && b.PricePaid !== '' && Number(b.PricePaid) > 0 ? Number(b.SalePrice) - Number(b.PricePaid) : ''; }
 function bbDays(b) { return daysSince(b.Status === 'Sold' ? b.Date : b.Date); }
 function bbSum(list, f) { return list.reduce(function (t, b) { var v = Number(f(b)); return t + (isFinite(v) ? v : 0); }, 0); }
 
@@ -39,7 +41,7 @@ function renderBuy() {
     return '<div class="item c-' + (sd ? 'Delivered' : 'Progress') + '" data-act="buy" data-id="' + esc(b.BuyBackID) + '" tabindex="0" role="button">' +
       '<div class="it"><span class="id">' + esc(b.BuyBackID) + '</span><span class="badge b-' + (sd ? 'Delivered' : 'Progress') + '">' + (sd ? 'Sold' : 'In stock') + '</span></div>' +
       '<div class="nm">' + esc(bbTitle(b)) + '</div><div class="pr">' + (esc(bbSpecs(b)) || esc(b.Category)) + '</div>' +
-      '<div class="meta"><span>Paid <b>' + esc(money(b.PricePaid)) + '</b></span>' + (sd ? '<span>Sold <b>' + esc(money(b.SalePrice)) + '</b></span>' : '<span>Asking <b>' + esc(money(b.AskingPrice)) + '</b></span>') + '</div>' +
+      '<div class="meta"><span>Paid <b>' + esc(bbPaidTxt(b)) + '</b></span>' + (sd ? '<span>Sold <b>' + esc(money(b.SalePrice)) + '</b></span>' : '<span>Asking <b>' + esc(money(b.AskingPrice)) + '</b></span>') + '</div>' +
       '<div class="meta" style="margin-top:8px"><span>From <b>' + esc(b.SellerName) + '</b></span><span class="tech">' + esc(b.Category) + '</span>' + (b.Condition ? '<span class="tech">' + esc(b.Condition) + '</span>' : '') + stTag(b) +
       (sd ? (can('owner') && pf !== '' ? '<span class="tg ' + (pf < 0 ? 'r' : 'g') + '">' + (pf < 0 ? 'Loss ' : 'Profit ') + esc(money(Math.abs(pf))) + '</span>' : '') : (d != null ? '<span>' + (d === 0 ? 'Bought today' : d + (d === 1 ? ' day' : ' days') + ' in stock') + '</span>' : '')) + '</div></div>';
   }).join('') : emptyBox(q || bFilter !== 'In stock', 'No devices match', 'No second-hand devices yet', 'newBuy', '+ Buy a device');
@@ -63,7 +65,7 @@ function openBuyForm(id) {
     '<div class="f2" id="bb-lapw2">' + fg('Graphics', 'bb-gpu', 'autocomplete="off" placeholder="e.g. Intel Iris Xe"', b.Graphics) + fg('Operating system', 'bb-os', 'autocomplete="off" placeholder="e.g. Windows 11"', b.OS) + '</div>' +
     '<div class="f2">' + sel('Condition', 'bb-cond', BB_COND, b.Condition || 'Good') + fg('Accessories included', 'bb-acc', 'autocomplete="off" placeholder="e.g. charger, bag"', b.Accessories) + '</div>' +
     '<div class="fg"><label class="fl" for="bb-notes">Defects / notes</label><textarea class="fi" id="bb-notes" rows="2" maxlength="300">' + esc(b.Notes || '') + '</textarea></div></div>' +
-    '<div class="ds"><div class="dt">Money</div><div class="f2">' + fg('Price paid (Rs.)', 'bb-paid', 'type="number" inputmode="decimal" min="0"', b.PricePaid) + sel('Paid by', 'bb-pay', BB_PAY, b.PayMode || 'Cash') + '</div>' +
+    '<div class="ds"><div class="dt">Money</div><div class="f2">' + fg('Price paid (Rs.) - enter 0 if not paid yet', 'bb-paid', 'type="number" inputmode="decimal" min="0"', b.PricePaid) + sel('Paid by', 'bb-pay', BB_PAY, b.PayMode || 'Cash') + '</div>' +
     fg('Asking price to sell (Rs.)', 'bb-ask', 'type="number" inputmode="decimal" min="0"', b.AskingPrice) + '</div>' +
     '<button class="go" data-act="saveBuy" data-id="' + esc(id || '') + '">Save</button><button class="no" data-act="close">Cancel</button>');
   bbCatShow();
@@ -74,7 +76,7 @@ function saveBuy(btn, id) {
   var ph = readPhone('bb-sph', true); if (ph.err) return fieldErr('bb-sph', ph.err);
   if (!v$('bb-model')) return fieldErr('bb-model', 'Model number is required');
   var cat = v$('bb-cat'), sn = normSerial(v$('bb-serial'), cat === 'Mobile' ? 'IMEI' : 'Serial'); if (sn.err) return fieldErr('bb-serial', sn.err);
-  var paid = v$('bb-paid'); if (paid === '' || !(Number(paid) > 0)) return fieldErr('bb-paid', 'Enter the price paid');
+  var paid = v$('bb-paid'); if (paid === '' || !(Number(paid) >= 0)) return fieldErr('bb-paid', 'Enter the price paid (0 if not paid yet)');
   var lap = cat === 'Laptop' || cat === 'Desktop';
   var data = { Date: v$('bb-date'), Store: v$('bb-store'), Category: cat, SellerName: normName(v$('bb-sname')), SellerPhone: ph.v, SellerIDType: v$('bb-idt'), SellerIDNo: v$('bb-idn'),
     Brand: v$('bb-brand'), Model: v$('bb-model'), IDType: cat === 'Mobile' ? 'IMEI' : 'Serial', Serial: sn.v, Processor: v$('bb-cpu'), RAM: v$('bb-ram'), Storage: v$('bb-sto'),
@@ -93,7 +95,7 @@ function openBuy(id) {
       (b.Accessories ? kv('Accessories', b.Accessories, '', true) : '') + (b.Notes ? kv('Defects / notes', b.Notes, '', true) : '')) +
     sec('Specifications', kv('Processor', b.Processor) + kv('RAM', b.RAM) + kv('Storage', b.Storage) + (b.Screen ? kv('Screen', b.Screen) : '') + (b.Graphics ? kv('Graphics', b.Graphics) : '') + (b.OS ? kv('OS', b.OS) : '')) +
     sec('Bought from', kv('Seller', b.SellerName) + kv('Mobile', fmtPhone(b.SellerPhone), 'mono') + kv('ID proof', b.SellerIDType) + kv('ID number', b.SellerIDNo, 'mono') + kv('Bought on', b.Date, 'mono')) +
-    sec('Money', kv('Price paid', money(b.PricePaid), 'mono') + kv('Paid by', b.PayMode) + kv('Asking price', money(b.AskingPrice), 'mono') +
+    sec('Money', kv('Price paid', bbPaidTxt(b), 'mono') + kv('Paid by', b.PayMode) + kv('Asking price', money(b.AskingPrice), 'mono') +
       (sd ? kv('Sold on', b.SoldDate, 'mono') + kv('Sold to', b.BuyerName) + (b.BuyerPhone ? kv('Buyer mobile', fmtPhone(b.BuyerPhone), 'mono') : '') + kv('Selling price', money(b.SalePrice), 'mono') + kv('Warranty given', b.SaleWarranty || 'None') +
         (can('owner') && pf !== '' ? kv(pf < 0 ? 'Loss' : 'Profit', money(Math.abs(pf)), 'mono') : '') : '')) +
     '<div class="ab">' + (telHref(b.SellerPhone) ? '<a class="ag" data-act="noop" href="' + esc(telHref(b.SellerPhone)) + '">' + ic('phone') + ' Call seller</a>' : '') +
@@ -107,7 +109,7 @@ function openBuy(id) {
 function openSell(id) {
   var b = byId(buybacks, 'BuyBackID', id); if (!b) return;
   openModal('<div class="mh"><div class="mt">Sell ' + esc(bbTitle(b)) + '</div></div>' +
-    '<div class="hint">' + esc(id) + ' &middot; bought for ' + esc(money(b.PricePaid)) + '</div>' +
+    '<div class="hint">' + esc(id) + ' &middot; bought for ' + esc(bbPaidTxt(b)) + '</div>' +
     '<div class="f2">' + fg('Sold on', 'sl-date', 'type="date" max="' + toISO(td()) + '"', toISO(td())) + fg('Selling price (Rs.)', 'sl-price', 'type="number" inputmode="decimal" min="0"', b.AskingPrice) + '</div>' +
     fg('Buyer name', 'sl-name', 'autocomplete="off"') + phoneBox('Buyer mobile (optional)', 'sl-ph', '') + sel('Warranty given', 'sl-warr', BB_WARR, BB_WARR[0]) +
     '<button class="go" data-act="saveSell" data-id="' + esc(id) + '">Save sale</button><button class="no" data-act="close">Cancel</button>');
