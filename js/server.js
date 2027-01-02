@@ -39,8 +39,8 @@ function delRec(type, id) {
   if (!LIVE) { var L = listFor(type); L.splice(L.indexOf(byId(L, idCol(type), id)), 1); return Promise.resolve(); }
   return api('delete', { type: type, id: id });
 }
-function listFor(t) { return t === 'jobs' ? jobs : (t === 'challans' ? challans : (t === 'buybacks' ? buybacks : vendors)); }
-function idCol(t) { return t === 'jobs' ? 'JobID' : (t === 'challans' ? 'ChallanID' : (t === 'buybacks' ? 'BuyBackID' : 'VendorJobID')); }
+function listFor(t) { return t === 'jobs' ? jobs : (t === 'challans' ? challans : (t === 'buybacks' ? buybacks : (t === 'assets' ? assets : vendors))); }
+function idCol(t) { return t === 'jobs' ? 'JobID' : (t === 'challans' ? 'ChallanID' : (t === 'buybacks' ? 'BuyBackID' : (t === 'assets' ? 'AssetID' : 'VendorJobID'))); }
 
 function replaceLocal(type, rec) {
   var L = listFor(type), k = idCol(type);
@@ -59,7 +59,7 @@ function syncAll(quiet) {
   $('dot').className = 'dot syncing';
   return api('getAll').then(function (r) {
     ROLE = r.role; STORE_LOCK = r.store || '';
-    jobs = r.jobs.slice().reverse(); challans = r.challans.slice().reverse(); vendors = r.vendors.slice().reverse(); buybacks = (r.buybacks || []).slice().reverse();
+    jobs = r.jobs.slice().reverse(); challans = r.challans.slice().reverse(); vendors = r.vendors.slice().reverse(); buybacks = (r.buybacks || []).slice().reverse(); assets = (r.assets || []).slice().reverse();
     LOADING = false; $('dot').className = 'dot'; renderAll(); if (!quiet) toast('Synced');
   }).catch(function (e) {
     $('dot').className = 'dot err'; if (LOADING) { LOADING = false; renderAll(); }

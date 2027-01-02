@@ -31,7 +31,7 @@ async function demo(){
   ok(!w.document.querySelector('[data-act=pickup]'),'modal closed after pickup');
   await sleep(60);
   ok(!w.document.getElementById('fup').hidden&&/Ready but not collected/.test(w.document.getElementById('fup').textContent),'follow-up card lists the ready job');
-  ok(/App v12.72 /.test(w.document.getElementById('ver').textContent),'app version label shown');
+  ok(/App v12.73 /.test(w.document.getElementById('ver').textContent),'app version label shown');
   click(w,'.rb[data-act=remind]');ok(/gentle reminder/.test(w.document.getElementById('rm-msg').value)&&/days? remain|collection period/.test(w.document.getElementById('rm-msg').value),'reminder text mentions the 25-day rule');
   click(w,'[data-act=sendReminder]');ok(/^https:\/\/wa\.me\/91\d{10}/.test(waUrl)&&/reminder/.test(decodeURIComponent(waUrl)),'reminder opens WhatsApp');
   w.open=ow;
@@ -49,11 +49,29 @@ async function demo(){
   sel.value='All';sel.dispatchEvent(new w.Event('change',{bubbles:true}));
   click(w,'[data-act=newJob]');setv(w,'f-cust','Store Test');setv(w,'f-prodsel','Mobile');setv(w,'f-phone','9800033333');setv(w,'f-store','City Centre');click(w,'[data-act=saveJob]');await sleep(30);
   ok(/City Centre/.test(w.document.getElementById('mc').textContent),'new job saved with chosen store');
+  { // office systems
+    click(w,'[data-act=nav][data-page=off]');w.renderOffice();
+    const ol=()=>[...w.document.querySelectorAll('#offList .item')].map(e=>e.getAttribute('data-id'));
+    ok(ol().length===2&&w.assets.length===2,'office page lists the demo systems');
+    click(w,'[data-act=newAsset]');ok(!!w.document.getElementById('of-name')&&!!w.document.getElementById('of-cpu'),'office form opens with specs');
+    setv(w,'of-cat','Printer');ok(w.document.getElementById('of-specs').hidden,'specs hide for a printer');setv(w,'of-cat','Desktop');ok(!w.document.getElementById('of-specs').hidden,'specs show for a desktop');
+    click(w,'[data-act=saveAsset]');ok(w.assets.length===2,'empty office form does not save');
+    setv(w,'of-brand','Lenovo');setv(w,'of-name','Manager PC');setv(w,'of-user','Manager');setv(w,'of-loc','Cabin');setv(w,'of-cpu','Intel i7');setv(w,'of-cost','45000');setv(w,'of-wd','2027-02-01');
+    click(w,'[data-act=saveAsset]');await sleep(40);
+    const na=w.assets.find(x=>x.Name==='Manager PC');ok(na&&na.Status==='In use'&&na.Processor==='Intel i7'&&na.Cost==='45000','office system saved');
+    ok(/Manager/.test(w.document.getElementById('mc').textContent)&&/45,000/.test(w.document.getElementById('mc').textContent),'detail shows user and cost to the owner');w.closeModal();
+    w.oFilter='Under repair';w.renderOffice();ok(ol().length===1&&ol()[0]==='PW-A-0001','Under repair tab lists only repairs');
+    w.oFilter='Warranty ending';w.renderOffice();ok(ol().includes(na.AssetID)||ol().includes('PW-A-0002'),'Warranty ending tab lists systems ending within 60 days');w.oFilter='All';w.renderOffice();
+    w.document.getElementById('oSearch').value='printer';w.renderOffice();ok(ol().length===1,'search finds the printer');w.document.getElementById('oSearch').value='';w.renderOffice();
+    { const keep=w.ROLE;w.ROLE='staff';w.renderOffice();ok(!/Total cost/.test(w.document.getElementById('oSum').textContent),'cost tile hidden from staff');w.ROLE=keep;w.renderAll(); }
+    w.openMore();ok(/Office systems/.test(w.document.getElementById('mc').textContent),'More menu lists Office systems');w.closeModal();
+    click(w,'[data-act=nav][data-page=dash]'); }
   { // grid / list view switch
     ['job','chal','ven','buy','pend'].forEach(pg=>ok(!!w.document.querySelector('#p-'+pg+' .vtog'),'view switch on '+pg));
     w.document.querySelector('[data-act=viewSet][data-pg=job][data-v=list]').click();ok(w.document.getElementById('p-job').classList.contains('v-list')&&w.localStorage.getItem('pw_view_job')==='list','List view is applied and remembered');
     w.document.querySelector('[data-act=viewSet][data-pg=job][data-v=grid]').click();ok(!w.document.getElementById('p-job').classList.contains('v-list'),'Grid view is applied');
     w.document.querySelector('[data-act=viewSet][data-pg=pend][data-v=list]').click();w.renderPending();ok(w.document.querySelectorAll('#pendTable tbody tr').length>0,'Pending has a list (table) view');
+    ok(!!w.document.querySelector('#p-off .vtog'),'view switch on office systems');
     w.document.querySelector('[data-act=viewSet][data-pg=pend][data-v=grid]').click(); }
   { // skeleton placeholders during first load
     w.LOADING=true;w.renderAll();ok(!!w.document.querySelector('#jobList .sk-card')&&!!w.document.querySelector('#stats .sk-tile'),'skeleton cards show while the first load runs');

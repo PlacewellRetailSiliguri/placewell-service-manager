@@ -33,12 +33,12 @@
 <link rel="icon" type="image/png" href="assets/favicon.png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/base.css?v=12.72">
-<link rel="stylesheet" href="css/desktop.css?v=12.72">
-<link rel="stylesheet" href="css/a11y.css?v=12.72">
-<link rel="stylesheet" href="css/design.css?v=12.72">
-<link rel="stylesheet" href="css/theme.css?v=12.72">
-<link rel="stylesheet" href="css/motion.css?v=12.72">
+<link rel="stylesheet" href="css/base.css?v=12.73">
+<link rel="stylesheet" href="css/desktop.css?v=12.73">
+<link rel="stylesheet" href="css/a11y.css?v=12.73">
+<link rel="stylesheet" href="css/design.css?v=12.73">
+<link rel="stylesheet" href="css/theme.css?v=12.73">
+<link rel="stylesheet" href="css/motion.css?v=12.73">
 </head>
 <body>
 
@@ -106,6 +106,14 @@
       <div class="tabs" id="bTabs"></div>
       <div id="buyList" class="cards"></div><div class="tbl-wrap" id="buyTable"></div>
     </div>
+    <div class="page" id="p-off">
+      <div class="sh"><div class="st">Office systems</div></div>
+      <div class="stats bstats" id="oSum"></div>
+      <div class="sb"><span data-ic="search"></span><input id="oSearch" type="search" enterkeyhint="search" placeholder="Search name, serial, user" autocomplete="off"><button type="button" class="sclr" data-act="sClear" data-for="oSearch" aria-label="Clear search" hidden>&times;</button></div>
+      <div class="sinfo" id="oInfo" aria-live="polite"></div>
+      <div class="tabs" id="oTabs"></div>
+      <div id="offList" class="cards"></div><div class="tbl-wrap" id="offTable"></div>
+    </div>
     <div class="page" id="p-sup"><div id="supPage"></div></div>
     <div class="page" id="p-job">
       <div class="sh"><div class="st">Service Register</div><div class="mfw"><button type="button" class="tb ordbtn" data-act="ordTog" aria-label="Change list order">Newest first</button><div class="mbar" id="mb-jobs"></div></div><button type="button" class="tb" data-act="techs" id="techBtn" hidden><span data-ic="wrench"></span> Technician scorecard</button><button class="tb exp" data-act="monthOpen"><span data-ic="download"></span> Monthly Excel</button></div>
@@ -135,6 +143,7 @@
     <button class="nav" id="navBook" data-act="nav" data-page="book"><i data-ic="clipboard"></i><span>Day book</span></button>
     <button class="nav dsk" id="navVen" data-act="nav" data-page="ven"><i data-ic="truck"></i><span>Vendor</span></button>
     <button class="nav dsk" id="navBuy" data-act="nav" data-page="buy"><i data-ic="tag"></i><span>Buy-back</span></button>
+    <button class="nav dsk" id="navOff" data-act="nav" data-page="off"><i data-ic="pc"></i><span>Office systems</span></button>
     <button class="nav dsk" data-act="nav" data-page="sup"><i data-ic="phone"></i><span>Support</span></button>
     <button class="nav mobile-only" id="navMore" data-act="more"><i data-ic="more"></i><span>More</span></button>
     <div class="sidefoot"><button class="nav" id="sideSet" data-act="settings" hidden><i data-ic="cog"></i><span>Settings</span></button><button class="nav" id="sideOut" data-act="logout" hidden><i data-ic="logout"></i><span>Log out</span></button></div>
@@ -146,33 +155,34 @@
 <div class="toast" id="toast" role="status"></div>
 
 <script src="assets/qrcode.min.js"></script>
-<script src="js/config.js?v=12.72"></script>
-<script src="js/catalog.js?v=12.72"></script>
-<script src="js/state.js?v=12.72"></script>
-<script src="js/icons.js?v=12.72"></script>
-<script src="js/helpers.js?v=12.72"></script>
-<script src="js/server.js?v=12.72"></script>
-<script src="js/demo.js?v=12.72"></script>
-<script src="js/render.js?v=12.72"></script>
-<script src="js/tables.js?v=12.72"></script>
-<script src="js/modals.js?v=12.72"></script>
-<script src="js/picker.js?v=12.72"></script>
-<script src="js/forms.js?v=12.72"></script>
-<script src="js/jobs.js?v=12.72"></script>
-<script src="js/text-utils.js?v=12.72"></script>
-<script src="js/challans-vendors.js?v=12.72"></script>
-<script src="js/support.js?v=12.72"></script>
-<script src="js/pending.js?v=12.72"></script>
-<script src="js/buyback.js?v=12.72"></script>
-<script src="js/actions.js?v=12.72"></script>
-<script src="js/reports.js?v=12.72"></script>
-<script src="js/settings.js?v=12.72"></script>
-<script src="js/print.js?v=12.72"></script>
-<script src="js/session.js?v=12.72"></script>
-<script src="js/install.js?v=12.72"></script>
-<script src="js/theme.js?v=12.72"></script>
-<script src="js/motion.js?v=12.72"></script>
-<script src="js/events.js?v=12.72"></script>
-<script src="js/start.js?v=12.72"></script>
+<script src="js/config.js?v=12.73"></script>
+<script src="js/catalog.js?v=12.73"></script>
+<script src="js/state.js?v=12.73"></script>
+<script src="js/icons.js?v=12.73"></script>
+<script src="js/helpers.js?v=12.73"></script>
+<script src="js/server.js?v=12.73"></script>
+<script src="js/demo.js?v=12.73"></script>
+<script src="js/render.js?v=12.73"></script>
+<script src="js/tables.js?v=12.73"></script>
+<script src="js/modals.js?v=12.73"></script>
+<script src="js/picker.js?v=12.73"></script>
+<script src="js/forms.js?v=12.73"></script>
+<script src="js/jobs.js?v=12.73"></script>
+<script src="js/text-utils.js?v=12.73"></script>
+<script src="js/challans-vendors.js?v=12.73"></script>
+<script src="js/support.js?v=12.73"></script>
+<script src="js/pending.js?v=12.73"></script>
+<script src="js/buyback.js?v=12.73"></script>
+<script src="js/office.js?v=12.73"></script>
+<script src="js/actions.js?v=12.73"></script>
+<script src="js/reports.js?v=12.73"></script>
+<script src="js/settings.js?v=12.73"></script>
+<script src="js/print.js?v=12.73"></script>
+<script src="js/session.js?v=12.73"></script>
+<script src="js/install.js?v=12.73"></script>
+<script src="js/theme.js?v=12.73"></script>
+<script src="js/motion.js?v=12.73"></script>
+<script src="js/events.js?v=12.73"></script>
+<script src="js/start.js?v=12.73"></script>
 </body>
 </html>

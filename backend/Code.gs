@@ -123,6 +123,24 @@ var CFG = {
     },
     fixed: { Status: 'In Stock', SoldDate: '', BuyerName: '', BuyerPhone: '', SalePrice: '', SaleWarranty: '' },
     defaults: function () { return { Date: today_(), Store: STORES[0] }; }
+  },
+  // The shop's own office systems: computers, printers, CCTV, routers ...
+  assets: {
+    sheet: 'OfficeAssets', idCol: 'AssetID', prefix: 'PW-A-', start: 1,
+    headers: ['AssetID', 'Store', 'Category', 'Name', 'Brand', 'Serial', 'AssignedTo', 'Location', 'Processor', 'RAM', 'Storage', 'OS',
+      'PurchaseDate', 'Cost', 'WarrantyUntil', 'Status', 'Notes', 'CreatedByRole', 'CreatedAt', 'UpdatedAt'],
+    add: ['Store', 'Category', 'Name', 'Brand', 'Serial', 'AssignedTo', 'Location', 'Processor', 'RAM', 'Storage', 'OS',
+      'PurchaseDate', 'Cost', 'WarrantyUntil', 'Status', 'Notes'],
+    update: ['Store', 'Category', 'Name', 'Brand', 'Serial', 'AssignedTo', 'Location', 'Processor', 'RAM', 'Storage', 'OS',
+      'PurchaseDate', 'Cost', 'WarrantyUntil', 'Status', 'Notes'],
+    required: ['Category', 'Name'],
+    enums: {
+      Category: ['Desktop', 'Laptop', 'Printer', 'Network / Router', 'CCTV / DVR', 'Phone / Tablet', 'UPS / Power', 'Other'],
+      Status: ['In use', 'Spare', 'Under repair', 'Retired'],
+      Store: STORES
+    },
+    fixed: {},
+    defaults: function () { return { Store: STORES[0], Status: 'In use' }; }
   }
 };
 
@@ -133,7 +151,7 @@ var FIELD_TYPE = {
   Date: 'date', DueDate: 'date', DeliveryDate: 'date', SentDate: 'date',
   ExpectedReturn: 'date', ActualReturn: 'date', ReadyDate: 'date', LastReminder: 'date', PurchaseDate: 'date', RenewDate: 'date',
   Phone: 'phone', OtpPhone: 'phone', SellerPhone: 'phone', BuyerPhone: 'phone', VendorContact: 'phone', Serial: 'serial', Pincode: 'pin', Email: 'email',
-  Estimate: 'num', FinalAmount: 'num', Advance: 'num', VendorCharge: 'num', Antivirus: 'num', AMC: 'num', ServiceCharge: 'num', PartsCost: 'num', PricePaid: 'num', AskingPrice: 'num', SalePrice: 'num', SoldDate: 'date', UpiRef: 'upiref'
+  Estimate: 'num', FinalAmount: 'num', Advance: 'num', VendorCharge: 'num', Antivirus: 'num', AMC: 'num', ServiceCharge: 'num', PartsCost: 'num', PricePaid: 'num', AskingPrice: 'num', SalePrice: 'num', SoldDate: 'date', Cost: 'num', WarrantyUntil: 'date', UpiRef: 'upiref'
 };
 var LONG_FIELDS = { Problem: 1, Remarks: 1, Address: 1, WorkDone: 1, Notes: 1 };   // 300 chars; others 120
 
@@ -549,7 +567,8 @@ function handle_(req) {
       return {
         ok: true, role: role, store: SCOPE_, reviewLinks: scopedLinks_(reviewLinks_()),
         jobs: maskCost_(role, scoped_(readAll_(CFG.jobs))), challans: scoped_(readAll_(CFG.challans)), vendors: scoped_(readAll_(CFG.vendors)),
-        buybacks: role === 'tech' ? [] : scoped_(readAll_(CFG.buybacks))   // technicians do not see second-hand purchases
+        buybacks: role === 'tech' ? [] : scoped_(readAll_(CFG.buybacks)),   // technicians do not see second-hand purchases
+        assets: role === 'tech' ? [] : maskAssetCost_(role, scoped_(readAll_(CFG.assets)))   // office systems: front desk and owner; cost is owner only
       };
     case 'getSettings':
       if (role !== 'owner') throw user_('Only the owner can open settings');
@@ -791,6 +810,10 @@ function sheetFor_(cfg) {
 // Parts cost is your purchase cost: only the owner may read or write it
 function maskCost_(role, rows) {
   if (role !== 'owner') rows.forEach(function (r) { r.PartsCost = ''; });
+  return rows;
+}
+function maskAssetCost_(role, rows) {
+  if (role !== 'owner') rows.forEach(function (r) { r.Cost = ''; });
   return rows;
 }
 function readAll_(cfg) {

@@ -18,7 +18,7 @@ function monthBars() {
   });
 }
 /* Grid / List view switch on Service, Challans, Vendor, Buy-back and Pending (remembered on this device) */
-var VIEW_PAGES = ['job', 'chal', 'ven', 'buy', 'pend'], viewSt = {};
+var VIEW_PAGES = ['job', 'chal', 'ven', 'buy', 'pend', 'off'], viewSt = {};
 function viewOf(pg) {
   if (!viewSt[pg]) { var v = lsGet('pw_view_' + pg); viewSt[pg] = v === 'grid' || v === 'list' ? v : (window.matchMedia && matchMedia('(min-width:960px)').matches ? 'list' : 'grid'); }
   return viewSt[pg];
@@ -47,10 +47,10 @@ function renderSkeletons() {
   var tiles = ''; for (var i = 0; i < 6; i++) tiles += skTile();
   set('stats', '<div class="sk-tiles" aria-hidden="true">' + tiles + '</div>');
   set('feed', skRows(4)); set('vfeed', skRows(2));
-  ['jobList', 'chalList', 'venList', 'pendList', 'buyList'].forEach(function (id) { set(id, skList(3)); });
+  ['jobList', 'chalList', 'venList', 'pendList', 'buyList', 'offList'].forEach(function (id) { set(id, skList(3)); });
   set('bookPage', '<div class="sk-tiles" aria-hidden="true">' + tiles + '</div>' + skList(2));
 }
-function renderAll() { if (LOADING) return renderSkeletons(); applyViews(); if ($('p-book') && $('p-book').classList.contains('on')) renderBookPage(); syncCols(); monthBars(); renderCompany(); if ($('techBtn')) $('techBtn').hidden = !can('owner'); renderFollowup(); renderDash(); renderBuyHome(); renderJobs(); renderChallans(); renderVendors(); renderPending(); renderBuy(); }
+function renderAll() { if (LOADING) return renderSkeletons(); applyViews(); if ($('p-book') && $('p-book').classList.contains('on')) renderBookPage(); syncCols(); monthBars(); renderCompany(); if ($('techBtn')) $('techBtn').hidden = !can('owner'); renderFollowup(); renderDash(); renderBuyHome(); renderJobs(); renderChallans(); renderVendors(); renderPending(); renderBuy(); renderOffice(); }
 
 var dashSel = '', renSel = '';   // which dashboard box / renewal month is open
 function dateVal(s) { var d = parseDMY(s); return d ? d.getTime() : 0; }

@@ -9,8 +9,9 @@ var TBL = {
   vendors: { idk: 'VendorJobID', cols: [['VendorJobID', 'Vendor Job', 'id'], ['JobNo', 'Job No', 'id'], ['SentDate', 'Sent', 'date'], ['_status', 'Status'], ['_progress', 'Product status', 'txt', 'wide'], ['Customer', 'Customer'], ['Product', 'Product'], ['VendorName', 'Vendor'], ['WorkDone', 'Work done / reason', 'txt', 'wide'], ['Problem', 'Problem reported', 'txt', 'wide'], ['ExpectedReturn', 'Due back', 'date'], ['ActualReturn', 'Returned', 'date'], ['VendorCharge', 'Vendor fee', 'num'], ['Serial', 'Serial / IMEI'], ['Store', 'Store'], ['VendorContact', 'Vendor phone'], ['VendorAddress', 'Vendor address', 'txt']] }
 };
 TBL.buybacks = { idk: 'BuyBackID', cols: [['BuyBackID', 'Buy-back No', 'id'], ['Date', 'Bought', 'date'], ['SoldDate', 'Sold', 'date'], ['_status', 'Status'], ['Store', 'Store'], ['Category', 'Type'], ['Brand', 'Brand'], ['Model', 'Model no.'], ['Serial', 'Serial / IMEI'], ['Processor', 'Processor'], ['RAM', 'RAM'], ['Storage', 'Storage'], ['SellerName', 'Seller'], ['SellerPhone', 'Seller phone'], ['PricePaid', 'Paid (Rs.)', 'num'], ['AskingPrice', 'Asking (Rs.)', 'num'], ['SalePrice', 'Sold for (Rs.)', 'num'], ['_profit', 'Profit (Rs.)', 'num'], ['BuyerName', 'Buyer']] };
+TBL.assets = { idk: 'AssetID', cols: [['AssetID', 'Asset No', 'id'], ['Category', 'Type'], ['Brand', 'Brand'], ['Name', 'Name / model'], ['Serial', 'Serial'], ['_status', 'Status'], ['AssignedTo', 'Used by'], ['Location', 'Location'], ['Store', 'Store'], ['Processor', 'Processor'], ['RAM', 'RAM'], ['Storage', 'Storage'], ['OS', 'OS'], ['PurchaseDate', 'Purchased', 'date'], ['WarrantyUntil', 'Warranty until', 'date'], ['Cost', 'Cost (Rs.)', 'num']] };
 var listOrder = -1; try { if (localStorage.getItem('pw_order2') === '1') listOrder = 1; } catch (e) {}   // -1 = newest first (default), 1 = oldest first (like the paper register)
-var sortState = { jobs: { k: 'Date', d: listOrder }, challans: { k: 'Date', d: listOrder }, vendors: { k: 'SentDate', d: listOrder }, buybacks: { k: 'Date', d: listOrder } };
+var sortState = { jobs: { k: 'Date', d: listOrder }, challans: { k: 'Date', d: listOrder }, vendors: { k: 'SentDate', d: listOrder }, buybacks: { k: 'Date', d: listOrder }, assets: { k: 'AssetID', d: -1 } };
 function ordered(rows, dk, ik) { return rows.slice().sort(function (a, b) { var x = (parseDMY(a[dk]) || 0) - (parseDMY(b[dk]) || 0); if (x) return x * listOrder; var m = /(\d+)$/, p = m.exec(a[ik]), r = m.exec(b[ik]); return ((p ? +p[1] : 0) - (r ? +r[1] : 0)) * listOrder; }); }
 function numOf(v) { var n = parseFloat(String(v).replace(/,/g, '')); return isFinite(n) ? n : null; }
 function cellText(type, r, k) {
@@ -49,10 +50,10 @@ function tableHTML(type, rows, rel) {
   var body = (rel === 'rel' ? rows : sortRows(type, rows)).map(function (r) {
     var over = type === 'jobs' && effStatus(r) === 'Overdue';
     var late = type === 'vendors' && r.Status === 'At Vendor' && parseDMY(r.ExpectedReturn) && parseDMY(r.ExpectedReturn) < new Date(new Date().setHours(0, 0, 0, 0));
-    return '<tr class="' + (over || late ? 'tr-over' : '') + '" data-act="' + (type === 'jobs' ? 'job' : (type === 'challans' ? 'challan' : (type === 'buybacks' ? 'buy' : 'vendor'))) + '" data-id="' + esc(r[T.idk]) + '" tabindex="0">' + T.cols.map(function (c) {
+    return '<tr class="' + (over || late ? 'tr-over' : '') + '" data-act="' + (type === 'jobs' ? 'job' : (type === 'challans' ? 'challan' : (type === 'buybacks' ? 'buy' : (type === 'assets' ? 'asset' : 'vendor')))) + '" data-id="' + esc(r[T.idk]) + '" tabindex="0">' + T.cols.map(function (c) {
       var k = c[0], v = cellText(type, r, k);
       if (k === '_status') {
-        var key = type === 'jobs' ? effStatus(r) : (type === 'buybacks' ? (r.Status === 'Sold' ? 'Delivered' : 'Progress') : vStatusKey(r));
+        var key = type === 'jobs' ? effStatus(r) : (type === 'assets' ? ofKey(r) : type === 'buybacks' ? (r.Status === 'Sold' ? 'Delivered' : 'Progress') : vStatusKey(r));
         return '<td><span class="badge b-' + esc(key) + '">' + esc(v) + '</span></td>';
       }
       if (c[2] === 'num') return '<td class="r">' + (numOf(v) === null ? '<span class="mute">—</span>' : esc(numOf(v).toLocaleString('en-IN'))) + '</td>';
@@ -74,6 +75,7 @@ function tableHTML(type, rows, rel) {
     var stk = 0, sld = 0, prf = 0; rows.forEach(function (r) { if (r.Status === 'Sold') { sld += numOf(r.SalePrice) || 0; var pf = bbProfit(r); if (pf !== '') prf += pf; } else stk += numOf(r.PricePaid) || 0; });
     sum += ' &nbsp;·&nbsp; Money in stock <b>Rs. ' + stk.toLocaleString('en-IN') + '</b> &nbsp;·&nbsp; Sold for <b>Rs. ' + sld.toLocaleString('en-IN') + '</b>' + (can('owner') ? ' &nbsp;·&nbsp; Profit <b>Rs. ' + prf.toLocaleString('en-IN') + '</b>' : '');
   }
+  if (type === 'assets') { sum += ' &nbsp;·&nbsp; In use <b>' + rows.filter(function (r) { return r.Status === 'In use'; }).length + '</b> &nbsp;·&nbsp; Under repair <b>' + rows.filter(function (r) { return r.Status === 'Under repair'; }).length + '</b>' + (can('owner') ? ' &nbsp;·&nbsp; Total cost <b>Rs. ' + ofSum(rows, function (r) { return r.Cost; }).toLocaleString('en-IN') + '</b>' : ''); }
   sum += '</div>';
   return '<div class="tbl-scroll"><table class="reg"><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div>' + sum;
 }
@@ -141,6 +143,7 @@ function csvCell(v) {
 function syncCols() {
   var T = TBL.jobs; T.all = T.all || T.cols.slice();
   T.cols = T.all.filter(function (c) { return can('owner') || (c[0] !== 'PartsCost' && c[0] !== '_profit'); });
+  var A = TBL.assets; A.all = A.all || A.cols.slice(); A.cols = A.all.filter(function (c) { return can('owner') || c[0] !== 'Cost'; });
   var B = TBL.buybacks; B.all = B.all || B.cols.slice();
   B.cols = B.all.filter(function (c) { return can('owner') || c[0] !== '_profit'; });
 }

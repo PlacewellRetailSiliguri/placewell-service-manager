@@ -184,6 +184,16 @@ ok(!up({UpiRef:'12'}).ok&&!up({UpiRef:'bad id!!!!!!'}).ok,'bad UPI ID refused');
   const h=hold({HoldReason:'Waiting for spare part'}); ok(h.ok&&h.record.Status==='On Hold'&&h.record.HoldReason==='Waiting for spare part','job put on hold with a reason');
   ok(!hold({HoldReason:'x'},T).ok,'technician cannot put a job on hold');
   const r=up({Status:'In Progress'}); ok(r.ok&&r.record.Status==='In Progress'&&r.record.HoldReason==='','resuming clears the hold reason'); }
+// ---- office systems (assets) ----
+{ const as=(d,c)=>P({code:c||S,action:'add',type:'assets',data:Object.assign({Category:'Desktop',Name:'Billing PC',Brand:'Dell',Serial:'abc123xyz',Cost:'32000',WarrantyUntil:'2027-08-01'},d||{})});
+  const a=as(); ok(a.ok&&/^PW-A-\d{4}$/.test(a.record.AssetID)&&a.record.Status==='In use'&&a.record.Category==='Desktop','office system saved with its own ID, In use by default');
+  ok(!as({Name:''}).ok&&!as({Category:'Fridge'}).ok&&!as({Status:'Broken'}).ok,'name, valid category and valid status are required');
+  ok(!as({},T).ok,'technician cannot add an office system');
+  ok(P({code:T,action:'getAll'}).assets.length===0,'technician gets no office systems');
+  ok(P({code:S,action:'getAll'}).assets.every(x=>x.Cost===''),'cost is hidden from front desk');
+  ok(P({code:O,action:'getAll'}).assets.some(x=>x.Cost==='32000'),'cost is visible to the owner');
+  const id=a.record.AssetID; ok(P({code:S,action:'update',type:'assets',id,data:{Status:'Under repair',AssignedTo:'Rahul'}}).ok,'staff can edit an office system');
+  ok(!P({code:S,action:'delete',type:'assets',id}).ok&&P({code:O,action:'delete',type:'assets',id}).ok,'only the owner can delete an office system'); }
 // ---- buy-back (second-hand) ----
 { const bb=(d,c)=>P({code:c||S,action:'add',type:'buybacks',data:Object.assign({Category:'Laptop',SellerName:'Asha Roy',SellerPhone:'98111 22233',Model:'15s-fq5007TU',Brand:'HP',Processor:'Intel i5',RAM:'8 GB',Storage:'512 GB SSD',PricePaid:'21000'},d||{})});
   const a=bb(); ok(a.ok&&/^PW-B-\d{4}$/.test(a.record.BuyBackID)&&a.record.Status==='In Stock'&&a.record.SellerPhone==='9811122233','buy-back saved with its own ID, in stock');

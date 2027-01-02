@@ -6,7 +6,7 @@
 var API = (SHEET_API_FIXED || store('local').get('pw_api_url') || '').trim();
 var LIVE = !!API;
 var CODE = '', ROLE = 'owner', STORE_LOCK = '';   // STORE_LOCK: a store-locked login sees only that store
-var jobs = [], challans = [], vendors = [], buybacks = [];
+var jobs = [], challans = [], vendors = [], buybacks = [], assets = [];
 var sFilter = 'All', vFilter = 'All';
 /* ---- stores ---- */
 var STORES = PICKUP_POINTS.map(function (x) { return x.name; });
@@ -25,7 +25,7 @@ function storeLines(st) {
   return p ? p.head.concat(COMPANY.contacts, COMPANY.lines[COMPANY.lines.length - 1]) : COMPANY.lines;
 }
 var _pst = '';
-var demoSeq = { jobs: 5, challans: 1, vendors: 1, buybacks: 2 };
+var demoSeq = { jobs: 5, challans: 1, vendors: 1, buybacks: 2, assets: 2 };
 
 function store(kind) {
   var s = null;

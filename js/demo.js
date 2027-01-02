@@ -15,10 +15,14 @@ function demoData() {
     { Store: 'Hill Cart Road', BuyBackID: 'PW-B-0002', Date: dAgo(3), Category: 'Laptop', SellerName: 'Demo Seller', SellerPhone: '9800000011', SellerIDType: 'PAN', SellerIDNo: 'ABCDE1234F', Brand: 'Dell', Model: 'Inspiron 3511', IDType: 'Serial', Serial: 'DL3511X9', Processor: 'Intel i5-1135G7', RAM: '8 GB', Storage: '512 GB SSD', Screen: '15.6 inch FHD', Graphics: 'Intel Iris Xe', OS: 'Windows 11', Condition: 'Good', Accessories: 'Charger', Notes: '', PricePaid: '21000', PayMode: 'Cash', AskingPrice: '26500', Status: 'In Stock', SoldDate: '', BuyerName: '', BuyerPhone: '', SalePrice: '', SaleWarranty: '' },
     { Store: 'City Centre', BuyBackID: 'PW-B-0001', Date: dAgo(9), Category: 'Mobile', SellerName: 'Demo Seller Two', SellerPhone: '9800000012', SellerIDType: 'Aadhaar', SellerIDNo: '1234', Brand: 'Samsung', Model: 'Galaxy A52', IDType: 'IMEI', Serial: '', Processor: 'Snapdragon 720G', RAM: '6 GB', Storage: '128 GB', Screen: '', Graphics: '', OS: '', Condition: 'Fair', Accessories: 'Box', Notes: 'Small scratch on back', PricePaid: '9000', PayMode: 'UPI', AskingPrice: '11500', Status: 'Sold', SoldDate: dAgo(2), BuyerName: 'Demo Buyer', BuyerPhone: '', SalePrice: '11000', SaleWarranty: '1 month shop warranty' }
   ];
+  assets = [
+    { Store: 'Hill Cart Road', AssetID: 'PW-A-0002', Category: 'Desktop', Name: 'Billing PC', Brand: 'Dell', Serial: 'DLB4421', AssignedTo: 'Front desk', Location: 'Billing counter', Processor: 'Intel i5', RAM: '8 GB', Storage: '256 GB SSD', OS: 'Windows 11', PurchaseDate: dAgo(400), Cost: '32000', WarrantyUntil: fmt(new Date(Date.now() + 30 * 86400000)), Status: 'In use', Notes: '' },
+    { Store: 'City Centre', AssetID: 'PW-A-0001', Category: 'Printer', Name: 'LaserJet 1020', Brand: 'HP', Serial: 'VND3K01', AssignedTo: 'Accounts', Location: 'Back office', Processor: '', RAM: '', Storage: '', OS: '', PurchaseDate: dAgo(900), Cost: '9500', WarrantyUntil: dAgo(100), Status: 'Under repair', Notes: 'Paper jam' }
+  ];
   vendors = [{ Store: 'Hill Cart Road', VendorJobID: 'PW-V-0001', JobNo: 'PW-0003', SentDate: dAgo(2), Customer: 'Demo Customer C', Product: 'Lenovo Laptop', Brand: 'Lenovo IdeaPad', Serial: 'MP2X44', Problem: 'Slow, auto shutdown', VendorName: 'Demo Vendor', VendorContact: '9800000100', ReceiptNo: 'DV-12', ExpectedReturn: dAgo(-3), ActualReturn: '', WorkDone: '', VendorCharge: '', Status: 'At Vendor' }];
 }
 function demoAdd(type, data) {
-  var cfg = { jobs: ['PW-', 4], challans: ['PW-C-', 4], vendors: ['PW-V-', 4], buybacks: ['PW-B-', 4] }[type];
+  var cfg = { jobs: ['PW-', 4], challans: ['PW-C-', 4], vendors: ['PW-V-', 4], buybacks: ['PW-B-', 4], assets: ['PW-A-', 4] }[type];
   demoSeq[type]++;
   var n = String(demoSeq[type]); while (n.length < cfg[1]) n = '0' + n;
   var rec = Object.assign({}, data); delete rec.ForceShared; delete rec.Photos;
@@ -26,6 +30,7 @@ function demoAdd(type, data) {
   if (type === 'jobs') { rec.ChallanNo = rec.JobID; rec.Status = 'Pending'; rec.Payment = 'Due'; rec.FinalAmount = ''; rec.DeliveryDate = ''; rec.Date = rec.Date || td(); }
   if (type === 'challans') rec.Date = rec.Date || td();
   if (type === 'buybacks') { rec.Status = 'In Stock'; rec.SoldDate = ''; rec.BuyerName = ''; rec.BuyerPhone = ''; rec.SalePrice = ''; rec.SaleWarranty = ''; rec.Date = rec.Date || td(); }
+  if (type === 'assets') { rec.Status = rec.Status || 'In use'; }
   if (type === 'vendors') { rec.Status = 'At Vendor'; rec.ActualReturn = ''; rec.WorkDone = ''; rec.VendorCharge = ''; rec.SentDate = rec.SentDate || td(); }
   Object.keys(rec).forEach(function (k) { if (/Date$|^Expected|^Actual/.test(k) && /^\d{4}-/.test(rec[k])) { rec[k] = fmt(new Date(rec[k] + 'T00:00:00')); } rec[k] = String(rec[k]); });
   return rec;
