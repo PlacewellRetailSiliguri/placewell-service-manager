@@ -1,0 +1,40 @@
+/* Glass header and navigation (v12.76): content scrolls under both bars, which blur it.
+   Bars are laid over the scrolling area; js/chrome.js measures them into --tbh / --nbh so no content hides behind them. */
+.topbar,.bottomnav{
+  --glass:color-mix(in srgb,var(--surface) 62%,transparent);
+  background:var(--glass);
+  -webkit-backdrop-filter:blur(20px) saturate(1.7);backdrop-filter:blur(20px) saturate(1.7);
+}
+@supports not (backdrop-filter:blur(1px)){.topbar,.bottomnav{background:var(--surface)}}
+
+/* refined header: hairline instead of the heavy amber rule, quiet icon buttons, pill role badge */
+.topbar,:root[data-theme=light] .topbar{border-bottom:1px solid var(--hair);box-shadow:none}
+.topbar .tb{background:transparent;border-color:transparent;color:var(--ink2)}
+.topbar .tb:hover{background:var(--s2);border-color:transparent;color:var(--ink)}
+.topbar .chip{display:inline-flex;align-items:center;gap:6px;background:var(--surface);color:var(--ink);border:1px solid var(--hair);text-transform:none;letter-spacing:0;font-size:12px;font-weight:700;padding:4px 10px}
+.topbar .chip::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--green)}
+.topbar .dot{width:8px;height:8px}
+.topbar .storesel{background:var(--surface);border:1px solid var(--hair);color:var(--ink)}
+.topbar .storesel:focus{border-color:var(--amber)}
+.tbtitle .tbcrumb{display:none}
+
+@media(max-width:959px){
+  #app{position:relative}
+  .topbar{position:absolute;top:0;left:0;right:0;z-index:30}
+  .main{padding-top:var(--tbh,112px);padding-bottom:calc(var(--nbh,76px) + 30px);scroll-padding-top:var(--tbh,112px)}
+  .topbar .storesel{border-width:1px}
+  .bottomnav{position:absolute;left:0;right:0;bottom:0;z-index:30;margin:0 12px calc(8px + var(--sab));border:1px solid var(--hair);box-shadow:0 10px 30px rgba(0,0,0,.18),0 1px 0 rgba(255,255,255,.05) inset}
+  :root[data-theme=light] .bottomnav{box-shadow:0 10px 30px rgba(40,30,10,.14)}
+}
+@media(min-width:960px){
+  /* the page scrolls under the header; the sidebar stays its own column */
+  .topbar{grid-column:2;grid-row:1;align-self:start;position:relative;z-index:30;margin-right:var(--sbw,0px)}
+  .main{grid-row:1/3;padding-top:var(--tbh,72px);scroll-padding-top:var(--tbh,72px)}
+  .bottomnav{background:color-mix(in srgb,var(--surface) 82%,transparent)}
+  .topbar .brand{display:none}
+  .tbtitle b,.tbtitle .tbsub{display:none!important}
+  .tbtitle .tbcrumb{display:block;font-size:14px;color:var(--ink3);white-space:nowrap}
+  .tbcrumb i{font-style:normal;margin:0 8px;opacity:.5}
+  .tbcrumb strong{color:var(--ink);font-weight:700;font-size:16px}
+}
+@media(prefers-reduced-transparency:reduce){.topbar,.bottomnav{background:var(--surface);-webkit-backdrop-filter:none;backdrop-filter:none}}
