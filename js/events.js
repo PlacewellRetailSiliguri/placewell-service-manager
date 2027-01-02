@@ -19,7 +19,8 @@ var ACTS = {
   login: function (d, el) { doLogin(el); }, logout: function () { logout(); }, sync: function () { syncAll(false); },
   nav: function (d) { document.querySelectorAll('.page').forEach(function (p) { p.classList.remove('on'); }); $('p-' + d.page).classList.add('on'); pageIn($('p-' + d.page)); document.querySelectorAll('.nav').forEach(function (n) { n.classList.toggle('on', n.dataset.page === d.page); }); if ($('navMore')) $('navMore').classList.toggle('on', ['ven', 'buy', 'sup'].indexOf(d.page) >= 0); if (d.page === 'pend') renderPending(); if (d.page === 'buy') renderBuy(); setFab(d.page); if (d.page === 'sup') renderSupport(); if (d.page === 'book') renderBookPage(); if (LIVE) syncAll(true); },
   monthOpen: monthOpen, monthGo: monthGo,
-  noop: function () {}, sort: function (d) { relOn[d.type] = false; var st = sortState[d.type]; if (st.k === d.k) st.d = -st.d; else { st.k = d.k; st.d = 1; } if (d.type === 'jobs') renderJobs(); else if (d.type === 'challans') renderChallans(); else renderVendors(); }, togglePw: function () {
+  bhGo: function (d) { bFilter = d.val; var n = document.querySelector('.nav[data-page=buy]'); if (n) n.click(); else renderBuy(); },
+  noop: function () {}, sort: function (d) { relOn[d.type] = false; var st = sortState[d.type]; if (st.k === d.k) st.d = -st.d; else { st.k = d.k; st.d = 1; } if (d.type === 'jobs') renderJobs(); else if (d.type === 'challans') renderChallans(); else if (d.type === 'buybacks') renderBuy(); else renderVendors(); }, togglePw: function () {
     var i = $('codeInput'), b = $('eyeBtn'), show = i.type === 'password';
     i.type = show ? 'text' : 'password'; b.setAttribute('aria-pressed', show ? 'true' : 'false'); b.setAttribute('aria-label', show ? 'Hide access code' : 'Show access code');
     b.innerHTML = ic(show ? 'eyeoff' : 'eye'); i.focus();
@@ -32,8 +33,8 @@ var ACTS = {
   warrJob: function (d) { var j = byId(jobs, 'JobID', d.id); if (j) warrantyCheck(j.Brand, j.Serial); },
   supportOpen: function () { openSupport(''); }, pVPay: function (d) { pVPay(d.id); },
   sClear: function (d) { var i = $(d.for); if (i) { i.value = ''; i.focus(); } renderAll(); },
-  resetFilters: function () { sFilter = 'All'; vFilter = 'All'; pFilter = 'All open'; bFilter = 'In stock'; ['mf-jobs', 'mf-challans', 'mf-vendors', 'sSearch', 'cSearch', 'vSearch', 'pSearch', 'bSearch'].forEach(function (i) { if ($(i)) $(i).value = ''; }); monF = { jobs: '', challans: '', vendors: '' }; renderAll(); },
-  ordTog: function () { listOrder = -listOrder; try { localStorage.setItem('pw_order2', String(listOrder)); } catch (e) {} ['jobs', 'challans', 'vendors'].forEach(function (t) { sortState[t].d = listOrder; }); [].forEach.call(document.querySelectorAll('.ordbtn'), function (b) { b.textContent = listOrder > 0 ? 'Oldest first' : 'Newest first'; }); renderAll(); },
+  resetFilters: function () { sFilter = 'All'; vFilter = 'All'; pFilter = 'All open'; bFilter = 'In stock'; ['mf-jobs', 'mf-challans', 'mf-vendors', 'mf-buybacks', 'sSearch', 'cSearch', 'vSearch', 'pSearch', 'bSearch'].forEach(function (i) { if ($(i)) $(i).value = ''; }); monF = { jobs: '', challans: '', vendors: '', buybacks: '' }; renderAll(); },
+  ordTog: function () { listOrder = -listOrder; try { localStorage.setItem('pw_order2', String(listOrder)); } catch (e) {} ['jobs', 'challans', 'vendors', 'buybacks'].forEach(function (t) { sortState[t].d = listOrder; }); [].forEach.call(document.querySelectorAll('.ordbtn'), function (b) { b.textContent = listOrder > 0 ? 'Oldest first' : 'Newest first'; }); renderAll(); },
   mfStep: function (d) { var n = ymNow(), b = monF[d.type] || n, x = ymShift(b, +d.step); monF[d.type] = x > n ? n : x; renderAll(); },
   mfSet: function (d) { monF[d.type] = d.v === 'this' ? ymNow() : (d.v === 'last' ? ymShift(ymNow(), -1) : ''); renderAll(); },
   mfClear: function (d) { monF[d.type] = ''; var e = $('mf-' + d.type); if (e) e.value = ''; renderAll(); },

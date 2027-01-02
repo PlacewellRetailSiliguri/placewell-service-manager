@@ -215,3 +215,14 @@ a[href^="tel:"]:not([class]){display:inline-block;padding:9px 3px;margin:-9px -3
 .sk-h16{height:18px}.sk-h14{height:13px}
 .sk-pill{height:22px;width:76px;border-radius:999px}.sk-btn{height:34px;width:86px;border-radius:999px}.sk-dot{width:12px;height:12px;border-radius:50%;flex:none}
 @media(min-width:960px){.cards .sk-card,#jobList .sk-card{max-width:none}}
+
+/* Buy-back like the Service Register (v12.71) */
+.bstats{grid-template-columns:repeat(2,1fr);margin-bottom:12px}
+@media(min-width:700px){.bstats{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:1100px){.bstats{grid-template-columns:repeat(6,1fr)}}
+.stat.bm{text-align:left;cursor:pointer;font:inherit;color:inherit}.stat.bm b{font-size:22px;white-space:nowrap;margin-bottom:6px}.stat.bm.on{outline:2px solid var(--amber)}
+.bbhome .bbh{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.bbh-i{background:var(--s2,var(--s1));border:1px solid var(--bd);border-radius:12px;padding:10px 12px;text-align:left;cursor:pointer;font:inherit;color:inherit}
+.bbh-i b{display:block;font-family:var(--fh);font-size:24px;font-weight:800;line-height:1.1;color:var(--ink)}.bbh-i small{font-size:12px;color:var(--ink3);line-height:1.3;display:block}
+.bbh-i.warn b{color:var(--red)}
+@media(max-width:520px){.bbhome .bbh{grid-template-columns:1fr 1fr}.bbhome .bbh-i:last-child{grid-column:1/-1}}

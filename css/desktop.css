@@ -56,9 +56,9 @@
 .tbl-wrap{display:none}.exp{display:none}
 .dash2{display:block}
 @media(min-width:960px){
-  #jobList,#chalList,#venList{display:none!important}
+  #jobList,#chalList,#venList,#buyList{display:none!important}
   .tbl-wrap{display:block}
-  #p-job,#p-chal,#p-ven{max-width:none}
+  #p-job,#p-chal,#p-ven,#p-buy{max-width:none}
   body.r-owner .exp{display:inline-flex}
   .dash2{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
   .sh{margin-bottom:16px}.sh .exp{margin-left:auto}

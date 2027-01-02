@@ -6,7 +6,7 @@
 function monthBars() {
   [].forEach.call(document.querySelectorAll('.ordbtn'), function (b) { b.textContent = listOrder > 0 ? 'Oldest first' : 'Newest first'; });
   var now = ymNow(), last = ymShift(now, -1);
-  ['jobs', 'challans', 'vendors'].forEach(function (t) {
+  ['jobs', 'challans', 'vendors', 'buybacks'].forEach(function (t) {
     var box = $('mb-' + t); if (!box) return;
     var cur = monF[t], lab = cur ? ymLabel(cur) : 'All months';
     box.innerHTML = '<div class="mnavb"><button type="button" class="mstep" data-act="mfStep" data-type="' + t + '" data-step="-1" aria-label="Previous month">&#9664;</button>' +
@@ -30,7 +30,7 @@ function renderSkeletons() {
   ['jobList', 'chalList', 'venList', 'pendList', 'buyList'].forEach(function (id) { set(id, skList(3)); });
   set('bookPage', '<div class="sk-tiles" aria-hidden="true">' + tiles + '</div>' + skList(2));
 }
-function renderAll() { if (LOADING) return renderSkeletons(); if ($('p-book') && $('p-book').classList.contains('on')) renderBookPage(); syncCols(); monthBars(); renderCompany(); if ($('techBtn')) $('techBtn').hidden = !can('owner'); renderFollowup(); renderDash(); renderJobs(); renderChallans(); renderVendors(); renderPending(); renderBuy(); }
+function renderAll() { if (LOADING) return renderSkeletons(); if ($('p-book') && $('p-book').classList.contains('on')) renderBookPage(); syncCols(); monthBars(); renderCompany(); if ($('techBtn')) $('techBtn').hidden = !can('owner'); renderFollowup(); renderDash(); renderBuyHome(); renderJobs(); renderChallans(); renderVendors(); renderPending(); renderBuy(); }
 
 var dashSel = '', renSel = '';   // which dashboard box / renewal month is open
 function dateVal(s) { var d = parseDMY(s); return d ? d.getTime() : 0; }
@@ -67,8 +67,8 @@ function renderDashList(jobs_, vend_, S) {
 }
 /* ---- monthly money panel (owner): billed, collected, outstanding, add-ons, vendor fees; compared with the month before ---- */
 var monSel = '', monK = '';
-var monF = { jobs: '', challans: '', vendors: '' };   // month shown in each register ('YYYY-MM' or '' for all)
-var MF_DATE = { jobs: 'Date', challans: 'Date', vendors: 'SentDate' };
+var monF = { jobs: '', challans: '', vendors: '', buybacks: '' };   // month shown in each register ('YYYY-MM' or '' for all)
+var MF_DATE = { jobs: 'Date', challans: 'Date', vendors: 'SentDate', buybacks: 'Date' };
 function inMonthF(type, r) { return !monF[type] || ymOf(r[MF_DATE[type]]) === monF[type]; }
 function ymNow() { var d = new Date(); return d.getFullYear() + '-' + p2(d.getMonth() + 1); }
 function ymShift(ym, n) { var y = +ym.slice(0, 4), m = +ym.slice(5, 7) - 1 + n; var d = new Date(y, m, 1); return d.getFullYear() + '-' + p2(d.getMonth() + 1); }
@@ -225,7 +225,7 @@ function tabsHTML(list, cur, act, counts) {
 }
 
 // Universal search: every word must match somewhere; best matches (job ID, then customer, product ...) come first
-var relOn = { jobs: true, challans: true, vendors: true };   // true = best match first; clicking a column header switches to that column's order
+var relOn = { jobs: true, challans: true, vendors: true, buybacks: true };   // true = best match first; clicking a column header switches to that column's order
 function searchScore(fields, qs) {
   var words = qs.toLowerCase().split(/\s+/).filter(Boolean), total = 0;
   for (var i = 0; i < words.length; i++) {

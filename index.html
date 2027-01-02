@@ -33,12 +33,12 @@
 <link rel="icon" type="image/png" href="assets/favicon.png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/base.css?v=12.70">
-<link rel="stylesheet" href="css/desktop.css?v=12.70">
-<link rel="stylesheet" href="css/a11y.css?v=12.70">
-<link rel="stylesheet" href="css/design.css?v=12.70">
-<link rel="stylesheet" href="css/theme.css?v=12.70">
-<link rel="stylesheet" href="css/motion.css?v=12.70">
+<link rel="stylesheet" href="css/base.css?v=12.71">
+<link rel="stylesheet" href="css/desktop.css?v=12.71">
+<link rel="stylesheet" href="css/a11y.css?v=12.71">
+<link rel="stylesheet" href="css/design.css?v=12.71">
+<link rel="stylesheet" href="css/theme.css?v=12.71">
+<link rel="stylesheet" href="css/motion.css?v=12.71">
 </head>
 <body>
 
@@ -84,6 +84,7 @@
       <section class="card money" id="money" aria-label="Monthly money summary" hidden></section>
       <div class="card dashlist" id="dashlist" hidden></div>
       <div class="card fup" id="fup" hidden></div>
+      <section class="card bbhome" id="bbHome" aria-label="Buy-back summary" hidden></section>
       <div class="card" id="renew"></div>
       <div class="dash2" id="dash2"><div class="card"><div class="ct" id="feedT">Needs attention &amp; recent jobs</div><div id="feed"></div></div>
       <div class="card" id="vcard"><div class="ct">At vendors (not yet returned)</div><div id="vfeed"></div></div></div>
@@ -99,11 +100,11 @@
       <div id="pendList" class="cards"></div>
     </div>
     <div class="page" id="p-buy">
-      <div class="sh"><div class="st">Buy-back (second-hand)</div></div>
-      <div class="bsum" id="bSum"></div>
+      <div class="sh"><div class="st">Buy-back (second-hand)</div><div class="mfw"><button type="button" class="tb ordbtn" data-act="ordTog" aria-label="Change list order">Newest first</button><div class="mbar" id="mb-buybacks"></div></div><button class="tb exp" data-act="monthOpen"><span data-ic="download"></span> Monthly Excel</button></div>
+      <div class="stats bstats" id="bSum"></div>
       <div class="sb"><span data-ic="search"></span><input id="bSearch" type="search" enterkeyhint="search" placeholder="Search model, seller, serial" autocomplete="off"><button type="button" class="sclr" data-act="sClear" data-for="bSearch" aria-label="Clear search" hidden>&times;</button></div><div class="sinfo" id="bInfo" aria-live="polite"></div>
       <div class="tabs" id="bTabs"></div>
-      <div id="buyList" class="cards"></div>
+      <div id="buyList" class="cards"></div><div class="tbl-wrap" id="buyTable"></div>
     </div>
     <div class="page" id="p-sup"><div id="supPage"></div></div>
     <div class="page" id="p-job">
@@ -145,33 +146,33 @@
 <div class="toast" id="toast" role="status"></div>
 
 <script src="assets/qrcode.min.js"></script>
-<script src="js/config.js?v=12.70"></script>
-<script src="js/catalog.js?v=12.70"></script>
-<script src="js/state.js?v=12.70"></script>
-<script src="js/icons.js?v=12.70"></script>
-<script src="js/helpers.js?v=12.70"></script>
-<script src="js/server.js?v=12.70"></script>
-<script src="js/demo.js?v=12.70"></script>
-<script src="js/render.js?v=12.70"></script>
-<script src="js/tables.js?v=12.70"></script>
-<script src="js/modals.js?v=12.70"></script>
-<script src="js/picker.js?v=12.70"></script>
-<script src="js/forms.js?v=12.70"></script>
-<script src="js/jobs.js?v=12.70"></script>
-<script src="js/text-utils.js?v=12.70"></script>
-<script src="js/challans-vendors.js?v=12.70"></script>
-<script src="js/support.js?v=12.70"></script>
-<script src="js/pending.js?v=12.70"></script>
-<script src="js/buyback.js?v=12.70"></script>
-<script src="js/actions.js?v=12.70"></script>
-<script src="js/reports.js?v=12.70"></script>
-<script src="js/settings.js?v=12.70"></script>
-<script src="js/print.js?v=12.70"></script>
-<script src="js/session.js?v=12.70"></script>
-<script src="js/install.js?v=12.70"></script>
-<script src="js/theme.js?v=12.70"></script>
-<script src="js/motion.js?v=12.70"></script>
-<script src="js/events.js?v=12.70"></script>
-<script src="js/start.js?v=12.70"></script>
+<script src="js/config.js?v=12.71"></script>
+<script src="js/catalog.js?v=12.71"></script>
+<script src="js/state.js?v=12.71"></script>
+<script src="js/icons.js?v=12.71"></script>
+<script src="js/helpers.js?v=12.71"></script>
+<script src="js/server.js?v=12.71"></script>
+<script src="js/demo.js?v=12.71"></script>
+<script src="js/render.js?v=12.71"></script>
+<script src="js/tables.js?v=12.71"></script>
+<script src="js/modals.js?v=12.71"></script>
+<script src="js/picker.js?v=12.71"></script>
+<script src="js/forms.js?v=12.71"></script>
+<script src="js/jobs.js?v=12.71"></script>
+<script src="js/text-utils.js?v=12.71"></script>
+<script src="js/challans-vendors.js?v=12.71"></script>
+<script src="js/support.js?v=12.71"></script>
+<script src="js/pending.js?v=12.71"></script>
+<script src="js/buyback.js?v=12.71"></script>
+<script src="js/actions.js?v=12.71"></script>
+<script src="js/reports.js?v=12.71"></script>
+<script src="js/settings.js?v=12.71"></script>
+<script src="js/print.js?v=12.71"></script>
+<script src="js/session.js?v=12.71"></script>
+<script src="js/install.js?v=12.71"></script>
+<script src="js/theme.js?v=12.71"></script>
+<script src="js/motion.js?v=12.71"></script>
+<script src="js/events.js?v=12.71"></script>
+<script src="js/start.js?v=12.71"></script>
 </body>
 </html>

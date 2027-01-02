@@ -31,7 +31,7 @@ async function demo(){
   ok(!w.document.querySelector('[data-act=pickup]'),'modal closed after pickup');
   await sleep(60);
   ok(!w.document.getElementById('fup').hidden&&/Ready but not collected/.test(w.document.getElementById('fup').textContent),'follow-up card lists the ready job');
-  ok(/App v12.70 /.test(w.document.getElementById('ver').textContent),'app version label shown');
+  ok(/App v12.71 /.test(w.document.getElementById('ver').textContent),'app version label shown');
   click(w,'.rb[data-act=remind]');ok(/gentle reminder/.test(w.document.getElementById('rm-msg').value)&&/days? remain|collection period/.test(w.document.getElementById('rm-msg').value),'reminder text mentions the 25-day rule');
   click(w,'[data-act=sendReminder]');ok(/^https:\/\/wa\.me\/91\d{10}/.test(waUrl)&&/reminder/.test(decodeURIComponent(waUrl)),'reminder opens WhatsApp');
   w.open=ow;
@@ -85,8 +85,22 @@ async function demo(){
     const sb=w.byId(w.buybacks,'BuyBackID',nb.BuyBackID);ok(sb.Status==='Sold'&&sb.SalePrice==='18500'&&sb.BuyerName==='TARA DAS'||sb.BuyerName==='Tara Das','device sold');
     ok(w.bbProfit(sb)===3500&&/3,500/.test(w.document.getElementById('mc').textContent),'profit worked out and shown to the owner');
     { const z={BuyBackID:'PW-B-0099',Status:'Sold',PricePaid:'0',SalePrice:'5000',Model:'X',Category:'Mobile'};ok(w.bbProfit(z)===''&&w.bbPaidTxt(z)==='Not paid yet','price 0 shows Not paid yet and no profit'); }
-    w.closeModal();w.renderBuy();ok(/profit on sold/.test(w.document.getElementById('bSum').textContent),'summary shows profit for the owner');
-    { const keep=w.ROLE;w.ROLE='staff';w.renderBuy();ok(!/profit on sold/.test(w.document.getElementById('bSum').textContent),'profit is hidden from staff');w.ROLE=keep;w.renderAll(); }
+    w.closeModal();w.renderBuy();ok(/profit on sold/i.test(w.document.getElementById('bSum').textContent),'summary shows profit for the owner');
+    { const keep=w.ROLE;w.ROLE='staff';w.renderBuy();ok(!/profit on sold/i.test(w.document.getElementById('bSum').textContent),'profit is hidden from staff');w.ROLE=keep;w.renderAll(); }
+    { w.bFilter='All';w.renderBuy();ok(w.document.querySelectorAll('#buyTable tbody tr').length===w.document.querySelectorAll('#buyList .item').length&&w.document.querySelectorAll('#buyTable tbody tr').length>=3,'desktop table lists the same devices as the cards');
+      ok(/Model no\./.test(w.document.getElementById('buyTable').textContent)&&/Profit \(Rs\.\)/.test(w.document.getElementById('buyTable').textContent),'table has model column and profit column for the owner');
+      w.monF.buybacks='2001-01';w.renderBuy();ok(w.document.querySelectorAll('#buyList .item').length===0,'month filter hides devices from other months');w.monF.buybacks='';
+      w.buybacks.push({BuyBackID:'PW-B-0098',Date:w.td?'':'',Store:'Hill Cart Road',Category:'Mobile',SellerName:'Z',Model:'Z1',PricePaid:'0',AskingPrice:'',Status:'In Stock',SoldDate:''});w.renderBuy();
+      w.bFilter='Price pending';w.renderBuy();ok(w.document.querySelectorAll('#buyList .item').length===1&&/Not paid yet/.test(w.document.getElementById('buyList').textContent),'Price pending tab lists devices with price paid 0');
+      w.buybacks.pop();w.bFilter='In stock';w.renderBuy();
+      w.renderAll();ok(!w.document.getElementById('bbHome').hidden&&/in stock/.test(w.document.getElementById('bbHome').textContent),'Home shows the Buy-back card');
+      { const keep=w.ROLE;w.ROLE='tech';w.renderAll();ok(w.document.getElementById('bbHome').hidden,'Home buy-back card hidden from technicians');w.ROLE=keep;w.renderAll(); } }
+    { // monthly Excel includes the Buy-backs sheet
+      const sheets=[],sum=[];w.loadXlsxLib=()=>Promise.resolve();
+      w.XLSX={utils:{book_new:()=>({}),aoa_to_sheet:(a)=>({a}),book_append_sheet:(wb,ws,n)=>{sheets.push(n);if(n==='Summary')sum.push(...ws.a.map(r=>r.join(' ')));if(n==='Buy-backs')sheets.bb=ws.a;}},writeFile:()=>{}};
+      const ym=w.ymNow();w.openMore();w.closeModal();w.monthOpen();w.document.getElementById('m-month').value=ym;w.monthGo();await sleep(60);
+      ok(sheets.includes('Buy-backs')&&sheets.bb&&sheets.bb[0].includes('Model no.')&&sheets.bb.length>=2,'monthly Excel has a Buy-backs sheet with the model column');
+      ok(sum.some(x=>/Devices bought/.test(x))&&sum.some(x=>/Profit on sold devices/.test(x)),'Excel summary has buy-back totals'); w.closeModal(); }
     w.openMore();ok(/Buy-back/.test(w.document.getElementById('mc').textContent)&&/Vendor job work/.test(w.document.getElementById('mc').textContent),'More menu lists Vendor, Buy-back and Support');w.closeModal();
     click(w,'[data-act=nav][data-page=dash]'); }
   { ok(w.normPhone('984 123 4567',true,true,'977').v==='+9779841234567'&&w.normPhone('5771234567',true,true,'977').err&&w.normPhone('17123456',true,true,'975').v==='+97517123456'&&w.normPhone('27123456',true,true,'975').err,'Nepal and Bhutan numbers are checked with their own rules');

@@ -18,33 +18,55 @@ function bbProfit(b) { return b.Status === 'Sold' && b.SalePrice !== '' && b.Pri
 function bbDays(b) { return daysSince(b.Status === 'Sold' ? b.Date : b.Date); }
 function bbSum(list, f) { return list.reduce(function (t, b) { var v = Number(f(b)); return t + (isFinite(v) ? v : 0); }, 0); }
 
+function bbInMonth(b) { var m = monF.buybacks; return !m || ymOf(b.Date) === m || (b.Status === 'Sold' && ymOf(b.SoldDate) === m); }
+function bbStale(b) { var d = bbDays(b); return b.Status !== 'Sold' && d != null && d >= 30; }
+function bbTile(cls, val, label, tab, on) { return '<button type="button" class="stat bm k-' + cls + (on ? ' on' : '') + '" data-act="bf" data-val="' + esc(tab) + '"><b>' + esc(val) + '</b><small>' + esc(label) + '</small></button>'; }
 function renderBuy() {
   if (!$('buyList')) return;
   var q = $('bSearch') ? $('bSearch').value.trim() : '', sc = {};
-  var base = buybacks.filter(inStore).filter(function (b) {
+  var base = buybacks.filter(inStore).filter(bbInMonth).filter(function (b) {
     if (!q) return true;
     var v = searchScore([[b.BuyBackID, 50], [b.SellerName, 40], [b.Model, 35], [b.Brand, 30], [b.Serial, 25], [b.SellerPhone, 20], [b.BuyerName, 20], [b.Processor, 10], [b.Category, 10]], q); sc[b.BuyBackID] = v; return v >= 0;
   });
   var stock = base.filter(function (b) { return b.Status !== 'Sold'; }), sold = base.filter(function (b) { return b.Status === 'Sold'; });
-  var cnt = { 'In stock': stock.length, Sold: sold.length, All: base.length };
-  var tabs = ['In stock', 'Sold', 'All'];
+  var pend = stock.filter(function (b) { return b.PricePaid !== '' && !(Number(b.PricePaid) > 0); }), old = stock.filter(bbStale);
+  var cnt = { 'In stock': stock.length, Sold: sold.length, All: base.length, 'Price pending': pend.length, '30+ days': old.length };
+  var tabs = ['In stock', 'Sold', 'All', 'Price pending', '30+ days'];
   if (tabs.indexOf(bFilter) < 0) bFilter = 'In stock';
   $('bTabs').innerHTML = tabsHTML(tabs, bFilter, 'bf', cnt);
-  var f = bFilter === 'All' ? base : bFilter === 'Sold' ? sold : stock;
-  f = f.slice().sort(function (a, b) { return (q ? sc[b.BuyBackID] - sc[a.BuyBackID] : 0) || (dateVal(b.Date) - dateVal(a.Date)) || (a.BuyBackID < b.BuyBackID ? 1 : -1); });
+  var f = bFilter === 'All' ? base : bFilter === 'Sold' ? sold : bFilter === 'Price pending' ? pend : bFilter === '30+ days' ? old : stock;
+  f = ordered(f, 'Date', 'BuyBackID');
+  if (q && relOn.buybacks) f.sort(function (a, b) { return (sc[b.BuyBackID] - sc[a.BuyBackID]); });
   var prof = bbSum(sold, bbProfit);
-  $('bSum').innerHTML = '<div><b>' + stock.length + '</b><span>in stock</span></div><div><b>' + esc(money(bbSum(stock, function (b) { return b.PricePaid; }))) + '</b><span>money in stock</span></div><div><b>' + sold.length + '</b><span>sold</span></div>' +
-    (can('owner') ? '<div><b class="' + (prof < 0 ? 'neg' : 'pos') + '">' + esc(money(prof)) + '</b><span>profit on sold</span></div>' : '');
-  $('bInfo').textContent = q ? f.length + (f.length === 1 ? ' device matches' : ' devices match') : '';
+  $('bSum').innerHTML = bbTile('progress', String(stock.length), 'In stock', 'In stock', bFilter === 'In stock') + bbTile('vendor', money(bbSum(stock, function (b) { return b.PricePaid; })), 'Money in stock', 'In stock', false) +
+    bbTile('done', String(sold.length), 'Sold', 'Sold', bFilter === 'Sold') + bbTile('today', money(bbSum(sold, function (b) { return b.SalePrice; })), 'Sold for', 'Sold', false) +
+    (can('owner') ? bbTile(prof < 0 ? 'over' : 'done', money(prof), prof < 0 ? 'Loss on sold' : 'Profit on sold', 'Sold', false) : '') +
+    bbTile('over', String(old.length), 'Unsold 30+ days', '30+ days', bFilter === '30+ days');
+  searchInfo('bInfo', f.length, q, monF.buybacks ? '' : '');
   $('buyList').innerHTML = f.length ? f.map(function (b) {
-    var sd = b.Status === 'Sold', d = bbDays(b), pf = bbProfit(b);
+    var sd = b.Status === 'Sold', d = bbDays(b), pf = bbProfit(b), np = !sd && b.PricePaid !== '' && !(Number(b.PricePaid) > 0);
     return '<div class="item c-' + (sd ? 'Delivered' : 'Progress') + '" data-act="buy" data-id="' + esc(b.BuyBackID) + '" tabindex="0" role="button">' +
       '<div class="it"><span class="id">' + esc(b.BuyBackID) + '</span><span class="badge b-' + (sd ? 'Delivered' : 'Progress') + '">' + (sd ? 'Sold' : 'In stock') + '</span></div>' +
       '<div class="nm">' + esc(bbTitle(b)) + '</div><div class="pr">' + (esc(bbSpecs(b)) || esc(b.Category)) + '</div>' +
-      '<div class="meta"><span>Paid <b>' + esc(bbPaidTxt(b)) + '</b></span>' + (sd ? '<span>Sold <b>' + esc(money(b.SalePrice)) + '</b></span>' : '<span>Asking <b>' + esc(money(b.AskingPrice)) + '</b></span>') + '</div>' +
-      '<div class="meta" style="margin-top:8px"><span>From <b>' + esc(b.SellerName) + '</b></span><span class="tech">' + esc(b.Category) + '</span>' + (b.Condition ? '<span class="tech">' + esc(b.Condition) + '</span>' : '') + stTag(b) +
-      (sd ? (can('owner') && pf !== '' ? '<span class="tg ' + (pf < 0 ? 'r' : 'g') + '">' + (pf < 0 ? 'Loss ' : 'Profit ') + esc(money(Math.abs(pf))) + '</span>' : '') : (d != null ? '<span>' + (d === 0 ? 'Bought today' : d + (d === 1 ? ' day' : ' days') + ' in stock') + '</span>' : '')) + '</div></div>';
-  }).join('') : emptyBox(q || bFilter !== 'In stock', 'No devices match', 'No second-hand devices yet', 'newBuy', '+ Buy a device');
+      '<div class="meta"><span>Bought <b>' + esc(b.Date || '—') + '</b></span>' + (sd ? '<span>Sold <b>' + esc(b.SoldDate || '—') + '</b></span>' : '<span>' + (d != null ? (d === 0 ? 'Bought today' : d + (d === 1 ? ' day' : ' days') + ' in stock') : '') + '</span>') + '</div>' +
+      '<div class="meta" style="margin-top:8px"><span>Paid <b' + (np ? ' class="late"' : '') + '>' + esc(bbPaidTxt(b)) + '</b></span>' + (sd ? '<span>Sold for <b>' + esc(money(b.SalePrice)) + '</b></span>' : '<span>Asking <b>' + esc(money(b.AskingPrice)) + '</b></span>') +
+      '<span>From <b>' + esc(b.SellerName) + '</b></span><span class="tech">' + esc(b.Category) + '</span>' + (b.Condition ? '<span class="tech">' + esc(b.Condition) + '</span>' : '') + stTag(b) +
+      (sd && can('owner') && pf !== '' ? '<span class="tg ' + (pf < 0 ? 'r' : 'g') + '">' + (pf < 0 ? 'Loss ' : 'Profit ') + esc(money(Math.abs(pf))) + '</span>' : '') + callBtn(b.SellerPhone) + '</div></div>';
+  }).join('') : emptyBox(q || bFilter !== 'In stock' || monF.buybacks, 'No devices match', 'No second-hand devices yet', 'newBuy', '+ Buy a device');
+  if ($('buyTable')) $('buyTable').innerHTML = tableHTML('buybacks', f, q && relOn.buybacks ? 'rel' : '');
+}
+/* Home dashboard card: quick buy-back figures (front desk and owner) */
+function renderBuyHome() {
+  var el = $('bbHome'); if (!el) return;
+  if (!can('write')) { el.hidden = true; return; }
+  var all = buybacks.filter(inStore), stock = all.filter(function (b) { return b.Status !== 'Sold'; }), ym = ymNow();
+  var sm = all.filter(function (b) { return b.Status === 'Sold' && ymOf(b.SoldDate) === ym; }), old = stock.filter(bbStale);
+  var prof = bbSum(sm, bbProfit);
+  el.hidden = false;
+  el.innerHTML = '<div class="ct">Buy-back (second-hand)</div><div class="bbh">' +
+    '<button type="button" class="bbh-i" data-act="bhGo" data-val="In stock"><b>' + stock.length + '</b><small>in stock &middot; ' + esc(money(bbSum(stock, function (b) { return b.PricePaid; }))) + '</small></button>' +
+    '<button type="button" class="bbh-i" data-act="bhGo" data-val="Sold"><b>' + sm.length + '</b><small>sold this month' + (can('owner') && sm.length ? ' &middot; ' + (prof < 0 ? 'loss ' : 'profit ') + esc(money(Math.abs(prof))) : '') + '</small></button>' +
+    '<button type="button" class="bbh-i' + (old.length ? ' warn' : '') + '" data-act="bhGo" data-val="30+ days"><b>' + old.length + '</b><small>unsold 30+ days</small></button></div>';
 }
 
 // ----- add / edit -----
