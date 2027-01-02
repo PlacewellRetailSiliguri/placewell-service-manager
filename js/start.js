@@ -11,5 +11,5 @@
   CODE = store('local').get('pw_code') || store('session').get('pw_code') || '';
   if (!CODE) return showLogin();
   api('login').then(function (r) { ROLE = r.role; STORE_LOCK = r.store || ''; showApp(); return syncAll(true); })
-    .catch(function (e) { CODE = ''; showLogin(e.auth ? 'Please log in again.' : 'Could not reach the server. Check internet, then log in.'); });
+    .catch(function (e) { CODE = ''; showLogin(e.auth ? (/blocked/i.test(e.message || '') ? 'This login is blocked. Ask the Admin.' : 'Please log in again.') : 'Could not reach the server. Check internet, then log in.'); });
 })();

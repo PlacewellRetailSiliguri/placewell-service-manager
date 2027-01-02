@@ -237,3 +237,15 @@ a[href^="tel:"]:not([class]){display:inline-block;padding:9px 3px;margin:-9px -3
 .sh .vtog{margin-left:auto}
 @media(max-width:959px){#p-job>.sh .vtog,#p-chal>.sh .vtog,#p-ven>.sh .vtog{order:3;margin-left:0}#p-job>.sh .vtog{order:2}#p-job>.sh .ordbtn{order:3}table.reg td,table.reg th{white-space:nowrap}table.reg td.prod{min-width:170px}}
 .tbl-scroll td.idc{position:sticky;left:0;background:var(--s1)}
+
+/* Staff access page (v12.74) */
+.acc-cards{display:grid;grid-template-columns:1fr;gap:12px;margin-bottom:16px}
+@media(min-width:760px){.acc-cards{grid-template-columns:repeat(2,1fr)}}
+@media(min-width:1200px){.acc-cards{grid-template-columns:repeat(3,1fr)}}
+.acc-i{cursor:default}
+.acc-code{display:flex;align-items:center;gap:8px;margin:10px 0;padding:8px 10px;border-radius:10px;background:var(--s2);border:1px dashed var(--bd2);flex-wrap:wrap}
+.acc-code code{font:700 15px/1.2 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.04em;color:var(--ink);word-break:break-all;flex:1 1 auto;min-width:0}
+.acc-code .tb{min-height:34px}
+.acc-code.none{font-size:13px;color:var(--ink3);border-style:solid}
+.acc-tbl td,.acc-tbl th{white-space:nowrap}
+@media(max-width:959px){.acc-tbl{min-width:560px}}

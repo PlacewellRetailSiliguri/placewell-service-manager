@@ -4,7 +4,7 @@
    SERVER
    ===================================================================== */
 function api(action, extra) {
-  var body = { code: CODE, action: action };
+  var body = { code: CODE, action: action, device: deviceName() };
   Object.keys(extra || {}).forEach(function (k) { body[k] = extra[k]; });
   return fetch(API, { method: 'POST', body: JSON.stringify(body), redirect: 'follow' })
     .then(function (r) { if (!r.ok) throw new Error('Server not reachable'); return r.json(); })
@@ -16,7 +16,7 @@ function api(action, extra) {
 var OLD_BACKEND = 'NOT fully saved: the Google backend is an older version. Update Code.gs, run setupSheets, then deploy a New version.';
 function checkBackend(rec) { if (LIVE && rec.Pincode === undefined) setTimeout(function () { toast(OLD_BACKEND); }, 50); }
 function explain(e) {
-  if (e && e.auth) { logout('Your access code is no longer valid. Please log in again.'); return; }
+  if (e && e.auth) { logout(/blocked/i.test(e.message || '') ? e.message + '. Ask the Admin.' : 'Your access code is no longer valid. Please log in again.'); return; }
   var m = (e && e.message) || '';
   if (/^Request too large/i.test(m)) m = OLD_BACKEND;
   if (/^DUPLICATE: /.test(m)) m = m.slice(11) + ' Use the same name or correct it.';

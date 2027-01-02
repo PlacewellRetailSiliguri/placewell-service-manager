@@ -18,7 +18,7 @@
  */
 
 var TZ = 'Asia/Kolkata';
-var BACKEND_VERSION = 'v12.17 buyback-hold 2026-01-01';   // open your /exec link in a browser: it should show this
+var BACKEND_VERSION = 'v12.18 access-office 2027-01-02';   // open your /exec link in a browser: it should show this
 var MAX_BODY = 20000;                 // characters; rejects oversized requests (normal requests)
 var MAX_BODY_PHOTO = 4000000;         // a new job with its 4 intake photos
 var PHOTOS_REQUIRED = false;    // false = photos optional (any of the 4 may be sent). Set true to make all 4 compulsory again
@@ -188,6 +188,7 @@ function setAccessCodes() {
   if (!salt) { salt = Utilities.getUuid(); props.setProperty('SALT', salt); }
   Object.keys(codes).forEach(function (k) {
     props.setProperty('CODE_' + k, hash_(codes[k], salt));
+    props.deleteProperty('PLAIN_' + k); props.deleteProperty('LAST_' + k);   // forget the remembered old code
   });
   Logger.log('Access codes saved. Now clear the quotes in setAccessCodes() and save.');
 }
@@ -221,7 +222,7 @@ function setStoreCodes() {
     });
   });
   if (!todo.length) throw new Error('Put at least one code between the quotes.');
-  todo.forEach(function (t) { props.setProperty(t[0], t[1]); Logger.log('Saved: ' + t[2]); });
+  todo.forEach(function (t) { props.setProperty(t[0], t[1]); props.deleteProperty(t[0].replace('CODE_', 'PLAIN_')); props.deleteProperty(t[0].replace('CODE_', 'LAST_')); Logger.log('Saved: ' + t[2]); });
   Logger.log('Store codes saved. Now clear the quotes in setStoreCodes() and save.');
 }
 
@@ -262,6 +263,7 @@ function setupSheets() {
       sh.getRange(2, col, sh.getMaxRows() - 1, 1).setDataValidation(rule);
     });
   });
+  loginSheet_();
   var log = ss.getSheetByName(LOG_SHEET) || ss.insertSheet(LOG_SHEET);
   prepareSheet_(log, LOG_HEADERS);
 
@@ -555,15 +557,30 @@ function handle_(req) {
   var acc = accessFor_(req.code), role = acc && acc.role;
   SCOPE_ = acc ? acc.store : '';
   if (!role) {
+    if (req.action === 'login') noteLogin_(null, req, 'Wrong code');
     Utilities.sleep(1500);                         // slows down code guessing
     var ae = user_('Invalid access code');
     ae.auth = true;
     throw ae;
   }
+  if (acc.key !== 'OWNER' && blockedKeys_().indexOf(acc.key) >= 0) {
+    if (req.action === 'login') noteLogin_(acc, req, 'Blocked');
+    var be = user_('This login has been blocked by the Admin');
+    be.auth = true;
+    throw be;
+  }
   switch (req.action) {
     case 'login':
+      noteLogin_(acc, req, 'OK');
       return { ok: true, role: role, store: SCOPE_ };
+    case 'getAccess':
+      if (role !== 'owner') throw user_('Only the owner can see access');
+      return { ok: true, access: getAccess_() };
+    case 'setAccessActive':
+      if (role !== 'owner') throw user_('Only the owner can block or unblock a login');
+      return setAccessActive_(req.key, req.active);
     case 'getAll':
+      touchSeen_(acc);
       return {
         ok: true, role: role, store: SCOPE_, reviewLinks: scopedLinks_(reviewLinks_()),
         jobs: maskCost_(role, scoped_(readAll_(CFG.jobs))), challans: scoped_(readAll_(CFG.challans)), vendors: scoped_(readAll_(CFG.vendors)),
@@ -1072,13 +1089,20 @@ function accessFor_(code) {
   if (!salt) return null;                          // codes not set up yet
   var h = hash_(c, salt);
   var found = null;
-  var list = [['owner', 'CODE_OWNER', ''], ['staff', 'CODE_STAFF', ''], ['tech', 'CODE_TECH', '']];
-  STORES.forEach(function (st, i) { list.push(['staff', 'CODE_STAFF_S' + i, st]); list.push(['tech', 'CODE_TECH_S' + i, st]); });
-  list.forEach(function (p) {
-    var stored = props.getProperty(p[1]);
-    if (stored && sameText_(h, stored)) found = { role: p[0], store: p[2] };
+  accessKeys_().forEach(function (p) {
+    var stored = props.getProperty('CODE_' + p.key);
+    if (stored && sameText_(h, stored)) found = { role: p.role, store: p.store, key: p.key };
   });
   return found;
+}
+// Every login the system can have: the three main ones and the optional store-locked ones.
+function accessKeys_() {
+  var list = [{ key: 'OWNER', role: 'owner', store: '', label: 'Admin' }, { key: 'STAFF', role: 'staff', store: '', label: 'Staff (all stores)' }, { key: 'TECH', role: 'tech', store: '', label: 'Technician (all stores)' }];
+  STORES.forEach(function (st, i) {
+    list.push({ key: 'STAFF_S' + i, role: 'staff', store: st, label: st + ' Staff' });
+    list.push({ key: 'TECH_S' + i, role: 'tech', store: st, label: st + ' Technician' });
+  });
+  return list;
 }
 function roleFor_(code) { var a = accessFor_(code); return a ? a.role : null; }
 
@@ -1114,6 +1138,80 @@ function locked_(fn) {
 function dmyNum_(s) { var m = /^(\d{2})\/(\d{2})\/(\d{2})$/.exec(String(s)); return m ? (+m[3]) * 10000 + (+m[2]) * 100 + (+m[1]) : 0; }
 function today_() { return Utilities.formatDate(new Date(), TZ, 'dd/MM/yy'); }
 function nowIso_() { return Utilities.formatDate(new Date(), TZ, "yyyy-MM-dd'T'HH:mm:ss"); }
+
+// ----------------------------------------------------------------------------
+// Staff access: who can log in, who is blocked, when and from what device
+// ----------------------------------------------------------------------------
+var LOGIN_SHEET = 'Logins';
+var LOGIN_HEADERS = ['Time', 'Login', 'Role', 'Store', 'Device', 'Result'];
+function blockedKeys_() {
+  try { var v = PropertiesService.getScriptProperties().getProperty('BLOCKED'); return v ? JSON.parse(v) : []; } catch (e) { return []; }
+}
+function loginSheet_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), sh = ss.getSheetByName(LOGIN_SHEET);
+  if (!sh) {
+    sh = ss.insertSheet(LOGIN_SHEET);
+    sh.getRange(1, 1, 1, LOGIN_HEADERS.length).setValues([LOGIN_HEADERS]).setFontWeight('bold');
+    sh.setFrozenRows(1); sh.getRange('A:F').setNumberFormat('@');
+  }
+  return sh;
+}
+function deviceOf_(req) { return clean_(req && req.device, 80); }
+/** Records one login attempt (never breaks the request) and remembers the code so the Admin can see it. */
+function noteLogin_(acc, req, result) {
+  try {
+    var dev = deviceOf_(req), now = nowIso_(), props = PropertiesService.getScriptProperties();
+    var sh = loginSheet_();
+    sh.appendRow([now, acc ? accessLabel_(acc.key) : 'Unknown code', acc ? acc.role : '', acc ? acc.store : '', dev, result]);
+    if (sh.getLastRow() > 2500) sh.deleteRows(2, 500);          // keep the tab small
+    if (acc && result === 'OK') {
+      props.setProperty('LAST_' + acc.key, JSON.stringify({ t: now, seen: now, d: dev }));
+      props.setProperty('PLAIN_' + acc.key, String(req.code));
+    }
+  } catch (e) { /* tracking must never stop a login */ }
+}
+/** Updates "last active" at most once every 5 minutes per login. */
+function touchSeen_(acc) {
+  try {
+    if (!acc) return;
+    var props = PropertiesService.getScriptProperties(), raw = props.getProperty('LAST_' + acc.key);
+    var o = raw ? JSON.parse(raw) : null; if (!o) return;
+    var now = nowIso_();
+    if (o.seen && (new Date(now).getTime() - new Date(o.seen).getTime()) < 300000) return;
+    o.seen = now; props.setProperty('LAST_' + acc.key, JSON.stringify(o));
+  } catch (e) {}
+}
+function accessLabel_(key) { var f = null; accessKeys_().forEach(function (k) { if (k.key === key) f = k.label; }); return f || key; }
+/** Owner only: every login that exists, with its code (once it has been used), status and last activity. */
+function getAccess_() {
+  var props = PropertiesService.getScriptProperties(), salt = props.getProperty('SALT'), blocked = blockedKeys_(), out = [];
+  accessKeys_().forEach(function (k) {
+    var stored = props.getProperty('CODE_' + k.key); if (!stored) return;
+    var plain = props.getProperty('PLAIN_' + k.key) || '';
+    if (plain && !sameText_(hash_(plain, salt), stored)) plain = '';   // the code was changed since: do not show an old one
+    var last = {}; try { last = JSON.parse(props.getProperty('LAST_' + k.key) || '{}'); } catch (e) {}
+    out.push({ key: k.key, label: k.label, role: k.role, store: k.store, code: plain, active: blocked.indexOf(k.key) < 0, canBlock: k.key !== 'OWNER',
+      lastLogin: last.t || '', lastSeen: last.seen || '', device: last.d || '' });
+  });
+  var recent = [], sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(LOGIN_SHEET);
+  if (sh && sh.getLastRow() > 1) {
+    var n = Math.min(30, sh.getLastRow() - 1);
+    recent = sh.getRange(sh.getLastRow() - n + 1, 1, n, LOGIN_HEADERS.length).getDisplayValues().reverse()
+      .map(function (r) { return { time: r[0], login: r[1], role: r[2], store: r[3], device: r[4], result: r[5] }; });
+  }
+  return { logins: out, recent: recent };
+}
+function setAccessActive_(key, active) {
+  var ok = false; accessKeys_().forEach(function (k) { if (k.key === key) ok = true; });
+  if (!ok) throw user_('Unknown login');
+  if (key === 'OWNER') throw user_('The Admin login cannot be blocked');
+  var props = PropertiesService.getScriptProperties(), list = blockedKeys_(), i = list.indexOf(key);
+  if (active && i >= 0) list.splice(i, 1);
+  if (!active && i < 0) list.push(key);
+  props.setProperty('BLOCKED', JSON.stringify(list));
+  log_('owner', active ? 'UNBLOCK' : 'BLOCK', 'access', key, accessLabel_(key));
+  return { ok: true, key: key, active: !!active };
+}
 
 function log_(role, action, type, id, details) {
   try {

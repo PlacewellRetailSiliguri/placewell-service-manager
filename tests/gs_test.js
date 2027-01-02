@@ -184,6 +184,21 @@ ok(!up({UpiRef:'12'}).ok&&!up({UpiRef:'bad id!!!!!!'}).ok,'bad UPI ID refused');
   const h=hold({HoldReason:'Waiting for spare part'}); ok(h.ok&&h.record.Status==='On Hold'&&h.record.HoldReason==='Waiting for spare part','job put on hold with a reason');
   ok(!hold({HoldReason:'x'},T).ok,'technician cannot put a job on hold');
   const r=up({Status:'In Progress'}); ok(r.ok&&r.record.Status==='In Progress'&&r.record.HoldReason==='','resuming clears the hold reason'); }
+// ---- staff access: blocking, last login, codes ----
+{ const L=(c,dev)=>P({code:c,action:'login',device:dev||'Chrome on Android'});
+  ok(L(S).ok&&L(T,'Safari on iPhone').ok,'staff and technician logins work and are noted');
+  const g=P({code:O,action:'getAccess'}); ok(g.ok&&Array.isArray(g.access.logins)&&g.access.logins.length>=3,'owner sees the list of logins');
+  const st=g.access.logins.find(x=>x.key==='STAFF'); ok(st&&st.active===true&&st.code===S&&st.lastLogin&&st.device==='Chrome on Android','staff login shows its code, status, last login and device');
+  ok(g.access.logins.find(x=>x.key==='OWNER').canBlock===false,'the Admin login cannot be blocked');
+  ok(!P({code:S,action:'getAccess'}).ok&&!P({code:T,action:'setAccessActive',key:'STAFF',active:false}).ok,'staff and technicians cannot see or change access');
+  ok(P({code:O,action:'setAccessActive',key:'TECH',active:false}).ok,'owner blocks the technician login');
+  const bl=L(T); ok(!bl.ok&&bl.auth===true&&/blocked/.test(bl.error),'a blocked login is refused and signed out');
+  ok(P({code:S,action:'getAll'}).ok,'other logins keep working');
+  ok(P({code:O,action:'getAccess'}).access.logins.find(x=>x.key==='TECH').active===false,'blocked login shows as inactive');
+  ok(!P({code:O,action:'setAccessActive',key:'OWNER',active:false}).ok&&!P({code:O,action:'setAccessActive',key:'NOPE',active:false}).ok,'cannot block the Admin or an unknown login');
+  ok(P({code:O,action:'setAccessActive',key:'TECH',active:true}).ok&&L(T).ok,'unblocking lets the login work again');
+  L('wrong-code-xx');
+  const rc=P({code:O,action:'getAccess'}).access.recent; ok(rc.length>=3&&rc.some(r=>r.result==='Wrong code')&&rc.some(r=>r.result==='Blocked')&&rc.every(r=>!/wrong-code-xx|staffcode1/.test(JSON.stringify(r))),'login history lists OK, Blocked and Wrong code without storing typed codes'); }
 // ---- office systems (assets) ----
 { const as=(d,c)=>P({code:c||S,action:'add',type:'assets',data:Object.assign({Category:'Desktop',Name:'Billing PC',Brand:'Dell',Serial:'abc123xyz',Cost:'32000',WarrantyUntil:'2027-08-01'},d||{})});
   const a=as(); ok(a.ok&&/^PW-A-\d{4}$/.test(a.record.AssetID)&&a.record.Status==='In use'&&a.record.Category==='Desktop','office system saved with its own ID, In use by default');

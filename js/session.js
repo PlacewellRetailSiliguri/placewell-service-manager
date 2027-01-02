@@ -7,6 +7,7 @@ function showApp() {
   if ($('navChal')) $('navChal').hidden = !SHOW_CHALLANS;
   if ($('navBook')) $('navBook').hidden = !can('write');   // front desk and owner only
   if ($('navVen')) $('navVen').hidden = ROLE === 'tech';   // technicians do not deal with vendors
+  if ($('navAcc')) $('navAcc').hidden = !can('owner');     // staff access: Admin only
   if ($('navOff')) $('navOff').hidden = !can('write');     // office systems: front desk and owner
   if ($('navBuy')) $('navBuy').hidden = !can('write');     // second-hand buying is for the front desk and owner
   $('login').hidden = true; $('app').hidden = false;
@@ -30,7 +31,7 @@ function doLogin(btn) {
     store($('remember').checked ? 'local' : 'session').set('pw_code', code);
     showApp(); return syncAll(true);
   }).catch(function (e) {
-    CODE = ''; $('loginErr').textContent = e.auth ? 'Wrong access code' : 'Could not connect. Check internet and the app URL.';
+    CODE = ''; $('loginErr').textContent = e.auth ? (/blocked/i.test(e.message || '') ? 'This login is blocked. Ask the Admin.' : 'Wrong access code') : 'Could not connect. Check internet and the app URL.';
   }).then(function () { btn.disabled = false; });
 }
 function logout(msg) {

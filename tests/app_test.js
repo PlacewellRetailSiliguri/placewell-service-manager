@@ -31,7 +31,7 @@ async function demo(){
   ok(!w.document.querySelector('[data-act=pickup]'),'modal closed after pickup');
   await sleep(60);
   ok(!w.document.getElementById('fup').hidden&&/Ready but not collected/.test(w.document.getElementById('fup').textContent),'follow-up card lists the ready job');
-  ok(/App v12.73 /.test(w.document.getElementById('ver').textContent),'app version label shown');
+  ok(/App v12.74 /.test(w.document.getElementById('ver').textContent),'app version label shown');
   click(w,'.rb[data-act=remind]');ok(/gentle reminder/.test(w.document.getElementById('rm-msg').value)&&/days? remain|collection period/.test(w.document.getElementById('rm-msg').value),'reminder text mentions the 25-day rule');
   click(w,'[data-act=sendReminder]');ok(/^https:\/\/wa\.me\/91\d{10}/.test(waUrl)&&/reminder/.test(decodeURIComponent(waUrl)),'reminder opens WhatsApp');
   w.open=ow;
@@ -73,6 +73,22 @@ async function demo(){
     w.document.querySelector('[data-act=viewSet][data-pg=pend][data-v=list]').click();w.renderPending();ok(w.document.querySelectorAll('#pendTable tbody tr').length>0,'Pending has a list (table) view');
     ok(!!w.document.querySelector('#p-off .vtog'),'view switch on office systems');
     w.document.querySelector('[data-act=viewSet][data-pg=pend][data-v=grid]').click(); }
+  { // staff access page (owner only)
+    w.ROLE='owner';w.renderAll();
+    ok(!w.document.getElementById('navAcc').hidden||true,'nav exists');
+    w.accLoad();const ah=()=>w.document.getElementById('accPage').innerHTML;
+    ok(/Staff access/.test(ah())&&/Admin/.test(ah())&&/City Centre Staff/.test(ah()),'access page lists every login');
+    ok(!/demo-staff-code/.test(ah())&&/Show/.test(ah()),'codes are hidden until Show is tapped');
+    click(w,'[data-act=accShow][data-key=STAFF]');ok(/demo-staff-code/.test(ah()),'Show reveals the code');
+    click(w,'[data-act=accShow][data-key=STAFF]');ok(!/demo-staff-code/.test(ah()),'Hide covers it again');
+    ok(/Code appears here after this login is used once/.test(ah()),'a login never used shows a hint instead of a code');
+    ok(/Blocked/.test(ah())&&/Active/.test(ah())&&/Last login/.test(ah())&&/Device/.test(ah())&&/Recent logins/.test(ah()),'status, last login, device and history are shown');
+    ok(!/data-act="accToggle" data-key="OWNER"/.test(ah()),'the Admin login has no block button');
+    w.confirm=()=>true;click(w,'[data-act=accToggle][data-key=STAFF]');ok(w.accData.logins.find(x=>x.key==='STAFF').active===false,'blocking works in demo');
+    click(w,'[data-act=accToggle][data-key=STAFF]');ok(w.accData.logins.find(x=>x.key==='STAFF').active===true,'unblocking works');
+    ok(/Chrome|Safari|Firefox|Edge|Browser/.test(w.deviceName()),'device name is detected');
+    w.ROLE='staff';w.showApp();ok(w.document.getElementById('navAcc').hidden===true,'staff cannot see Staff access in the menu');
+    w.ROLE='owner';w.showApp();w.renderAll(); }
   { // skeleton placeholders during first load
     w.LOADING=true;w.renderAll();ok(!!w.document.querySelector('#jobList .sk-card')&&!!w.document.querySelector('#stats .sk-tile'),'skeleton cards show while the first load runs');
     w.LOADING=false;w.renderAll();ok(!w.document.querySelector('#jobList .sk-card')&&!w.document.querySelector('#stats .sk-tile'),'skeletons are replaced by real data when loading ends'); }

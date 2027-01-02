@@ -14,12 +14,12 @@ function makeEnv(){
     getMaxRows(){return this.maxR} getMaxColumns(){return this.maxC}
     getRange(r,c,nr,nc){return new Range(this,r,c,nr||1,nc||1)}
     insertRowsAfter(){this.maxR+=100} insertColumnsAfter(){} setFrozenRows(){} autoResizeColumns(){}
-    deleteRow(r){this.d.splice(r-1,1)} appendRow(a){this.d.push(a)}}
+    deleteRow(r){this.d.splice(r-1,1)} deleteRows(r,n){this.d.splice(r-1,n)} appendRow(a){this.d.push(a)}}
   const ss={getSheetByName:n=>sheets[n]||null,insertSheet:n=>sheets[n]=new Sheet(n),getSheets:()=>Object.values(sheets),deleteSheet:s=>delete sheets[s.name]};
   const props={};
   const ctx={console,Logger:{log(){}},
     SpreadsheetApp:{getActiveSpreadsheet:()=>{if(!ss.getName){ss.getName=()=>'Placewell Test Sheet';ss.getUrl=()=>'https://docs.google.com/spreadsheets/d/test/edit';ss.getId=()=>'test'}return ss},newDataValidation:()=>({requireValueInList(){return this},setAllowInvalid(){return this},build(){return{}}})},
-    PropertiesService:{getScriptProperties:()=>({getProperty:k=>props[k]===undefined?null:props[k],setProperty:(k,v)=>{props[k]=v}})},
+    PropertiesService:{getScriptProperties:()=>({getProperty:k=>props[k]===undefined?null:props[k],setProperty:(k,v)=>{props[k]=v},deleteProperty:k=>{delete props[k]}})},
     LockService:{getScriptLock:()=>({waitLock(){},releaseLock(){}})},
     Utilities:{sleep(ms){ctx.__slept=(ctx.__slept||0)+ms},getUuid:()=>crypto.randomUUID(),
       computeDigest:(a,s)=>Array.from(crypto.createHash('sha256').update(s).digest()).map(b=>b>127?b-256:b),
