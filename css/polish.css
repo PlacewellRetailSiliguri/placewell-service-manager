@@ -54,3 +54,4 @@ select.iu-sel{min-width:70px;padding:0 6px;cursor:pointer;color:var(--ink)}
   .sheet #mc .ds:has(>.lk){display:block}
   .sheet button.go,.sheet button.no{width:auto}
 }
+.vtog button{padding:0 12px;min-width:44px;justify-content:center}.vtog button span{display:none!important}

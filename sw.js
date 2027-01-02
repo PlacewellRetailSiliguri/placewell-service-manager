@@ -1,6 +1,6 @@
 /* Placewell: minimal service worker so the app can be installed and opens fast.
    It caches only the app shell. It never caches or touches data requests (script.google.com). */
-var CACHE = 'pw-shell-v100';
+var CACHE = 'pw-shell-v101';
 var SHELL = ['./', 'index.html', 'manifest.webmanifest', 'assets/logo.jpg', 'assets/icon-192.png', 'assets/qrcode.min.js',
   'css/base.css', 'css/desktop.css', 'css/a11y.css', 'css/design.css', 'css/theme.css', 'css/motion.css', 'css/glass.css', 'css/support.css', 'css/polish.css', 'js/theme.js', 'js/motion.js', 'assets/logo-light.png', 'js/config.js', 'js/catalog.js', 'js/state.js', 'js/icons.js', 'js/helpers.js', 'js/server.js', 'js/demo.js', 'js/render.js', 'js/tables.js', 'js/modals.js', 'js/picker.js', 'js/forms.js', 'js/jobs.js', 'js/text-utils.js', 'js/challans-vendors.js', 'js/support.js', 'js/pending.js', 'js/buyback.js', 'js/office.js', 'js/access.js', 'js/actions.js', 'js/reports.js', 'js/settings.js', 'js/print.js', 'js/session.js', 'js/install.js', 'js/chrome.js', 'js/events.js', 'js/start.js'];
 self.addEventListener('install', function (e) {

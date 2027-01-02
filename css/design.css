@@ -233,7 +233,7 @@ a[href^="tel:"]:not([class]){display:inline-block;padding:9px 3px;margin:-9px -3
 .vtog button svg{width:18px;height:18px}
 .vtog button.on{background:var(--amber);color:#131311}
 .vtog button span{display:none}
-@media(min-width:960px){.vtog button span{display:inline}}
+
 .sh .vtog{margin-left:auto}
 @media(max-width:959px){#p-job>.sh .vtog,#p-chal>.sh .vtog,#p-ven>.sh .vtog{order:3;margin-left:0}#p-job>.sh .vtog{order:2}#p-job>.sh .ordbtn{order:3}table.reg td,table.reg th{white-space:nowrap}table.reg td.prod{min-width:170px}}
 .tbl-scroll td.idc{position:sticky;left:0;background:var(--s1)}
