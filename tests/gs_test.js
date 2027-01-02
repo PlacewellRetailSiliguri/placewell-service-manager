@@ -209,6 +209,14 @@ ok(!up({UpiRef:'12'}).ok&&!up({UpiRef:'bad id!!!!!!'}).ok,'bad UPI ID refused');
   ok(!P({code:S,action:'update',type:'buybacks',id,data:{UseStatus:'Borrowed'}}).ok,'invalid use value is rejected');
   P({code:S,action:'update',type:'buybacks',id,data:{UseStatus:'In use',AssignedTo:'Sam'}});
   const a4=P({code:S,action:'update',type:'buybacks',id,data:{Status:'Sold',SoldDate:'02/01/27',BuyerName:'Buyer',SalePrice:'9000'}}); ok(a4.ok&&a4.record.UseStatus===''&&a4.record.AssignedTo==='','selling clears the shop-use marking'); }
+// ---- buy-back specifications ----
+{ const B={Category:'Printer',SellerName:'Spec Test',SellerPhone:'9800000088',Model:'L3250',PricePaid:'3000',Store:'Hill Cart Road'};
+  const r1=P({code:S,action:'add',type:'buybacks',data:Object.assign({},B,{PrinterType:'Ink tank',PrintFunction:'Print + Scan + Copy',ColourMode:'Colour',Connectivity:'Wi-Fi',PageCount:'12000'})});
+  ok(r1.ok&&r1.record.PrinterType==='Ink tank'&&r1.record.PageCount==='12000','a printer is saved with its specifications');
+  ok(!P({code:S,action:'add',type:'buybacks',data:Object.assign({},B,{PrinterType:'Plotter'})}).ok,'unknown printer type is refused');
+  const r2=P({code:S,action:'add',type:'buybacks',data:{Category:'Laptop',SellerName:'Spec Two',SellerPhone:'9800000089',Model:'X',PricePaid:'1',RAM:'8 GB',Storage:'512 GB',StorageType:'SSD NVMe'}});
+  ok(r2.ok&&r2.record.StorageType==='SSD NVMe'&&r2.record.Storage==='512 GB','storage and its type are saved');
+  ok(!P({code:S,action:'add',type:'buybacks',data:{Category:'Laptop',SellerName:'Spec Three',SellerPhone:'9800000090',Model:'X',PricePaid:'1',StorageType:'Floppy'}}).ok,'unknown storage type is refused'); }
 // ---- office systems (assets) ----
 { const as=(d,c)=>P({code:c||S,action:'add',type:'assets',data:Object.assign({Category:'Desktop',Name:'Billing PC',Brand:'Dell',Serial:'abc123xyz',Cost:'32000',WarrantyUntil:'2027-08-01'},d||{})});
   const a=as(); ok(a.ok&&/^PW-A-\d{4}$/.test(a.record.AssetID)&&a.record.Status==='In use'&&a.record.Category==='Desktop','office system saved with its own ID, In use by default');

@@ -31,7 +31,7 @@ async function demo(){
   ok(!w.document.querySelector('[data-act=pickup]'),'modal closed after pickup');
   await sleep(60);
   ok(!w.document.getElementById('fup').hidden&&/Ready but not collected/.test(w.document.getElementById('fup').textContent),'follow-up card lists the ready job');
-  ok(/App v12.78 /.test(w.document.getElementById('ver').textContent),'app version label shown');
+  ok(/App v12.79 /.test(w.document.getElementById('ver').textContent),'app version label shown');
   click(w,'.rb[data-act=remind]');ok(/gentle reminder/.test(w.document.getElementById('rm-msg').value)&&/days? remain|collection period/.test(w.document.getElementById('rm-msg').value),'reminder text mentions the 25-day rule');
   click(w,'[data-act=sendReminder]');ok(/^https:\/\/wa\.me\/91\d{10}/.test(waUrl)&&/reminder/.test(decodeURIComponent(waUrl)),'reminder opens WhatsApp');
   w.open=ow;
@@ -95,6 +95,19 @@ async function demo(){
     ok(require('fs').readFileSync('../index.html','utf8').includes('css/glass.css')&&require('fs').readFileSync('../sw.js','utf8').includes('css/glass.css')&&typeof w.chromeMeasure==='function','glass styles and bar helpers are loaded');
     w.document.querySelector('[data-act=nav][data-page=buy]').click();w.chromeCrumb();ok(/Buy-back/.test(w.document.getElementById('tbCrumb').textContent),'header breadcrumb follows the page');
     w.document.querySelector('[data-act=nav][data-page=dash]').click();w.chromeCrumb();ok(/Home/.test(w.document.getElementById('tbCrumb').textContent),'breadcrumb returns to Home'); }
+  { // buy-back entry checks
+    w.openBuyForm('');setv(w,'bb-sname','Val Test');setv(w,'bb-sph','9800000077');setv(w,'bb-model','VT1');setv(w,'bb-paid','0');
+    setv(w,'bb-ram','0');const n0=w.buybacks.length;click(w,'[data-act=saveBuy]');ok(w.buybacks.length===n0,'RAM of 0 is refused');
+    setv(w,'bb-ram','8.5');click(w,'[data-act=saveBuy]');ok(w.buybacks.length===n0,'RAM must be a whole number');
+    setv(w,'bb-ram','8');setv(w,'bb-sto','2');w.document.getElementById('bb-stou').value='TB';click(w,'[data-act=saveBuy]');await sleep(60);
+    ok(w.buybacks.some(b=>b.Model==='VT1'&&b.Storage==='2 TB'&&b.RAM==='8 GB'),'2 TB storage is saved with its unit');
+    w.openBuyForm('');setv(w,'bb-cat','Printer');setv(w,'bb-sname','Pr Test');setv(w,'bb-sph','9800000078');setv(w,'bb-model','L3250');setv(w,'bb-paid','3000');
+    const n1=w.buybacks.length;click(w,'[data-act=saveBuy]');ok(w.buybacks.length===n1,'a printer needs its type');
+    setv(w,'bb-ptype','Ink tank');setv(w,'bb-pfunc','Print + Scan + Copy');setv(w,'bb-pcol','Colour');setv(w,'bb-conn','Wi-Fi');setv(w,'bb-pages','12000');click(w,'[data-act=saveBuy]');await sleep(60);
+    const pr=w.buybacks.find(b=>b.Model==='L3250');ok(pr&&pr.Category==='Printer'&&pr.PrinterType==='Ink tank'&&pr.PageCount==='12000'&&/Ink tank/.test(w.bbSpecs(pr))&&/12000 pages/.test(w.bbSpecs(pr)),'printer saved with its specifications');
+    w.openBuyForm('');setv(w,'bb-cat','Mobile');setv(w,'bb-sname','Mo Test');setv(w,'bb-sph','9800000079');setv(w,'bb-model','Phone1');setv(w,'bb-paid','5000');setv(w,'bb-batt','150');const n2=w.buybacks.length;click(w,'[data-act=saveBuy]');ok(w.buybacks.length===n2,'battery health above 100 is refused');
+    setv(w,'bb-batt','87');setv(w,'bb-colour','Black');click(w,'[data-act=saveBuy]');await sleep(60);const mo=w.buybacks.find(b=>b.Model==='Phone1');ok(mo&&mo.BatteryHealth==='87%'&&mo.Colour==='Black','mobile saved with battery health and colour');
+    w.closeModal(); w.buybacks=w.buybacks.filter(b=>!['VT1','L3250','Phone1'].includes(b.Model)); }
   { // staff access page (owner only)
     w.ROLE='owner';w.renderAll();
     ok(!w.document.getElementById('navAcc').hidden||true,'nav exists');
@@ -136,11 +149,15 @@ async function demo(){
     ok(bl().length===1&&bl()[0]==='PW-B-0002','Buy-back page shows the device in stock by default');
     w.bFilter='Sold';w.renderBuy();ok(bl().length===1&&bl()[0]==='PW-B-0001','Sold tab lists sold devices');w.bFilter='In stock';
     click(w,'[data-act=newBuy]');ok(!!w.document.getElementById('bb-cpu')&&!!w.document.getElementById('bb-ram')&&!!w.document.getElementById('bb-model'),'buy form has model, processor and RAM');
-    setv(w,'bb-cat','Mobile');ok(w.document.getElementById('bb-lapw1').hidden,'laptop-only fields hide for a mobile');setv(w,'bb-cat','Laptop');ok(!w.document.getElementById('bb-lapw1').hidden,'laptop fields show for a laptop');
+    setv(w,'bb-cat','Mobile');ok(!w.document.getElementById('bb-cpu')&&!!w.document.getElementById('bb-batt')&&!!w.document.getElementById('bb-ram'),'mobile form has battery health and no processor box');setv(w,'bb-cat','Laptop');ok(!!w.document.getElementById('bb-cpu')&&!!w.document.getElementById('bb-stot')&&!!w.document.getElementById('bb-res'),'laptop form has processor, storage type and screen quality');
+    setv(w,'bb-cat','Printer');ok(!!w.document.getElementById('bb-ptype')&&!!w.document.getElementById('bb-pages')&&!w.document.getElementById('bb-cpu'),'printer form has printer type, functions, connectivity and pages');setv(w,'bb-cat','Tablet');ok(!!w.document.getElementById('bb-conn')&&!!w.document.getElementById('bb-scr'),'tablet form has screen size and connectivity');
+    setv(w,'bb-ram','6');setv(w,'bb-cat','Mobile');ok(w.document.getElementById('bb-ram').value==='6','typed RAM is kept when the device type changes');setv(w,'bb-cat','Laptop');
+    ok(w.document.getElementById('bb-ram').type==='number'&&/GB/.test(w.document.querySelector('#bb-ram').parentNode.textContent),'RAM is a number box with GB shown after it');setv(w,'bb-ram','');
     click(w,'[data-act=saveBuy]');ok(bl().length===1,'empty buy form does not save');
-    setv(w,'bb-sname','Mina Rai');setv(w,'bb-sph-cc','977');setv(w,'bb-sph','9841234567');setv(w,'bb-brand','Lenovo');setv(w,'bb-model','IdeaPad 3 15ITL6');setv(w,'bb-cpu','Intel i3-1115G4');setv(w,'bb-ram','8 GB');setv(w,'bb-sto','256 GB SSD');setv(w,'bb-scr','15.6 inch');setv(w,'bb-paid','15000');setv(w,'bb-ask','19000');
+    setv(w,'bb-sname','Mina Rai');setv(w,'bb-sph-cc','977');setv(w,'bb-sph','9841234567');setv(w,'bb-brand','Lenovo');setv(w,'bb-model','IdeaPad 3 15ITL6');setv(w,'bb-cpu','Intel i3-1115G4');setv(w,'bb-ram','8');setv(w,'bb-sto','256');setv(w,'bb-stot','SSD NVMe');setv(w,'bb-scr','15.6');setv(w,'bb-res','FHD');setv(w,'bb-paid','15000');setv(w,'bb-ask','19000');
     click(w,'[data-act=saveBuy]');await sleep(40);
-    const nb=w.buybacks.find(b=>b.Model==='IdeaPad 3 15ITL6');ok(nb&&nb.SellerPhone==='+9779841234567'&&nb.Status==='In Stock'&&nb.Processor==='Intel i3-1115G4'&&nb.Storage==='256 GB SSD','buy-back saved with specs and a Nepal seller');
+    const nb=w.buybacks.find(b=>b.Model==='IdeaPad 3 15ITL6');ok(nb&&nb.SellerPhone==='+9779841234567'&&nb.Status==='In Stock'&&nb.Processor==='Intel i3-1115G4'&&nb.RAM==='8 GB'&&nb.Storage==='256 GB'&&nb.StorageType==='SSD NVMe'&&nb.Screen==='15.6 inch FHD','buy-back saved with specs and a Nepal seller');
+    ok(/8 GB/.test(w.bbSpecs(nb))&&/256 GB SSD NVMe/.test(w.bbSpecs(nb)),'spec line shows RAM and storage with its type');
     ok(/Intel i3-1115G4/.test(w.document.getElementById('mc').textContent)&&/15000|15,000/.test(w.document.getElementById('mc').textContent),'detail shows specs and price paid');
     click(w,'[data-act=sellBuy]');click(w,'[data-act=saveSell]');ok(!nb.BuyerName,'sale needs buyer and price');
     setv(w,'sl-name','Tara Das');setv(w,'sl-price','18500');click(w,'[data-act=saveSell]');await sleep(40);

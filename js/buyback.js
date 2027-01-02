@@ -4,14 +4,25 @@
    BUY-BACK (second-hand stock)
    ===================================================================== */
 var bFilter = 'In stock', bbShown = [];
-var BB_CATS = ['Laptop', 'Desktop', 'Mobile', 'Tablet', 'Other'];
+var BB_CATS = ['Laptop', 'Desktop', 'Mobile', 'Tablet', 'Printer', 'Other'];
+var BB_STOT = ['SSD NVMe', 'SSD SATA', 'HDD', 'SSD + HDD', 'eMMC'], BB_RES = ['HD', 'FHD', 'QHD', '2K', '4K', 'Retina / OLED'];
+var BB_PTYPE = ['Inkjet', 'Ink tank', 'Laser', 'Dot matrix', 'Thermal'], BB_PFUNC = ['Print only', 'Print + Scan + Copy', 'Print + Scan + Copy + Fax'], BB_PCOL = ['Black & white', 'Colour'];
+var BB_PCON = ['USB', 'Wi-Fi', 'LAN', 'USB + Wi-Fi', 'Wi-Fi + LAN'], BB_TCON = ['Wi-Fi only', 'Wi-Fi + Cellular'];
+var BB_CPUS = ['Intel Core i3', 'Intel Core i5', 'Intel Core i7', 'Intel Core i9', 'Intel Celeron', 'Intel Pentium', 'AMD Ryzen 3', 'AMD Ryzen 5', 'AMD Ryzen 7', 'AMD Athlon', 'Apple M1', 'Apple M2', 'Apple M3'];
+var BB_GPUS = ['Integrated', 'Intel Iris Xe', 'NVIDIA GTX 1650', 'NVIDIA RTX 3050', 'NVIDIA RTX 4050', 'AMD Radeon'];
+var BB_OSES = ['Windows 11', 'Windows 10', 'macOS', 'Linux', 'Chrome OS', 'No OS'];
+var bbCatCur = 'Laptop';
 var BB_IDS = ['Aadhaar', 'PAN', 'Voter ID', 'Driving Licence', 'Passport', 'Other'];
 var BB_COND = ['Excellent', 'Good', 'Fair', 'Poor'];
 var BB_PAY = ['Cash', 'UPI', 'Bank transfer'];
 var BB_WARR = ['No warranty', '1 month shop warranty', '3 months shop warranty', '6 months shop warranty', '1 year shop warranty'];
 var BB_BRANDS = ['Apple', 'HP', 'Dell', 'Lenovo', 'Asus', 'Acer', 'MSI', 'Samsung', 'Xiaomi', 'Realme', 'Vivo', 'Oppo', 'OnePlus'];
 function bbTitle(b) { return [b.Brand, b.Model].filter(Boolean).join(' ') || b.Category || 'Device'; }
-function bbSpecs(b) { return [b.Processor, b.RAM, b.Storage, b.Screen, b.Graphics].filter(Boolean).join(' · '); }
+function bbStor(b) { return [b.Storage, b.StorageType].filter(Boolean).join(' '); }
+function bbSpecs(b) { return [b.PrinterType, b.PrintFunction, b.ColourMode, b.Connectivity, b.Processor, b.RAM, bbStor(b), b.Screen, b.Graphics, b.Colour, b.BatteryHealth ? 'Battery ' + b.BatteryHealth : '', b.PageCount ? b.PageCount + ' pages' : ''].filter(Boolean).join(' \u00b7 '); }
+/* label / value pairs for the detail screen and the A4 sheet */
+function bbSpecPairs(b) { return [['Printer type', b.PrinterType], ['Functions', b.PrintFunction], ['Print colour', b.ColourMode], ['Connectivity', b.Connectivity], ['Pages printed', b.PageCount], ['Processor', b.Processor], ['RAM', b.RAM], ['Storage', bbStor(b)], ['Screen', b.Screen], ['Graphics', b.Graphics], ['Operating system', b.OS], ['Colour', b.Colour], ['Battery health', b.BatteryHealth]].filter(function (p) { return p[1]; }); }
+function numPart(s) { var m = String(s == null ? '' : s).match(/\d+(?:\.\d+)?/); return m ? m[0] : ''; }
 function bbPaidTxt(b) { return b.PricePaid !== '' && Number(b.PricePaid) > 0 ? money(b.PricePaid) : 'Not paid yet'; }
 /* profit is only worked out once a real price paid is on record (0 means the price is still to be fixed) */
 function bbProfit(b) { return b.Status === 'Sold' && b.SalePrice !== '' && b.PricePaid !== '' && Number(b.PricePaid) > 0 ? Number(b.SalePrice) - Number(b.PricePaid) : ''; }
@@ -87,9 +98,7 @@ function openBuyForm(id) {
     '<div class="hint">Always check the ID and the bill or ownership. For Aadhaar write only the last 4 digits.</div></div>' +
     '<div class="ds"><div class="dt">Device</div><div class="f2">' + fg('Brand', 'bb-brand', 'list="bbbrands" autocomplete="off"', b.Brand) + fg('Model no.', 'bb-model', 'autocomplete="off" placeholder="e.g. 15s-fq5007TU"', b.Model) + '</div>' + dl('bbbrands', BB_BRANDS) +
     fg('Serial no. / IMEI', 'bb-serial', 'autocapitalize="characters" maxlength="25"', b.Serial) +
-    '<div class="f2">' + fg('Processor', 'bb-cpu', 'autocomplete="off" placeholder="e.g. Intel i5-1135G7"', b.Processor) + fg('RAM', 'bb-ram', 'autocomplete="off" placeholder="e.g. 8 GB"', b.RAM) + '</div>' +
-    '<div class="f2">' + fg('Storage', 'bb-sto', 'autocomplete="off" placeholder="e.g. 512 GB SSD"', b.Storage) + '<div id="bb-lapw1">' + fg('Screen', 'bb-scr', 'autocomplete="off" placeholder="e.g. 15.6 inch FHD"', b.Screen) + '</div></div>' +
-    '<div class="f2" id="bb-lapw2">' + fg('Graphics', 'bb-gpu', 'autocomplete="off" placeholder="e.g. Intel Iris Xe"', b.Graphics) + fg('Operating system', 'bb-os', 'autocomplete="off" placeholder="e.g. Windows 11"', b.OS) + '</div>' +
+    '<div id="bb-specs">' + bbSpecHTML(b.Category || 'Laptop', b) + '</div>' + dl('bbcpus', BB_CPUS) + dl('bbgpus', BB_GPUS) + dl('bboses', BB_OSES) +
     '<div class="f2">' + sel('Condition', 'bb-cond', BB_COND, b.Condition || 'Good') + fg('Accessories included', 'bb-acc', 'autocomplete="off" placeholder="e.g. charger, bag"', b.Accessories) + '</div>' +
     '<div class="fg"><label class="fl" for="bb-notes">Defects / notes</label><textarea class="fi" id="bb-notes" rows="2" maxlength="300">' + esc(b.Notes || '') + '</textarea></div></div>' +
     '<div class="ds"><div class="dt">Use in the shop</div><div class="f2">' + sel('Device use', 'bb-use', BB_USE, b.UseStatus || BB_USE[0]) + '<div id="bb-userw">' + fg('Used by / assigned to', 'bb-user', 'autocomplete="off" placeholder="e.g. Ravi, Accounts"', b.AssignedTo) + '</div></div>' +
@@ -98,22 +107,69 @@ function openBuyForm(id) {
     '<div class="ds"><div class="dt">Money</div><div class="f2">' + fg('Price paid (Rs.) - enter 0 if not paid yet', 'bb-paid', 'type="number" inputmode="decimal" min="0"', b.PricePaid) + sel('Paid by', 'bb-pay', BB_PAY, b.PayMode || 'Cash') + '</div>' +
     fg('Asking price to sell (Rs.)', 'bb-ask', 'type="number" inputmode="decimal" min="0"', b.AskingPrice) + '</div>' +
     '<button class="go" data-act="saveBuy" data-id="' + esc(id || '') + '">Save</button><button class="no" data-act="close">Cancel</button>');
-  bbCatShow(); bbUseShow();
+  bbCatCur = b.Category || 'Laptop'; bbUseShow();
 }
 function bbUseShow() { if ($('bb-userw')) $('bb-userw').hidden = v$('bb-use') === BB_USE[0]; }
-function bbCatShow() { var c = v$('bb-cat'), lap = c === 'Laptop' || c === 'Desktop'; ['bb-lapw1', 'bb-lapw2'].forEach(function (i) { if ($(i)) $(i).hidden = !lap; }); }
+/* The specification boxes change with the device type. RAM is a number only (GB is added for you). */
+function bbSpecHTML(cat, b) {
+  var cpu = fg('Processor', 'bb-cpu', 'list="bbcpus" autocomplete="off" placeholder="e.g. Intel Core i5-1135G7"', b.Processor),
+    ram = fgu('RAM', 'bb-ram', 'type="number" inputmode="numeric" min="1" max="1024" step="1" placeholder="e.g. 8"', numPart(b.RAM), 'GB'),
+    tb = /tb/i.test(b.Storage || '') ? 'TB' : 'GB',
+    sto = '<div class="fg"><label class="fl" for="bb-sto">Storage</label><div class="ig"><input class="fi" id="bb-sto" type="number" inputmode="numeric" min="1" step="1" placeholder="e.g. 512" value="' + esc(numPart(b.Storage)) + '"><select class="iu iu-sel" id="bb-stou" aria-label="Storage unit"><option' + (tb === 'GB' ? ' selected' : '') + '>GB</option><option' + (tb === 'TB' ? ' selected' : '') + '>TB</option></select></div></div>',
+    stot = selx('Storage type', 'bb-stot', BB_STOT, b.StorageType || (/nvme/i.test(b.Storage || '') ? 'SSD NVMe' : /hdd/i.test(b.Storage || '') ? 'HDD' : ''), 'Choose type'),
+    inch = fgu('Screen size', 'bb-scr', 'type="number" inputmode="decimal" min="3" max="100" step="0.1" placeholder="e.g. 15.6"', numPart(b.Screen), 'inch'),
+    res = selx('Screen quality', 'bb-res', BB_RES, (BB_RES.filter(function (r) { return new RegExp(r.split(' ')[0], 'i').test(b.Screen || ''); })[0]) || '', 'Choose'),
+    gpu = fg('Graphics', 'bb-gpu', 'list="bbgpus" autocomplete="off" placeholder="e.g. Integrated"', b.Graphics),
+    os = fg('Operating system', 'bb-os', 'list="bboses" autocomplete="off" placeholder="e.g. Windows 11"', b.OS),
+    colour = fg('Colour', 'bb-colour', 'autocomplete="off" placeholder="e.g. Midnight black"', b.Colour),
+    batt = fgu('Battery health', 'bb-batt', 'type="number" inputmode="numeric" min="1" max="100" step="1" placeholder="e.g. 87"', numPart(b.BatteryHealth), '%'),
+    f2 = function () { return '<div class="f2">' + [].join.call(arguments, '') + '</div>'; };
+  if (cat === 'Laptop') return f2(cpu, ram) + f2(sto, stot) + f2(inch, res) + f2(gpu, os);
+  if (cat === 'Desktop') return f2(cpu, ram) + f2(sto, stot) + f2(gpu, os);
+  if (cat === 'Mobile') return f2(ram, sto) + f2(colour, batt);
+  if (cat === 'Tablet') return f2(ram, sto) + f2(inch, selx('Connectivity', 'bb-conn', BB_TCON, b.Connectivity, 'Choose')) + f2(colour, batt);
+  if (cat === 'Printer') return f2(selx('Printer type', 'bb-ptype', BB_PTYPE, b.PrinterType, 'Choose type'), selx('Functions', 'bb-pfunc', BB_PFUNC, b.PrintFunction, 'Choose')) +
+    f2(selx('Print colour', 'bb-pcol', BB_PCOL, b.ColourMode, 'Choose'), selx('Connectivity', 'bb-conn', BB_PCON, b.Connectivity, 'Choose')) +
+    fgu('Pages printed (if the printer shows it)', 'bb-pages', 'type="number" inputmode="numeric" min="0" step="1" placeholder="e.g. 12000"', numPart(b.PageCount), 'pages');
+  return '<div class="hint">Write the details of this device in the notes below.</div>';
+}
+/* Reads the specification boxes into record fields. strict=true also checks them and returns {err:[id,message]}. */
+function bbCollect(cat, strict) {
+  var d = { Processor: '', RAM: '', Storage: '', StorageType: '', Screen: '', Graphics: '', OS: '', Colour: '', BatteryHealth: '', Connectivity: '', PrinterType: '', PrintFunction: '', ColourMode: '', PageCount: '' };
+  function num(id, label, min, max, whole) {
+    var raw = v$(id); if (!$(id) || raw === '') return '';
+    var n = Number(raw);
+    if (!(n >= min && n <= max) || (whole && Math.floor(n) !== n)) { if (strict && !d._err) d._err = [id, label + ': enter a ' + (whole ? 'whole ' : '') + 'number between ' + min + ' and ' + max + ' only']; return ''; }
+    return String(n);
+  }
+  var r = num('bb-ram', 'RAM', 1, 1024, true); if (r) d.RAM = r + ' GB';
+  var s = num('bb-sto', 'Storage', 1, v$('bb-stou') === 'TB' ? 100 : 16000, false); if (s) d.Storage = s + ' ' + (v$('bb-stou') || 'GB');
+  d.StorageType = v$('bb-stot');
+  var sc = num('bb-scr', 'Screen size', 3, 100, false); if (sc) d.Screen = sc + ' inch' + (v$('bb-res') ? ' ' + v$('bb-res') : '');
+  var bt = num('bb-batt', 'Battery health', 1, 100, true); if (bt) d.BatteryHealth = bt + '%';
+  var pg = num('bb-pages', 'Pages printed', 0, 99999999, true); if (pg !== '') d.PageCount = pg;
+  d.Processor = v$('bb-cpu'); d.Graphics = v$('bb-gpu'); d.OS = v$('bb-os'); d.Colour = v$('bb-colour'); d.Connectivity = v$('bb-conn');
+  d.PrinterType = v$('bb-ptype'); d.PrintFunction = v$('bb-pfunc'); d.ColourMode = v$('bb-pcol');
+  if (cat === 'Printer' && strict && !d.PrinterType && !d._err) d._err = ['bb-ptype', 'Choose the printer type'];
+  return d;
+}
+/* device type changed: show that type's boxes and keep whatever was already typed */
+function bbCatShow() {
+  var prev = bbCollect(bbCatCur, false); bbCatCur = v$('bb-cat');
+  if ($('bb-specs')) $('bb-specs').innerHTML = bbSpecHTML(bbCatCur, prev);
+}
 function saveBuy(btn, id) {
   if (!v$('bb-sname')) return fieldErr('bb-sname', 'Seller name is required');
   var ph = readPhone('bb-sph', true); if (ph.err) return fieldErr('bb-sph', ph.err);
   if (!v$('bb-model')) return fieldErr('bb-model', 'Model number is required');
   var cat = v$('bb-cat'), sn = normSerial(v$('bb-serial'), cat === 'Mobile' ? 'IMEI' : 'Serial'); if (sn.err) return fieldErr('bb-serial', sn.err);
   var paid = v$('bb-paid'); if (paid === '' || !(Number(paid) >= 0)) return fieldErr('bb-paid', 'Enter the price paid (0 if not paid yet)');
-  var lap = cat === 'Laptop' || cat === 'Desktop';
+  var sp = bbCollect(cat, true); if (sp._err) return fieldErr(sp._err[0], sp._err[1]); delete sp._err;
   var data = { Date: v$('bb-date'), Store: v$('bb-store'), Category: cat, SellerName: normName(v$('bb-sname')), SellerPhone: ph.v, SellerIDType: v$('bb-idt'), SellerIDNo: v$('bb-idn'),
-    Brand: v$('bb-brand'), Model: v$('bb-model'), IDType: cat === 'Mobile' ? 'IMEI' : 'Serial', Serial: sn.v, Processor: v$('bb-cpu'), RAM: v$('bb-ram'), Storage: v$('bb-sto'),
-    Screen: lap ? v$('bb-scr') : '', Graphics: lap ? v$('bb-gpu') : '', OS: lap ? v$('bb-os') : '', Condition: v$('bb-cond'), Accessories: v$('bb-acc'), Notes: v$('bb-notes'),
+    Brand: v$('bb-brand'), Model: v$('bb-model'), IDType: cat === 'Mobile' ? 'IMEI' : 'Serial', Serial: sn.v, Condition: v$('bb-cond'), Accessories: v$('bb-acc'), Notes: v$('bb-notes'),
     PricePaid: paid, PayMode: v$('bb-pay'), AskingPrice: v$('bb-ask'),
     UseStatus: v$('bb-use') === BB_USE[0] ? '' : v$('bb-use'), AssignedTo: v$('bb-use') === BB_USE[0] ? '' : normName(v$('bb-user')) };
+  Object.keys(sp).forEach(function (k) { data[k] = sp[k]; });
   if (data.UseStatus === 'Assigned' && !data.AssignedTo) return fieldErr('bb-user', 'Enter who the device is assigned to');
   remStore(data.Store);
   busy(btn, id ? updRec('buybacks', id, data) : addRec('buybacks', data)).then(function (rec) { replaceLocal('buybacks', rec); renderAll(); openBuy(rec.BuyBackID); toast((id ? 'Updated ' : 'Saved ') + rec.BuyBackID); }).catch(explain);
@@ -126,7 +182,7 @@ function openBuy(id) {
   openModal('<div class="mh"><div class="mt">' + esc(id) + '</div><span class="badge b-' + (sd ? 'Delivered' : 'Progress') + '">' + (sd ? 'Sold' : 'In stock') + '</span></div>' +
     sec('Device', kv('Type', b.Category) + kv('Store', b.Store) + kv('Brand', b.Brand) + kv('Model no.', b.Model, 'mono') + kv(b.IDType === 'IMEI' ? 'IMEI' : 'Serial no.', b.Serial, 'mono') + kv('Condition', b.Condition) +
       (bbUseTxt(b) ? kv('Shop use', bbUseTxt(b), '', true) : '') + (b.Accessories ? kv('Accessories', b.Accessories, '', true) : '') + (b.Notes ? kv('Defects / notes', b.Notes, '', true) : '')) +
-    sec('Specifications', kv('Processor', b.Processor) + kv('RAM', b.RAM) + kv('Storage', b.Storage) + (b.Screen ? kv('Screen', b.Screen) : '') + (b.Graphics ? kv('Graphics', b.Graphics) : '') + (b.OS ? kv('OS', b.OS) : '')) +
+    (bbSpecPairs(b).length ? sec('Specifications', bbSpecPairs(b).map(function (p) { return kv(p[0], p[1]); }).join('')) : '') +
     sec('Bought from', kv('Seller', b.SellerName) + kv('Mobile', fmtPhone(b.SellerPhone), 'mono') + kv('ID proof', b.SellerIDType) + kv('ID number', b.SellerIDNo, 'mono') + kv('Bought on', b.Date, 'mono')) +
     sec('Money', kv('Price paid', bbPaidTxt(b), 'mono') + kv('Paid by', b.PayMode) + kv('Asking price', money(b.AskingPrice), 'mono') +
       (sd ? kv('Sold on', b.SoldDate, 'mono') + kv('Sold to', b.BuyerName) + (b.BuyerPhone ? kv('Buyer mobile', fmtPhone(b.BuyerPhone), 'mono') : '') + kv('Selling price', money(b.SalePrice), 'mono') + kv('Warranty given', b.SaleWarranty || 'None') +
@@ -198,7 +254,7 @@ function bbPrintList() {
 }
 function bbPrintConfig(id) {
   var b = byId(buybacks, 'BuyBackID', id); if (!b) return;
-  var spec = [['Type', b.Category], ['Brand', b.Brand], ['Model no.', b.Model], [b.IDType === 'IMEI' ? 'IMEI' : 'Serial no.', b.Serial], ['Processor', b.Processor], ['RAM', b.RAM], ['Storage', b.Storage], ['Screen', b.Screen], ['Graphics', b.Graphics], ['Operating system', b.OS], ['Condition', b.Condition], ['Accessories', b.Accessories]].filter(function (p) { return p[1]; });
+  var spec = [['Type', b.Category], ['Brand', b.Brand], ['Model no.', b.Model], [b.IDType === 'IMEI' ? 'IMEI' : 'Serial no.', b.Serial], ].concat(bbSpecPairs(b), [['Condition', b.Condition], ['Accessories', b.Accessories]]).filter(function (p) { return p[1]; });
   var half = Math.ceil(spec.length / 2);
   printHTML(gDoc({ title: 'Device Configuration', no: b.BuyBackID, store: b.Store, variant: 'light', copies: ['Customer Copy'],
     meta: [['Ref. no.', b.BuyBackID], ['Date', td()], ['Device', bbTitle(b)]],

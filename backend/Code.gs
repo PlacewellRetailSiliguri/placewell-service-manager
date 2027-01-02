@@ -18,7 +18,7 @@
  */
 
 var TZ = 'Asia/Kolkata';
-var BACKEND_VERSION = 'v12.19 access-office-use 2027-01-02';   // open your /exec link in a browser: it should show this
+var BACKEND_VERSION = 'v12.20 buyback-specs 2027-01-02';   // open your /exec link in a browser: it should show this
 var MAX_BODY = 20000;                 // characters; rejects oversized requests (normal requests)
 var MAX_BODY_PHOTO = 4000000;         // a new job with its 4 intake photos
 var PHOTOS_REQUIRED = false;    // false = photos optional (any of the 4 may be sent). Set true to make all 4 compulsory again
@@ -103,17 +103,21 @@ var CFG = {
     headers: ['BuyBackID', 'Date', 'Store', 'Category', 'SellerName', 'SellerPhone', 'SellerIDType', 'SellerIDNo',
       'Brand', 'Model', 'IDType', 'Serial', 'Processor', 'RAM', 'Storage', 'Screen', 'Graphics', 'OS',
       'Condition', 'Accessories', 'Notes', 'PricePaid', 'PayMode', 'AskingPrice', 'Status',
-      'SoldDate', 'BuyerName', 'BuyerPhone', 'SalePrice', 'SaleWarranty', 'CreatedByRole', 'CreatedAt', 'UpdatedAt', 'UseStatus', 'AssignedTo'],
+      'SoldDate', 'BuyerName', 'BuyerPhone', 'SalePrice', 'SaleWarranty', 'CreatedByRole', 'CreatedAt', 'UpdatedAt', 'UseStatus', 'AssignedTo', 'StorageType', 'Colour', 'BatteryHealth', 'Connectivity', 'PrinterType', 'PrintFunction', 'ColourMode', 'PageCount'],
     add: ['Date', 'Store', 'Category', 'SellerName', 'SellerPhone', 'SellerIDType', 'SellerIDNo',
       'Brand', 'Model', 'IDType', 'Serial', 'Processor', 'RAM', 'Storage', 'Screen', 'Graphics', 'OS',
-      'Condition', 'Accessories', 'Notes', 'PricePaid', 'PayMode', 'AskingPrice', 'UseStatus', 'AssignedTo'],
+      'Condition', 'Accessories', 'Notes', 'PricePaid', 'PayMode', 'AskingPrice', 'UseStatus', 'AssignedTo', 'StorageType', 'Colour', 'BatteryHealth', 'Connectivity', 'PrinterType', 'PrintFunction', 'ColourMode', 'PageCount'],
     update: ['Date', 'Category', 'SellerName', 'SellerPhone', 'SellerIDType', 'SellerIDNo',
       'Brand', 'Model', 'IDType', 'Serial', 'Processor', 'RAM', 'Storage', 'Screen', 'Graphics', 'OS',
       'Condition', 'Accessories', 'Notes', 'PricePaid', 'PayMode', 'AskingPrice', 'Status',
-      'SoldDate', 'BuyerName', 'BuyerPhone', 'SalePrice', 'SaleWarranty', 'Store', 'UseStatus', 'AssignedTo'],
+      'SoldDate', 'BuyerName', 'BuyerPhone', 'SalePrice', 'SaleWarranty', 'Store', 'UseStatus', 'AssignedTo', 'StorageType', 'Colour', 'BatteryHealth', 'Connectivity', 'PrinterType', 'PrintFunction', 'ColourMode', 'PageCount'],
     required: ['SellerName', 'SellerPhone', 'Category', 'Model', 'PricePaid'],
     enums: {
-      Category: ['Laptop', 'Desktop', 'Mobile', 'Tablet', 'Other'],
+      Category: ['Laptop', 'Desktop', 'Mobile', 'Tablet', 'Printer', 'Other'],
+      StorageType: ['SSD NVMe', 'SSD SATA', 'HDD', 'SSD + HDD', 'eMMC'],
+      PrinterType: ['Inkjet', 'Ink tank', 'Laser', 'Dot matrix', 'Thermal'],
+      PrintFunction: ['Print only', 'Print + Scan + Copy', 'Print + Scan + Copy + Fax'],
+      ColourMode: ['Black & white', 'Colour'],
       SellerIDType: ['Aadhaar', 'PAN', 'Voter ID', 'Driving Licence', 'Passport', 'Other'],
       Condition: ['Excellent', 'Good', 'Fair', 'Poor'],
       PayMode: ['Cash', 'UPI', 'Bank transfer'],

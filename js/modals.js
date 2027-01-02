@@ -27,6 +27,10 @@ function closeModal(noAnim) { if (!noAnim && $('ov').classList.contains('on')) M
 function kv(l, v, cls, full) { return '<div' + (full ? ' class="full"' : '') + '><div class="dl">' + esc(l) + '</div><div class="dv ' + (cls || '') + '">' + esc(v || '—') + '</div></div>'; }
 function sec(t, inner) { return '<div class="ds"><div class="dt">' + esc(t) + '</div><div class="dg">' + inner + '</div></div>'; }
 function fg(label, id, attrs, value) { return '<div class="fg"><label class="fl" for="' + id + '">' + esc(label) + '</label><input class="fi" id="' + id + '" value="' + esc(value || '') + '" ' + (attrs || '') + '></div>'; }
+/* input with a fixed unit after it, e.g. RAM in GB */
+function fgu(label, id, attrs, value, unit) { return '<div class="fg"><label class="fl" for="' + id + '">' + esc(label) + '</label><div class="ig"><input class="fi" id="' + id + '" value="' + esc(value || '') + '" ' + (attrs || '') + '><span class="iu">' + esc(unit) + '</span></div></div>'; }
+/* select that starts on a "Choose" line (value stays empty until picked) */
+function selx(label, id, opts, cur, ph) { return '<div class="fg"><label class="fl" for="' + id + '">' + esc(label) + '</label><select class="fi" id="' + id + '"><option value="">' + esc(ph || 'Choose') + '</option>' + opts.map(function (o) { return '<option' + (o === cur ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select></div>'; }
 function sel(label, id, opts, cur) { return '<div class="fg"><label class="fl" for="' + id + '">' + esc(label) + '</label><select class="fi" id="' + id + '">' + opts.map(function (o) { return '<option' + (o === cur ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select></div>'; }
 function dl(id, arr) { return '<datalist id="' + id + '">' + arr.map(function (x) { return '<option value="' + esc(x) + '">'; }).join('') + '</datalist>'; }
 function techNames() { return uniq(KNOWN_TECHS.concat(jobs.map(function (j) { return j.Technician; })).map(normTech)); }

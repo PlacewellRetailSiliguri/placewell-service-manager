@@ -17,6 +17,7 @@ function numOf(v) { var n = parseFloat(String(v).replace(/,/g, '')); return isFi
 function cellText(type, r, k) {
   if (k === '_status') return type === 'jobs' ? statusLabel(effStatus(r)) : (r.Status === 'Sold' ? 'Sold' : (type === 'buybacks' ? 'In stock' : r.Status));
   if (type === 'buybacks' && k === '_use') return bbUseTxt(r);
+  if (type === 'buybacks' && k === 'Storage') return bbStor(r);
   if (type === 'buybacks' && k === '_profit') return bbProfit(r) === '' ? '' : String(bbProfit(r));
   if (type === 'buybacks' && k === 'PricePaid' && r.PricePaid !== '' && !(Number(r.PricePaid) > 0)) return '';
   if (k === '_progress') return vendorProgress(r);

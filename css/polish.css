@@ -28,3 +28,29 @@
 .acc-code .tb,.topbar .tbph a{min-height:40px}
 .topbar .tbph a{display:inline-flex;align-items:center;padding:0 2px}
 .sclr{min-width:40px;min-height:40px}
+
+/* input with a unit on the right (RAM in GB, screen in inch, battery %) */
+.ig{display:flex;align-items:stretch}
+.ig .fi{flex:1 1 auto;min-width:0;border-top-right-radius:0;border-bottom-right-radius:0}
+.iu{display:flex;align-items:center;justify-content:center;padding:0 14px;background:var(--s3);border:1px solid var(--bd2);border-left:0;border-radius:0 12px 12px 0;color:var(--ink2);font:700 14px var(--fb,inherit)}
+select.iu-sel{min-width:70px;padding:0 6px;cursor:pointer;color:var(--ink)}
+
+/* Desktop: buttons sized to their label, forms laid out in columns instead of one very wide line */
+@media(min-width:960px){
+  .sheet .ab{display:flex;flex-wrap:wrap;gap:10px}
+  .sheet .ab>button,.sheet .ab>a{flex:0 0 auto!important;width:auto!important;min-height:42px;padding:0 22px;font-size:14px;border-radius:10px}
+  .sheet .ab .ad{margin-left:auto}
+  .sheet .ab>.bt{padding:8px 18px}
+  .sheet .ds:has(>.pi){display:grid;grid-template-columns:1fr 1fr;column-gap:12px}
+  .sheet .ds:has(>.pi)>.dt{grid-column:1/-1}
+  .sheet .pi{margin-bottom:10px}
+  .sheet #mc .ds:has(>.fg),.sheet #mc .ds:has(>.f2){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:16px}
+  .sheet #mc .ds:has(>.fg)>.dt,.sheet #mc .ds:has(>.f2)>.dt,.sheet #mc .ds>.hint,.sheet #mc .ds>.ab,.sheet #mc .ds>.fg:has(textarea){grid-column:1/-1}
+  .sheet #mc .ds .f2,.sheet #mc #bb-specs{display:contents}
+  .sheet #mc #bb-specs>.hint{grid-column:1/-1}
+  .sheet #mc .ds>.fg:has(#bb-pages){grid-column:auto}
+  .sheet .lk{margin-top:0}
+  .sheet .lk+.hint{grid-column:1/-1}
+  .sheet #mc .ds:has(>.lk){display:block}
+  .sheet button.go,.sheet button.no{width:auto}
+}
