@@ -92,7 +92,7 @@ async function demo(){
     w.ofShown=w.assets.slice();w.ofPrintList();ok(/Office Systems List/.test(html)&&/PW-A-0001/.test(html),'A4 office systems list is built');
     ok(!!w.document.querySelector('[data-act=bbPrint]')&&!!w.document.querySelector('[data-act=ofPrint]'),'Print A4 buttons are on the pages');w.printHTML=_ph;w.open=_wo; }
   { // glass header and navigation
-    ok(/css\/glass\.css/.test(w.document.documentElement.innerHTML)&&typeof w.chromeMeasure==='function','glass styles and bar helpers are loaded');
+    ok(require('fs').readFileSync('../index.html','utf8').includes('css/glass.css')&&require('fs').readFileSync('../sw.js','utf8').includes('css/glass.css')&&typeof w.chromeMeasure==='function','glass styles and bar helpers are loaded');
     w.document.querySelector('[data-act=nav][data-page=buy]').click();w.chromeCrumb();ok(/Buy-back/.test(w.document.getElementById('tbCrumb').textContent),'header breadcrumb follows the page');
     w.document.querySelector('[data-act=nav][data-page=dash]').click();w.chromeCrumb();ok(/Home/.test(w.document.getElementById('tbCrumb').textContent),'breadcrumb returns to Home'); }
   { // staff access page (owner only)
