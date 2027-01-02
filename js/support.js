@@ -74,23 +74,28 @@ function currentPicked(p) { var b = $(p + '-brandsel') ? picked(p + '-brand') : 
 var supCat = 'all', supQ = '';
 var SUP_CATS = [['all', 'All brands'], ['mobile', 'Mobiles'], ['laptop', 'Laptops & PCs'], ['printer', 'Printers'], ['audio', 'Speakers & Headphones'], ['cctv', 'CCTV'], ['net', 'Routers & Wi-Fi'], ['cam', 'Cameras & Gaming'], ['acc', 'Accessories']];
 function centreCats(c) { if (c.b === '*') return ['acc']; var b = SUPPORT.filter(function (x) { return x.k === c.b; })[0]; return b ? b.cats.split(',') : []; }
+var CAT_NAME = { mobile: 'Mobile', laptop: 'Laptop', printer: 'Printer', audio: 'Audio', cctv: 'CCTV', net: 'Router', cam: 'Camera / Gaming', acc: 'Accessories' };
+/* Phone row: a Call button on phones and a Copy button on desktop (CSS shows one of them) */
+function phoneRow(label, num) {
+  var d = esc(telDigits(num.split('/')[0]));
+  return '<div class="sp-ph"><div class="sp-phn"><small>' + esc(label) + '</small><b>' + esc(num) + '</b></div>' +
+    '<a class="sp-btn sp-call" href="tel:' + d + '">' + ic('phone') + ' Call</a>' +
+    '<button type="button" class="sp-btn sp-copy" data-act="supCopy" data-v="' + esc(num) + '">' + ic('clipboard') + ' Copy</button></div>';
+}
+function spIcon(href, icon, label, blank) { return '<a class="sp-ic" href="' + esc(href) + '"' + (blank ? ' target="_blank" rel="noopener"' : '') + '>' + ic(icon) + '<span>' + esc(label) + '</span></a>'; }
 function supBrandCard(b) {
-  var tags = b.cats.split(',').map(function (c) { return '<span class="tag">' + ({ mobile: 'Mobile', laptop: 'Laptop', printer: 'Printer', audio: 'Audio', cctv: 'CCTV', net: 'Router', cam: 'Camera / Gaming' }[c] || c) + '</span>'; }).join('');
-  return '<div class="bc">' + '<div class="bch">' + '<div><b>' + esc(b.n) + '</b><div>' + tags + '</div></div></div>' +
-    '<div class="bnote">Warranty check needs: ' + esc(b.id) + '</div><div class="ab">' +
-    '<button class="ap" data-act="supWarr" data-k="' + b.k + '">Check warranty</button>' +
-    '<a class="ag bt" href="tel:' + esc(telDigits(b.toll)) + '"><small>' + ic('phone') + ' Toll-free</small><b>' + esc(b.toll) + '</b></a>' +
-    (b.email ? '<a class="tb as" href="mailto:' + esc(b.email) + '">Email</a>' : '') +
-    '<a class="tb as" href="' + esc(mapsLink(b.n + ' authorised service centre Siliguri')) + '" target="_blank" rel="noopener">Find centre</a>' +
-    (b.loc ? '<a class="tb as" href="' + esc(b.loc) + '" target="_blank" rel="noopener">Official centre list</a>' : '') + '</div></div>';
+  var tags = b.cats.split(',').map(function (c) { return '<span class="tag">' + (CAT_NAME[c] || c) + '</span>'; }).join('');
+  return '<div class="bc sp-card"><div class="bch"><span class="sp-badge" style="background:' + esc(b.bg) + ';color:' + esc(b.fg) + '">' + esc(b.n.charAt(0).toUpperCase()) + '</span><div class="sp-h"><b>' + esc(b.n) + '</b><div>' + tags + '</div></div></div>' +
+    '<div class="bnote sp-need"><span>' + ic('shield') + '</span>Needs: ' + esc(b.id) + '</div>' +
+    phoneRow('Toll-free', b.toll) + (b.toll2 ? phoneRow('Toll-free 2', b.toll2) : '') +
+    '<button class="ap sp-main" data-act="supWarr" data-k="' + b.k + '">' + ic('shield') + ' Check warranty</button>' +
+    '<div class="sp-row">' + (b.email ? spIcon('mailto:' + b.email, 'mail', 'Email') : '') + spIcon(mapsLink(b.n + ' authorised service centre Siliguri'), 'pin', 'Centre near me', 1) + (b.loc ? spIcon(b.loc, 'list', 'Centre list', 1) : '') + '</div></div>';
 }
 function supCentreCard(c) {
-  var br = SUPPORT.filter(function (x) { return x.k === c.b; })[0];
-  return '<div class="bc">' + '<div class="bch">' + '<div><b>' + esc(c.name) + '</b><div><span class="tag">Confirm by phone</span></div></div></div>' +
-    '<div class="bnote">' + esc(c.addr) + '</div>' + (c.items ? '<div class="bnote">Handles: ' + esc(c.items) + '</div>' : '') + '<div class="ab">' +
-    (c.phone ? '<a class="ag bt" href="tel:' + esc(telDigits(c.phone.split('/')[0])) + '"><small>' + ic('phone') + ' Phone</small><b>' + esc(c.phone) + '</b></a>' : '<span class="bnote">Phone not listed</span>') +
-    (c.email ? '<a class="tb as" href="mailto:' + esc(c.email) + '">Email</a>' : '') +
-    '<a class="tb as" href="' + esc(mapsLink(c.name + ' ' + c.addr)) + '" target="_blank" rel="noopener">Directions</a></div></div>';
+  return '<div class="bc sp-card"><div class="bch"><span class="sp-badge sp-pin">' + ic('pin') + '</span><div class="sp-h"><b>' + esc(c.name) + '</b><div><span class="tag">Confirm by phone</span></div></div></div>' +
+    '<div class="bnote">' + esc(c.addr) + '</div>' + (c.items ? '<div class="bnote"><b>Handles:</b> ' + esc(c.items) + '</div>' : '') +
+    (c.phone ? phoneRow('Phone', c.phone) : '<div class="bnote sp-nophone">Phone not listed</div>') +
+    '<div class="sp-row">' + (c.email ? spIcon('mailto:' + c.email, 'mail', 'Email') : '') + spIcon(mapsLink(c.name + ' ' + c.addr), 'pin', 'Directions', 1) + '</div></div>';
 }
 function renderSupport() {
   var host = $('supPage'); if (!host) return;

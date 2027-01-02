@@ -1,0 +1,36 @@
+/* Support page (v12.77): brand cards with a clear hierarchy. Phones get Call, desktop gets Copy. */
+.bgrid{grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
+.sp-card{gap:12px;padding:16px;border-radius:16px;border:1px solid var(--hair,var(--bd));background:var(--surface,var(--s1));box-shadow:var(--sh-1,none)}
+.sp-card .bch{gap:12px;align-items:center}
+.sp-badge{flex:0 0 auto;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font:800 20px/1 var(--fh);letter-spacing:-.02em}
+.sp-badge.sp-pin{background:var(--s2);color:var(--amber-t)}.sp-badge svg.ic{width:22px;height:22px}
+.sp-h{min-width:0}.sp-h b{display:block;font-family:var(--fh);font-size:17px;line-height:1.2}
+.sp-h .tag{margin:4px 4px 0 0}
+.sp-need{display:flex;gap:8px;align-items:flex-start;color:var(--ink3);font-size:13px}
+.sp-need span{flex:0 0 auto;color:var(--amber-t);display:inline-flex;margin-top:1px}.sp-need svg.ic{width:16px;height:16px}
+.sp-ph{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--s2);border:1px solid var(--hair,var(--bd))}
+.sp-phn{flex:1 1 auto;min-width:0}.sp-phn small{display:block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3)}
+.sp-phn b{display:block;font:700 16px/1.25 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.01em;color:var(--ink);overflow-wrap:anywhere}
+.sp-btn{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 16px;border-radius:999px;font:700 14px/1 var(--fb,inherit);text-decoration:none;cursor:pointer;border:1px solid transparent;white-space:nowrap}
+.sp-btn svg.ic{width:18px;height:18px}
+.sp-call{background:var(--green,#1e9e5a);color:#fff}
+.sp-copy{background:var(--surface);color:var(--ink);border-color:var(--bd2)}
+.sp-copy:hover{border-color:var(--amber)}
+.sp-copy{display:none}
+@media(min-width:960px){.sp-call{display:none}.sp-copy{display:inline-flex}}
+.bc .ab a.sp-btn,.bc .ab button.sp-btn{min-height:40px}
+.sp-main{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:46px;border-radius:12px;font-weight:800}
+.sp-main svg.ic{width:18px;height:18px}
+.sp-row{display:flex;gap:8px}
+.sp-ic{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:54px;padding:6px 4px;border-radius:12px;background:var(--s2);border:1px solid var(--hair,var(--bd));color:var(--ink2);font-size:12px;font-weight:600;text-decoration:none;text-align:center}
+.sp-ic svg.ic{width:20px;height:20px;color:var(--amber-t)}
+.sp-ic:hover{border-color:var(--amber);color:var(--ink)}
+.sp-ic span{line-height:1.15}
+.sp-nophone{padding:10px 12px;border-radius:12px;background:var(--s2)}
+/* quick warranty check: one clean card, button sized to its label */
+.wq{padding:18px;border-radius:16px}
+.wq .ct{display:flex;align-items:center;gap:8px}
+.wq .wqb{width:100%;min-height:48px;border-radius:12px}
+@media(min-width:720px){.wq .wqb{width:auto;min-width:200px}}
+#supPage .tabs{margin-bottom:14px}
+#supPage .ct{font-family:var(--fh)}

@@ -27,6 +27,7 @@ var ACTS = {
     b.innerHTML = ic(show ? 'eyeoff' : 'eye'); i.focus();
   }, install: installFlow, hideInst: function () { store('local').set('pw_inst_hide', '1'); refreshInstallUI(); },
   dash: function (d) { dashSel = dashSel === d.k ? '' : d.k; renderDash(); if (dashSel) $('dashlist').scrollIntoView && $('dashlist').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); },
+  supCopy: function (d) { try { navigator.clipboard.writeText(d.v); toast('Copied ' + d.v); } catch (e) { toast(d.v); } },
   supCat: function (d) { supCat = d.val; renderSupport(); },
   supWarr: function (d) { var b = SUPPORT.filter(function (x) { return x.k === d.k; })[0]; if (b) warrantyCheck(b.n, ''); },
   supQuick: function () { var b = SUPPORT.filter(function (x) { return x.k === $('sup-qb').value; })[0]; warrantyCheck(b.n, $('sup-qs').value); },
