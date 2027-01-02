@@ -3,7 +3,7 @@
 /* =====================================================================
    BUY-BACK (second-hand stock)
    ===================================================================== */
-var bFilter = 'In stock';
+var bFilter = 'In stock', bbShown = [];
 var BB_CATS = ['Laptop', 'Desktop', 'Mobile', 'Tablet', 'Other'];
 var BB_IDS = ['Aadhaar', 'PAN', 'Voter ID', 'Driving Licence', 'Passport', 'Other'];
 var BB_COND = ['Excellent', 'Good', 'Fair', 'Poor'];
@@ -19,7 +19,10 @@ function bbDays(b) { return daysSince(b.Status === 'Sold' ? b.Date : b.Date); }
 function bbSum(list, f) { return list.reduce(function (t, b) { var v = Number(f(b)); return t + (isFinite(v) ? v : 0); }, 0); }
 
 function bbInMonth(b) { var m = monF.buybacks; return !m || ymOf(b.Date) === m || (b.Status === 'Sold' && ymOf(b.SoldDate) === m); }
-function bbStale(b) { var d = bbDays(b); return b.Status !== 'Sold' && d != null && d >= 30; }
+function bbStale(b) { var d = bbDays(b); return b.Status !== 'Sold' && !b.UseStatus && d != null && d >= 30; }   // a device kept for the shop's own use is not "unsold"
+var BB_USE = ['Not in use', 'In use', 'Assigned'];
+/* "In use by Ravi" / "Assigned to Ravi" / "" */
+function bbUseTxt(b) { return !b.UseStatus || b.Status === 'Sold' ? '' : b.UseStatus === 'Assigned' ? 'Assigned to ' + (b.AssignedTo || '—') : 'In use' + (b.AssignedTo ? ' by ' + b.AssignedTo : ''); }
 function bbTile(cls, val, label, tab, on) { return '<button type="button" class="stat bm k-' + cls + (on ? ' on' : '') + '" data-act="bf" data-val="' + esc(tab) + '"><b>' + esc(val) + '</b><small>' + esc(label) + '</small></button>'; }
 function renderBuy() {
   if (!$('buyList')) return;
@@ -30,11 +33,13 @@ function renderBuy() {
   });
   var stock = base.filter(function (b) { return b.Status !== 'Sold'; }), sold = base.filter(function (b) { return b.Status === 'Sold'; });
   var pend = stock.filter(function (b) { return b.PricePaid !== '' && !(Number(b.PricePaid) > 0); }), old = stock.filter(bbStale);
-  var cnt = { 'In stock': stock.length, Sold: sold.length, All: base.length, 'Price pending': pend.length, '30+ days': old.length };
-  var tabs = ['In stock', 'Sold', 'All', 'Price pending', '30+ days'];
+  var inuse = stock.filter(function (b) { return b.UseStatus; });
+  var cnt = { 'In stock': stock.length, Sold: sold.length, All: base.length, 'Price pending': pend.length, '30+ days': old.length, 'In use / assigned': inuse.length };
+  var tabs = ['In stock', 'Sold', 'All', 'In use / assigned', 'Price pending', '30+ days'];
   if (tabs.indexOf(bFilter) < 0) bFilter = 'In stock';
   $('bTabs').innerHTML = tabsHTML(tabs, bFilter, 'bf', cnt);
-  var f = bFilter === 'All' ? base : bFilter === 'Sold' ? sold : bFilter === 'Price pending' ? pend : bFilter === '30+ days' ? old : stock;
+  var f = bFilter === 'All' ? base : bFilter === 'Sold' ? sold : bFilter === 'Price pending' ? pend : bFilter === '30+ days' ? old : bFilter === 'In use / assigned' ? inuse : stock;
+  bbShown = f;
   f = ordered(f, 'Date', 'BuyBackID');
   if (q && relOn.buybacks) f.sort(function (a, b) { return (sc[b.BuyBackID] - sc[a.BuyBackID]); });
   var prof = bbSum(sold, bbProfit);
@@ -50,7 +55,7 @@ function renderBuy() {
       '<div class="nm">' + esc(bbTitle(b)) + '</div><div class="pr">' + (esc(bbSpecs(b)) || esc(b.Category)) + '</div>' +
       '<div class="meta"><span>Bought <b>' + esc(b.Date || '—') + '</b></span>' + (sd ? '<span>Sold <b>' + esc(b.SoldDate || '—') + '</b></span>' : '<span>' + (d != null ? (d === 0 ? 'Bought today' : d + (d === 1 ? ' day' : ' days') + ' in stock') : '') + '</span>') + '</div>' +
       '<div class="meta" style="margin-top:8px"><span>Paid <b' + (np ? ' class="late"' : '') + '>' + esc(bbPaidTxt(b)) + '</b></span>' + (sd ? '<span>Sold for <b>' + esc(money(b.SalePrice)) + '</b></span>' : '<span>Asking <b>' + esc(money(b.AskingPrice)) + '</b></span>') +
-      '<span>From <b>' + esc(b.SellerName) + '</b></span><span class="tech">' + esc(b.Category) + '</span>' + (b.Condition ? '<span class="tech">' + esc(b.Condition) + '</span>' : '') + stTag(b) +
+      '<span>From <b>' + esc(b.SellerName) + '</b></span><span class="tech">' + esc(b.Category) + '</span>' + (b.Condition ? '<span class="tech">' + esc(b.Condition) + '</span>' : '') + (bbUseTxt(b) ? '<span class="tg g">' + esc(bbUseTxt(b)) + '</span>' : '') + stTag(b) +
       (sd && can('owner') && pf !== '' ? '<span class="tg ' + (pf < 0 ? 'r' : 'g') + '">' + (pf < 0 ? 'Loss ' : 'Profit ') + esc(money(Math.abs(pf))) + '</span>' : '') + callBtn(b.SellerPhone) + '</div></div>';
   }).join('') : emptyBox(q || bFilter !== 'In stock' || monF.buybacks, 'No devices match', 'No second-hand devices yet', 'newBuy', '+ Buy a device');
   if ($('buyTable')) $('buyTable').innerHTML = tableHTML('buybacks', f, q && relOn.buybacks ? 'rel' : '');
@@ -87,11 +92,15 @@ function openBuyForm(id) {
     '<div class="f2" id="bb-lapw2">' + fg('Graphics', 'bb-gpu', 'autocomplete="off" placeholder="e.g. Intel Iris Xe"', b.Graphics) + fg('Operating system', 'bb-os', 'autocomplete="off" placeholder="e.g. Windows 11"', b.OS) + '</div>' +
     '<div class="f2">' + sel('Condition', 'bb-cond', BB_COND, b.Condition || 'Good') + fg('Accessories included', 'bb-acc', 'autocomplete="off" placeholder="e.g. charger, bag"', b.Accessories) + '</div>' +
     '<div class="fg"><label class="fl" for="bb-notes">Defects / notes</label><textarea class="fi" id="bb-notes" rows="2" maxlength="300">' + esc(b.Notes || '') + '</textarea></div></div>' +
+    '<div class="ds"><div class="dt">Use in the shop</div><div class="f2">' + sel('Device use', 'bb-use', BB_USE, b.UseStatus || BB_USE[0]) + '<div id="bb-userw">' + fg('Used by / assigned to', 'bb-user', 'autocomplete="off" placeholder="e.g. Ravi, Accounts"', b.AssignedTo) + '</div></div>' +
+    '<div class="hint">Mark a device you keep for the shop\'s own use instead of selling it. It then stays out of the unsold 30+ days alert.</div></div>' +
+    '<div class="ds"><div class="dt">Check warranty and specs</div>' + lookupBtns('', '', '', true) + '</div>' +
     '<div class="ds"><div class="dt">Money</div><div class="f2">' + fg('Price paid (Rs.) - enter 0 if not paid yet', 'bb-paid', 'type="number" inputmode="decimal" min="0"', b.PricePaid) + sel('Paid by', 'bb-pay', BB_PAY, b.PayMode || 'Cash') + '</div>' +
     fg('Asking price to sell (Rs.)', 'bb-ask', 'type="number" inputmode="decimal" min="0"', b.AskingPrice) + '</div>' +
     '<button class="go" data-act="saveBuy" data-id="' + esc(id || '') + '">Save</button><button class="no" data-act="close">Cancel</button>');
-  bbCatShow();
+  bbCatShow(); bbUseShow();
 }
+function bbUseShow() { if ($('bb-userw')) $('bb-userw').hidden = v$('bb-use') === BB_USE[0]; }
 function bbCatShow() { var c = v$('bb-cat'), lap = c === 'Laptop' || c === 'Desktop'; ['bb-lapw1', 'bb-lapw2'].forEach(function (i) { if ($(i)) $(i).hidden = !lap; }); }
 function saveBuy(btn, id) {
   if (!v$('bb-sname')) return fieldErr('bb-sname', 'Seller name is required');
@@ -103,7 +112,9 @@ function saveBuy(btn, id) {
   var data = { Date: v$('bb-date'), Store: v$('bb-store'), Category: cat, SellerName: normName(v$('bb-sname')), SellerPhone: ph.v, SellerIDType: v$('bb-idt'), SellerIDNo: v$('bb-idn'),
     Brand: v$('bb-brand'), Model: v$('bb-model'), IDType: cat === 'Mobile' ? 'IMEI' : 'Serial', Serial: sn.v, Processor: v$('bb-cpu'), RAM: v$('bb-ram'), Storage: v$('bb-sto'),
     Screen: lap ? v$('bb-scr') : '', Graphics: lap ? v$('bb-gpu') : '', OS: lap ? v$('bb-os') : '', Condition: v$('bb-cond'), Accessories: v$('bb-acc'), Notes: v$('bb-notes'),
-    PricePaid: paid, PayMode: v$('bb-pay'), AskingPrice: v$('bb-ask') };
+    PricePaid: paid, PayMode: v$('bb-pay'), AskingPrice: v$('bb-ask'),
+    UseStatus: v$('bb-use') === BB_USE[0] ? '' : v$('bb-use'), AssignedTo: v$('bb-use') === BB_USE[0] ? '' : normName(v$('bb-user')) };
+  if (data.UseStatus === 'Assigned' && !data.AssignedTo) return fieldErr('bb-user', 'Enter who the device is assigned to');
   remStore(data.Store);
   busy(btn, id ? updRec('buybacks', id, data) : addRec('buybacks', data)).then(function (rec) { replaceLocal('buybacks', rec); renderAll(); openBuy(rec.BuyBackID); toast((id ? 'Updated ' : 'Saved ') + rec.BuyBackID); }).catch(explain);
 }
@@ -114,13 +125,14 @@ function openBuy(id) {
   var sd = b.Status === 'Sold', pf = bbProfit(b), write = can('write');
   openModal('<div class="mh"><div class="mt">' + esc(id) + '</div><span class="badge b-' + (sd ? 'Delivered' : 'Progress') + '">' + (sd ? 'Sold' : 'In stock') + '</span></div>' +
     sec('Device', kv('Type', b.Category) + kv('Store', b.Store) + kv('Brand', b.Brand) + kv('Model no.', b.Model, 'mono') + kv(b.IDType === 'IMEI' ? 'IMEI' : 'Serial no.', b.Serial, 'mono') + kv('Condition', b.Condition) +
-      (b.Accessories ? kv('Accessories', b.Accessories, '', true) : '') + (b.Notes ? kv('Defects / notes', b.Notes, '', true) : '')) +
+      (bbUseTxt(b) ? kv('Shop use', bbUseTxt(b), '', true) : '') + (b.Accessories ? kv('Accessories', b.Accessories, '', true) : '') + (b.Notes ? kv('Defects / notes', b.Notes, '', true) : '')) +
     sec('Specifications', kv('Processor', b.Processor) + kv('RAM', b.RAM) + kv('Storage', b.Storage) + (b.Screen ? kv('Screen', b.Screen) : '') + (b.Graphics ? kv('Graphics', b.Graphics) : '') + (b.OS ? kv('OS', b.OS) : '')) +
     sec('Bought from', kv('Seller', b.SellerName) + kv('Mobile', fmtPhone(b.SellerPhone), 'mono') + kv('ID proof', b.SellerIDType) + kv('ID number', b.SellerIDNo, 'mono') + kv('Bought on', b.Date, 'mono')) +
     sec('Money', kv('Price paid', bbPaidTxt(b), 'mono') + kv('Paid by', b.PayMode) + kv('Asking price', money(b.AskingPrice), 'mono') +
       (sd ? kv('Sold on', b.SoldDate, 'mono') + kv('Sold to', b.BuyerName) + (b.BuyerPhone ? kv('Buyer mobile', fmtPhone(b.BuyerPhone), 'mono') : '') + kv('Selling price', money(b.SalePrice), 'mono') + kv('Warranty given', b.SaleWarranty || 'None') +
         (can('owner') && pf !== '' ? kv(pf < 0 ? 'Loss' : 'Profit', money(Math.abs(pf)), 'mono') : '') : '')) +
-    '<div class="ab">' + (telHref(b.SellerPhone) ? '<a class="ag" data-act="noop" href="' + esc(telHref(b.SellerPhone)) + '">' + ic('phone') + ' Call seller</a>' : '') +
+    lookupBtns(b.Brand + ' ' + b.Model, b.Model, b.Serial) +
+    '<div class="ab"><button class="as" data-act="bbCfg" data-id="' + esc(id) + '">' + ic('download') + ' Configuration A4</button>' + (telHref(b.SellerPhone) ? '<a class="ag" data-act="noop" href="' + esc(telHref(b.SellerPhone)) + '">' + ic('phone') + ' Call seller</a>' : '') +
     (write && !sd ? '<button class="ap" data-act="sellBuy" data-id="' + esc(id) + '">Mark sold</button>' : '') +
     (write && sd ? '<button class="as" data-act="undoSell" data-id="' + esc(id) + '">Undo sale</button>' : '') +
     (write ? '<button class="as" data-act="editBuy" data-id="' + esc(id) + '">Edit</button>' : '') +
@@ -141,10 +153,51 @@ function saveSell(btn, id) {
   var p = v$('sl-price'); if (p === '' || !(Number(p) > 0)) return fieldErr('sl-price', 'Enter the selling price');
   var ph = readPhone('sl-ph', false); if (ph.err) return fieldErr('sl-ph', ph.err);
   if (!v$('sl-date') || v$('sl-date') > toISO(td())) return fieldErr('sl-date', 'Choose a date that is not in the future');
-  var data = { Status: 'Sold', SoldDate: v$('sl-date'), BuyerName: normName(v$('sl-name')), BuyerPhone: ph.v, SalePrice: p, SaleWarranty: v$('sl-warr') };
+  var data = { Status: 'Sold', SoldDate: v$('sl-date'), BuyerName: normName(v$('sl-name')), BuyerPhone: ph.v, SalePrice: p, SaleWarranty: v$('sl-warr'), UseStatus: '', AssignedTo: '' };
   busy(btn, updRec('buybacks', id, data)).then(function (rec) { replaceLocal('buybacks', rec); renderAll(); openBuy(id); toast(id + ' sold'); }).catch(explain);
 }
 function undoSell(id) {
   if (!confirm('Undo the sale of ' + id + '? It goes back to stock.')) return;
   updRec('buybacks', id, { Status: 'In Stock', SoldDate: '', BuyerName: '', BuyerPhone: '', SalePrice: '', SaleWarranty: '' }).then(function (rec) { replaceLocal('buybacks', rec); renderAll(); openBuy(id); toast(id + ' back in stock'); }).catch(explain);
+}
+
+/* ----- warranty and spec lookups (official sites; opened in a new tab, the serial is copied first) ----- */
+var LK = { apple: 'https://checkcoverage.apple.com/', lenovoW: 'https://pcsupport.lenovo.com/in/en/warranty-lookup', psref: 'https://psref.lenovo.com/Search?kw=' };
+function isApple(t) { return /apple|iphone|ipad|macbook|imac/i.test(t || ''); }
+function isLenovo(t) { return /lenovo|thinkpad|thinkbook|ideapad|legion|yoga|\bloq\b/i.test(t || ''); }
+/* Buttons for the brand of the device. all=true (the buy form) shows every button and reads the form fields when tapped. */
+function lookupBtns(title, model, serial, all) {
+  var a = all || isApple(title), l = all || isLenovo(title); if (!a && !l) return '';
+  var d = all ? '' : ' data-serial="' + esc(serial || '') + '" data-model="' + esc(model || '') + '"';
+  return '<div class="ab lk">' + (a ? '<button type="button" class="as" data-act="lkApple"' + d + '>Apple warranty check</button>' : '') +
+    (l ? '<button type="button" class="as" data-act="lkLenovo"' + d + '>Lenovo warranty</button><button type="button" class="as" data-act="lkPsref"' + d + '>Lenovo specs (PSREF)</button>' : '') + '</div>' +
+    '<div class="hint">Opens the official website. The serial number is copied, just paste it there (the sites ask for their own security check, so this cannot be filled automatically).</div>';
+}
+function lookupGo(kind, d) {
+  var serial = d.serial !== undefined ? d.serial : v$('bb-serial'), model = d.model !== undefined ? d.model : v$('bb-model');
+  if (kind !== 'psref' && serial) { try { navigator.clipboard.writeText(serial); toast('Serial ' + serial + ' copied'); } catch (e) {} }
+  var url = kind === 'apple' ? LK.apple : kind === 'lenovo' ? LK.lenovoW : LK.psref + encodeURIComponent(model || '');
+  try { window.open(url, '_blank', 'noopener'); } catch (e) {}
+}
+
+/* ----- A4 print: stock list and one-device configuration sheet ----- */
+function bbPrintList() {
+  var L = ordered(bbShown.slice(), 'Date', 'BuyBackID'), own = can('owner');
+  if (!L.length) return toast('Nothing to print in this list');
+  var st = storeFilter !== 'All' ? storeFilter : '', heads = ['No', 'Bought', 'Device', 'Serial', 'Specification', 'Cond.', 'Status', 'Use / assigned', own ? 'Paid' : '', 'Asking'].filter(Boolean);
+  var rows = L.map(function (b) { var r = [H('<b>' + esc(b.BuyBackID) + '</b>'), b.Date, bbTitle(b), b.Serial, bbSpecs(b), b.Condition, b.Status === 'Sold' ? 'Sold' : 'In stock', bbUseTxt(b)];
+    if (own) r.push(bbPaidTxt(b)); r.push(b.AskingPrice !== '' && b.AskingPrice != null ? money(b.AskingPrice) : ''); return r; });
+  printHTML(gDoc({ title: 'Second-hand Stock List', no: td(), store: st, variant: 'light', copies: ['Office Copy'],
+    meta: [['Date', td()], ['Store', st || 'All stores'], ['List', bFilter], ['Devices', String(L.length)]], body: gtab(heads, rows, null, 'sm') }));
+}
+function bbPrintConfig(id) {
+  var b = byId(buybacks, 'BuyBackID', id); if (!b) return;
+  var spec = [['Type', b.Category], ['Brand', b.Brand], ['Model no.', b.Model], [b.IDType === 'IMEI' ? 'IMEI' : 'Serial no.', b.Serial], ['Processor', b.Processor], ['RAM', b.RAM], ['Storage', b.Storage], ['Screen', b.Screen], ['Graphics', b.Graphics], ['Operating system', b.OS], ['Condition', b.Condition], ['Accessories', b.Accessories]].filter(function (p) { return p[1]; });
+  var half = Math.ceil(spec.length / 2);
+  printHTML(gDoc({ title: 'Device Configuration', no: b.BuyBackID, store: b.Store, variant: 'light', copies: ['Customer Copy'],
+    meta: [['Ref. no.', b.BuyBackID], ['Date', td()], ['Device', bbTitle(b)]],
+    body: gr(gk('Specification', spec.slice(0, half)), gk('', spec.slice(half))) +
+      (b.Notes ? gtx(b.Notes, 'Defects / notes') : '') +
+      (b.Status !== 'Sold' && b.AskingPrice !== '' && Number(b.AskingPrice) > 0 ? gr(gk('Price', [['Price', money(b.AskingPrice)]]), gk('', [])) : '') +
+      (bbUseTxt(b) ? gr(gk('Shop use', [['Status', bbUseTxt(b)]]), gk('', [])) : '') }));
 }

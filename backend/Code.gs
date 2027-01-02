@@ -18,7 +18,7 @@
  */
 
 var TZ = 'Asia/Kolkata';
-var BACKEND_VERSION = 'v12.18 access-office 2027-01-02';   // open your /exec link in a browser: it should show this
+var BACKEND_VERSION = 'v12.19 access-office-use 2027-01-02';   // open your /exec link in a browser: it should show this
 var MAX_BODY = 20000;                 // characters; rejects oversized requests (normal requests)
 var MAX_BODY_PHOTO = 4000000;         // a new job with its 4 intake photos
 var PHOTOS_REQUIRED = false;    // false = photos optional (any of the 4 may be sent). Set true to make all 4 compulsory again
@@ -103,14 +103,14 @@ var CFG = {
     headers: ['BuyBackID', 'Date', 'Store', 'Category', 'SellerName', 'SellerPhone', 'SellerIDType', 'SellerIDNo',
       'Brand', 'Model', 'IDType', 'Serial', 'Processor', 'RAM', 'Storage', 'Screen', 'Graphics', 'OS',
       'Condition', 'Accessories', 'Notes', 'PricePaid', 'PayMode', 'AskingPrice', 'Status',
-      'SoldDate', 'BuyerName', 'BuyerPhone', 'SalePrice', 'SaleWarranty', 'CreatedByRole', 'CreatedAt', 'UpdatedAt'],
+      'SoldDate', 'BuyerName', 'BuyerPhone', 'SalePrice', 'SaleWarranty', 'CreatedByRole', 'CreatedAt', 'UpdatedAt', 'UseStatus', 'AssignedTo'],
     add: ['Date', 'Store', 'Category', 'SellerName', 'SellerPhone', 'SellerIDType', 'SellerIDNo',
       'Brand', 'Model', 'IDType', 'Serial', 'Processor', 'RAM', 'Storage', 'Screen', 'Graphics', 'OS',
-      'Condition', 'Accessories', 'Notes', 'PricePaid', 'PayMode', 'AskingPrice'],
+      'Condition', 'Accessories', 'Notes', 'PricePaid', 'PayMode', 'AskingPrice', 'UseStatus', 'AssignedTo'],
     update: ['Date', 'Category', 'SellerName', 'SellerPhone', 'SellerIDType', 'SellerIDNo',
       'Brand', 'Model', 'IDType', 'Serial', 'Processor', 'RAM', 'Storage', 'Screen', 'Graphics', 'OS',
       'Condition', 'Accessories', 'Notes', 'PricePaid', 'PayMode', 'AskingPrice', 'Status',
-      'SoldDate', 'BuyerName', 'BuyerPhone', 'SalePrice', 'SaleWarranty', 'Store'],
+      'SoldDate', 'BuyerName', 'BuyerPhone', 'SalePrice', 'SaleWarranty', 'Store', 'UseStatus', 'AssignedTo'],
     required: ['SellerName', 'SellerPhone', 'Category', 'Model', 'PricePaid'],
     enums: {
       Category: ['Laptop', 'Desktop', 'Mobile', 'Tablet', 'Other'],
@@ -118,10 +118,11 @@ var CFG = {
       Condition: ['Excellent', 'Good', 'Fair', 'Poor'],
       PayMode: ['Cash', 'UPI', 'Bank transfer'],
       Status: ['In Stock', 'Sold'],
+      UseStatus: ['In use', 'Assigned'],
       IDType: ['IMEI', 'Serial'],
       Store: STORES
     },
-    fixed: { Status: 'In Stock', SoldDate: '', BuyerName: '', BuyerPhone: '', SalePrice: '', SaleWarranty: '' },
+    fixed: { Status: 'In Stock', SoldDate: '', BuyerName: '', BuyerPhone: '', SalePrice: '', SaleWarranty: '' },   // UseStatus / AssignedTo are free to set when the device is kept for the shop's own use
     defaults: function () { return { Date: today_(), Store: STORES[0] }; }
   },
   // The shop's own office systems: computers, printers, CCTV, routers ...
@@ -630,6 +631,7 @@ function add_(role, type, data) {
   }
   if (type === 'jobs' && rec.Warranty === 'In Warranty' && (!rec.PurchaseBillNo || !rec.PurchaseDate)) throw user_('In Warranty: enter the Purchase Bill No. and Purchase Date');
   if (type === 'jobs' && (Number(rec.Antivirus) || 0) > 0 && !String(rec.AVEngineer || '').trim()) throw user_('Antivirus: enter the engineer who installed it');
+  if (type === 'buybacks') checkUse_(rec);
   if (SCOPE_) rec.Store = SCOPE_;                  // a store-locked login can only create records for its own store
   var photos = cfg.photos ? checkPhotos_(data.Photos) : null;
   var d = cfg.defaults();
@@ -734,7 +736,9 @@ function update_(role, type, id, data) {
     if (!clean.SalePrice) throw user_('Enter the selling price');
     if (!clean.BuyerName) throw user_('Enter the buyer\'s name');
     if (!clean.SoldDate) clean.SoldDate = today_();
+    clean.UseStatus = ''; clean.AssignedTo = '';                     // a sold device is no longer in the shop's use
   }
+  if (type === 'buybacks') checkUse_(clean);
 
   var sh = sheetFor_(cfg);
   var rowIdx = findRow_(sh, cfg, id);
@@ -1211,6 +1215,12 @@ function setAccessActive_(key, active) {
   props.setProperty('BLOCKED', JSON.stringify(list));
   log_('owner', active ? 'UNBLOCK' : 'BLOCK', 'access', key, accessLabel_(key));
   return { ok: true, key: key, active: !!active };
+}
+
+/** In use / Assigned marking on a buy-back device: "Assigned" needs a name, and clearing the use clears the name. */
+function checkUse_(clean) {
+  if (clean.UseStatus === 'Assigned' && !clean.AssignedTo) throw user_('Enter who the device is assigned to');
+  if ('UseStatus' in clean && !clean.UseStatus) clean.AssignedTo = '';
 }
 
 function log_(role, action, type, id, details) {

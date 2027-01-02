@@ -199,6 +199,16 @@ ok(!up({UpiRef:'12'}).ok&&!up({UpiRef:'bad id!!!!!!'}).ok,'bad UPI ID refused');
   ok(P({code:O,action:'setAccessActive',key:'TECH',active:true}).ok&&L(T).ok,'unblocking lets the login work again');
   L('wrong-code-xx');
   const rc=P({code:O,action:'getAccess'}).access.recent; ok(rc.length>=3&&rc.some(r=>r.result==='Wrong code')&&rc.some(r=>r.result==='Blocked')&&rc.every(r=>!/wrong-code-xx|staffcode1/.test(JSON.stringify(r))),'login history lists OK, Blocked and Wrong code without storing typed codes'); }
+// ---- buy-back: in use / assigned ----
+{ const B={Category:'Laptop',SellerName:'Use Test',SellerPhone:'9800000099',Model:'X1',PricePaid:'0',Store:'Hill Cart Road'};
+  const a1=P({code:S,action:'add',type:'buybacks',data:Object.assign({},B,{UseStatus:'Assigned'})}); ok(!a1.ok&&/assigned to/i.test(a1.error),'Assigned needs a name');
+  const a2=P({code:S,action:'add',type:'buybacks',data:Object.assign({},B,{UseStatus:'Assigned',AssignedTo:'Ravi'})}); ok(a2.ok&&a2.record.UseStatus==='Assigned'&&a2.record.AssignedTo==='Ravi','device can be saved as assigned to a person');
+  const id=a2.record.BuyBackID;
+  ok(P({code:S,action:'update',type:'buybacks',id,data:{UseStatus:'In use',AssignedTo:'Front desk'}}).ok,'change to In use');
+  const a3=P({code:S,action:'update',type:'buybacks',id,data:{UseStatus:''}}); ok(a3.ok&&a3.record.AssignedTo==='','clearing the use clears the name');
+  ok(!P({code:S,action:'update',type:'buybacks',id,data:{UseStatus:'Borrowed'}}).ok,'invalid use value is rejected');
+  P({code:S,action:'update',type:'buybacks',id,data:{UseStatus:'In use',AssignedTo:'Sam'}});
+  const a4=P({code:S,action:'update',type:'buybacks',id,data:{Status:'Sold',SoldDate:'02/01/27',BuyerName:'Buyer',SalePrice:'9000'}}); ok(a4.ok&&a4.record.UseStatus===''&&a4.record.AssignedTo==='','selling clears the shop-use marking'); }
 // ---- office systems (assets) ----
 { const as=(d,c)=>P({code:c||S,action:'add',type:'assets',data:Object.assign({Category:'Desktop',Name:'Billing PC',Brand:'Dell',Serial:'abc123xyz',Cost:'32000',WarrantyUntil:'2027-08-01'},d||{})});
   const a=as(); ok(a.ok&&/^PW-A-\d{4}$/.test(a.record.AssetID)&&a.record.Status==='In use'&&a.record.Category==='Desktop','office system saved with its own ID, In use by default');

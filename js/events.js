@@ -57,6 +57,7 @@ var ACTS = {
   pf: function (d) { pFilter = d.val; renderPending(); }, bf: function (d) { bFilter = d.val; renderBuy(); },
   accRefresh: function () { accLoad(); }, accShow: function (d) { accShow[d.key] = !accShow[d.key]; renderAccess(); }, accCopy: function (d) { accCopy(d.key); }, accToggle: function (d) { accToggle(d.key, d.on === '1'); },
   of: function (d) { oFilter = d.val; renderOffice(); }, newAsset: function () { openOfficeForm(''); }, asset: function (d) { openAsset(d.id); }, editAsset: function (d) { openOfficeForm(d.id); }, saveAsset: function (d, el) { saveAsset(el, d.id); },
+  lkApple: function (d) { lookupGo('apple', d); }, lkLenovo: function (d) { lookupGo('lenovo', d); }, lkPsref: function (d) { lookupGo('psref', d); }, bbPrint: function () { bbPrintList(); }, ofPrint: function () { ofPrintList(); }, bbCfg: function (d) { bbPrintConfig(d.id); },
   newBuy: function () { openBuyForm(''); }, buy: function (d) { openBuy(d.id); }, editBuy: function (d) { openBuyForm(d.id); }, saveBuy: function (d, el) { saveBuy(el, d.id); },
   sellBuy: function (d) { openSell(d.id); }, saveSell: function (d, el) { saveSell(el, d.id); }, undoSell: function (d) { undoSell(d.id); },
   more: function () { openMore(); }, moreGo: function (d) { closeModal(); var b = document.querySelector('.bottomnav .nav[data-page="' + d.page + '"]'); if (b) b.click(); },
@@ -106,6 +107,6 @@ document.addEventListener('change', function (e) {
 document.addEventListener('change', function (e) {
   if (e.target.classList && e.target.classList.contains('phin')) onPhotoPicked(e.target); });
 document.addEventListener('input', function (e) { var t = e.target.id; if (t === 'f-phone' || t === 'e-phone' || t === 'c-phone' || t === 'f-otp' || t === 'e-otp') cleanPhoneBox(e.target); if (t === 'f-phone') showHist('f'); else if (t === 'c-phone') showHist('c'); });
-document.addEventListener('change', function (e) { var t = e.target.id || ''; if (t === 'bb-cat') bbCatShow(); if (t === 'of-cat') ofCatShow(); if (/-cc$/.test(t)) { var b = t.slice(0, -3); ccApply(b); if (b === 'f-phone') showHist('f'); else if (b === 'c-phone') showHist('c'); } });
+document.addEventListener('change', function (e) { var t = e.target.id || ''; if (t === 'bb-cat') bbCatShow(); if (t === 'bb-use') bbUseShow(); if (t === 'of-cat') ofCatShow(); if (/-cc$/.test(t)) { var b = t.slice(0, -3); ccApply(b); if (b === 'f-phone') showHist('f'); else if (b === 'c-phone') showHist('c'); } });
 document.addEventListener('visibilitychange', function () { if (!document.hidden && LIVE && CODE) { syncAll(true); checkUpdate(); } });
 setInterval(function () { if (!document.hidden && LIVE && CODE && !$('ov').classList.contains('on')) syncAll(true); }, 90000);

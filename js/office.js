@@ -3,7 +3,7 @@
 /* =====================================================================
    OFFICE SYSTEMS
    ===================================================================== */
-var oFilter = 'All';
+var oFilter = 'All', ofShown = [];
 var OF_CATS = ['Desktop', 'Laptop', 'Printer', 'Network / Router', 'CCTV / DVR', 'Phone / Tablet', 'UPS / Power', 'Other'];
 var OF_STATUS = ['In use', 'Spare', 'Under repair', 'Retired'];
 var OF_WARN_DAYS = 60;
@@ -35,6 +35,7 @@ function renderOffice() {
   if (tabs.indexOf(oFilter) < 0) oFilter = 'All';
   $('oTabs').innerHTML = tabsHTML(tabs, oFilter, 'of', cnt);
   var f = oFilter === 'All' ? base : oFilter === 'Warranty ending' ? base.filter(ofExpiring) : by(oFilter);
+  ofShown = f;
   f = f.slice().sort(function (a, b) { return (q ? sc[b.AssetID] - sc[a.AssetID] : 0) || ((parseInt(String(b.AssetID).replace(/\D/g, ''), 10) || 0) - (parseInt(String(a.AssetID).replace(/\D/g, ''), 10) || 0)); });
   $('oSum').innerHTML = ofTile('total', String(base.length), 'Office systems', 'All', oFilter === 'All') + ofTile('done', String(cnt['In use']), 'In use', 'In use', oFilter === 'In use') +
     ofTile('pending', String(cnt.Spare), 'Spare', 'Spare', oFilter === 'Spare') + ofTile('over', String(cnt['Under repair']), 'Under repair', 'Under repair', oFilter === 'Under repair') +
@@ -85,6 +86,17 @@ function openAsset(id) {
     sec('System', kv('Type', a.Category) + kv('Store', a.Store) + kv('Brand', a.Brand) + kv('Name / model', a.Name) + kv('Serial no.', a.Serial, 'mono') + kv('Used by', a.AssignedTo) + kv('Location', a.Location) + (a.Notes ? kv('Notes', a.Notes, '', true) : '')) +
     (ofSpecs(a) ? sec('Specifications', kv('Processor', a.Processor) + kv('RAM', a.RAM) + kv('Storage', a.Storage) + kv('OS', a.OS)) : '') +
     sec('Purchase and warranty', kv('Purchased on', a.PurchaseDate, 'mono') + kv('Warranty until', a.WarrantyUntil, 'mono') + kv('Warranty', ofWarrTxt(a), n !== null && n < 0 ? 'late' : '') + (can('owner') ? kv('Cost', a.Cost !== '' ? money(a.Cost) : '—', 'mono') : '')) +
+    lookupBtns(a.Brand + ' ' + a.Name, a.Name, a.Serial) +
     '<div class="ab">' + (write ? '<button class="ap" data-act="editAsset" data-id="' + esc(id) + '">Edit</button>' : '') +
     (can('del') ? '<button class="ad" data-act="del" data-type="assets" data-id="' + esc(id) + '">Delete</button>' : '') + '</div><button class="no" data-act="close">Close</button>');
+}
+
+/* A4 list of the office systems currently shown */
+function ofPrintList() {
+  var L = ofShown.slice(); if (!L.length) return toast('Nothing to print in this list');
+  var st = storeFilter !== 'All' ? storeFilter : '';
+  var rows = L.map(function (a) { return [H('<b>' + esc(a.AssetID) + '</b>'), a.Category, ofTitle(a), a.Serial, ofSpecs(a), a.AssignedTo, a.Location, a.Status, a.WarrantyUntil]; });
+  printHTML(gDoc({ title: 'Office Systems List', no: td(), store: st, variant: 'light', copies: ['Office Copy'],
+    meta: [['Date', td()], ['Store', st || 'All stores'], ['List', oFilter], ['Systems', String(L.length)]],
+    body: gtab(['No', 'Type', 'Name / model', 'Serial', 'Configuration', 'Used by', 'Location', 'Status', 'Warranty'], rows, null, 'sm') }));
 }
