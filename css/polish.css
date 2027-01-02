@@ -55,3 +55,11 @@ select.iu-sel{min-width:70px;padding:0 6px;cursor:pointer;color:var(--ink)}
   .sheet button.go,.sheet button.no{width:auto}
 }
 .vtog button{padding:0 12px;min-width:44px;justify-content:center}.vtog button span{display:none!important}
+
+/* spacing fixes: icon and label in buttons, lookup buttons and their note, action rows */
+.ab>button,.ab>a,.as,.ag,.ad,.go,.no{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.ab button svg,.ab a svg{flex:none;width:18px;height:18px}
+.ab.lk{margin:4px 0 10px}
+.ab.lk+.hint{margin:0 0 16px;line-height:1.5}
+.mb>.ab:last-child,#mc>.ab:last-child{margin-top:14px}
+@media(min-width:960px){.sheet .ab.lk{gap:10px;margin-bottom:10px}}
