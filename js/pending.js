@@ -32,6 +32,7 @@ function renderPending() {
       '<div class="meta"><span>Received <b>' + esc(j.Date) + '</b></span><span class="' + (late ? 'late' : '') + '"><b>' + (d == null ? '—' : d === 0 ? 'Today' : d + (d === 1 ? ' day' : ' days')) + '</b> pending</span></div>' +
       '<div class="meta" style="margin-top:8px">' + (j.Technician ? '<span class="tech">' + esc(j.Technician) + '</span>' : '<span class="tech unas">Unassigned</span>') + stTag(j) + (ready(j) ? '<span class="tg g">Ready</span>' : '') + callBtn(j.Phone) + '</div></div>';
   }).join('') : emptyBox(q || pFilter !== 'All open', 'No jobs match', 'Nothing pending. Every job is delivered.', '', '');
+  if ($('pendTable')) $('pendTable').innerHTML = tableHTML('jobs', f, 'rel');
 }
 
 // Phones: the less-used pages live behind "More" so the bottom bar stays at five buttons

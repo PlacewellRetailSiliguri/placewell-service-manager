@@ -17,12 +17,32 @@ function monthBars() {
         return '<button type="button" class="mchip' + (c[2] ? ' on' : '') + '" data-act="mfSet" data-type="' + t + '" data-v="' + c[0] + '" aria-pressed="' + c[2] + '">' + c[1] + '</button>'; }).join('');
   });
 }
+/* Grid / List view switch on Service, Challans, Vendor, Buy-back and Pending (remembered on this device) */
+var VIEW_PAGES = ['job', 'chal', 'ven', 'buy', 'pend'], viewSt = {};
+function viewOf(pg) {
+  if (!viewSt[pg]) { var v = lsGet('pw_view_' + pg); viewSt[pg] = v === 'grid' || v === 'list' ? v : (window.matchMedia && matchMedia('(min-width:960px)').matches ? 'list' : 'grid'); }
+  return viewSt[pg];
+}
+function applyViews() {
+  VIEW_PAGES.forEach(function (pg) {
+    var page = $('p-' + pg); if (!page) return;
+    var v = viewOf(pg), sh = page.querySelector('.sh'), tg = page.querySelector('.vtog');
+    if (!tg && sh) {
+      tg = document.createElement('div'); tg.className = 'vtog'; tg.setAttribute('role', 'group'); tg.setAttribute('aria-label', 'View');
+      tg.innerHTML = ['grid', 'list'].map(function (m) { return '<button type="button" data-act="viewSet" data-pg="' + pg + '" data-v="' + m + '" aria-label="' + (m === 'grid' ? 'Grid view' : 'List view') + '" title="' + (m === 'grid' ? 'Grid view' : 'List view') + '">' + ic(m) + '<span>' + (m === 'grid' ? 'Grid' : 'List') + '</span></button>'; }).join('');
+      var st = sh.querySelector('.st'); if (st && st.nextSibling) sh.insertBefore(tg, st.nextSibling); else sh.appendChild(tg);
+    }
+    page.classList.toggle('v-list', v === 'list');
+    if (tg) [].forEach.call(tg.querySelectorAll('button'), function (b) { var on = b.getAttribute('data-v') === v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  });
+}
 /* skeleton placeholders shown while the first load runs */
 function skTile() { return '<div class="sk-tile"><span class="sk sk-n"></span><span class="sk sk-l"></span></div>'; }
 function skCard() { return '<div class="sk-card"><div class="sk-row"><span class="sk sk-w30"></span><span class="sk sk-pill"></span></div><span class="sk sk-w60 sk-h16"></span><span class="sk sk-w80"></span><div class="sk-row"><span class="sk sk-w40"></span><span class="sk sk-btn"></span></div></div>'; }
 function skRows(n) { var h = ''; for (var i = 0; i < n; i++) h += '<div class="sk-line"><span class="sk sk-dot"></span><div><span class="sk sk-w60 sk-h14"></span><span class="sk sk-w40"></span></div></div>'; return h; }
 function skList(n) { var h = ''; for (var i = 0; i < n; i++) h += skCard(); return h; }
 function renderSkeletons() {
+  applyViews();
   var set = function (id, h) { var e = $(id); if (e) { e.innerHTML = h; e.hidden = false; } };
   var tiles = ''; for (var i = 0; i < 6; i++) tiles += skTile();
   set('stats', '<div class="sk-tiles" aria-hidden="true">' + tiles + '</div>');
@@ -30,7 +50,7 @@ function renderSkeletons() {
   ['jobList', 'chalList', 'venList', 'pendList', 'buyList'].forEach(function (id) { set(id, skList(3)); });
   set('bookPage', '<div class="sk-tiles" aria-hidden="true">' + tiles + '</div>' + skList(2));
 }
-function renderAll() { if (LOADING) return renderSkeletons(); if ($('p-book') && $('p-book').classList.contains('on')) renderBookPage(); syncCols(); monthBars(); renderCompany(); if ($('techBtn')) $('techBtn').hidden = !can('owner'); renderFollowup(); renderDash(); renderBuyHome(); renderJobs(); renderChallans(); renderVendors(); renderPending(); renderBuy(); }
+function renderAll() { if (LOADING) return renderSkeletons(); applyViews(); if ($('p-book') && $('p-book').classList.contains('on')) renderBookPage(); syncCols(); monthBars(); renderCompany(); if ($('techBtn')) $('techBtn').hidden = !can('owner'); renderFollowup(); renderDash(); renderBuyHome(); renderJobs(); renderChallans(); renderVendors(); renderPending(); renderBuy(); }
 
 var dashSel = '', renSel = '';   // which dashboard box / renewal month is open
 function dateVal(s) { var d = parseDMY(s); return d ? d.getTime() : 0; }

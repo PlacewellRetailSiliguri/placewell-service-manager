@@ -6,7 +6,6 @@
 --login:#f5f3ee;--bgd:#ebe8e0;--topbar-d:rgba(255,255,255,.82);--th:#ece9e1;--rowalt:#f3f1ea;--rowhov:#fdf0da;
 --ov02:rgba(0,0,0,.025);--ov03:rgba(0,0,0,.03);--ov05:rgba(0,0,0,.05);--ov07:rgba(0,0,0,.08);--ov08:rgba(0,0,0,.07);--ov10:rgba(0,0,0,.08);
 --opt-bg:#ffffff;--opt-fg:#131311;--opt-sel-bg:#fdeccf;--opt-sel-fg:#8f4a00;--tg-r-bg:#fde4e1;--tg-r-fg:#a8261e;--tg-o-bg:#fdeccf;--tg-o-fg:#8f4a00;--tg-g-bg:#dff3e5;--tg-g-fg:#0d6a33;--toast-bg:#131311;--toast-fg:#ffffff;--shadow:rgba(40,30,10,.12)}
-:root[data-theme=light] .brand,:root[data-theme=light] .brand-lg,:root[data-theme=light] .sidelogo{border-radius:0;background:transparent}
 :root[data-theme=light] .topbar{border-bottom-color:var(--amber)}
 :root[data-theme=light] .card,:root[data-theme=light] .stat,:root[data-theme=light] .item{box-shadow:0 1px 3px rgba(40,30,10,.07)}
 :root[data-theme=light] .badge{filter:none}

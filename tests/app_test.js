@@ -31,7 +31,7 @@ async function demo(){
   ok(!w.document.querySelector('[data-act=pickup]'),'modal closed after pickup');
   await sleep(60);
   ok(!w.document.getElementById('fup').hidden&&/Ready but not collected/.test(w.document.getElementById('fup').textContent),'follow-up card lists the ready job');
-  ok(/App v12.71 /.test(w.document.getElementById('ver').textContent),'app version label shown');
+  ok(/App v12.72 /.test(w.document.getElementById('ver').textContent),'app version label shown');
   click(w,'.rb[data-act=remind]');ok(/gentle reminder/.test(w.document.getElementById('rm-msg').value)&&/days? remain|collection period/.test(w.document.getElementById('rm-msg').value),'reminder text mentions the 25-day rule');
   click(w,'[data-act=sendReminder]');ok(/^https:\/\/wa\.me\/91\d{10}/.test(waUrl)&&/reminder/.test(decodeURIComponent(waUrl)),'reminder opens WhatsApp');
   w.open=ow;
@@ -49,6 +49,12 @@ async function demo(){
   sel.value='All';sel.dispatchEvent(new w.Event('change',{bubbles:true}));
   click(w,'[data-act=newJob]');setv(w,'f-cust','Store Test');setv(w,'f-prodsel','Mobile');setv(w,'f-phone','9800033333');setv(w,'f-store','City Centre');click(w,'[data-act=saveJob]');await sleep(30);
   ok(/City Centre/.test(w.document.getElementById('mc').textContent),'new job saved with chosen store');
+  { // grid / list view switch
+    ['job','chal','ven','buy','pend'].forEach(pg=>ok(!!w.document.querySelector('#p-'+pg+' .vtog'),'view switch on '+pg));
+    w.document.querySelector('[data-act=viewSet][data-pg=job][data-v=list]').click();ok(w.document.getElementById('p-job').classList.contains('v-list')&&w.localStorage.getItem('pw_view_job')==='list','List view is applied and remembered');
+    w.document.querySelector('[data-act=viewSet][data-pg=job][data-v=grid]').click();ok(!w.document.getElementById('p-job').classList.contains('v-list'),'Grid view is applied');
+    w.document.querySelector('[data-act=viewSet][data-pg=pend][data-v=list]').click();w.renderPending();ok(w.document.querySelectorAll('#pendTable tbody tr').length>0,'Pending has a list (table) view');
+    w.document.querySelector('[data-act=viewSet][data-pg=pend][data-v=grid]').click(); }
   { // skeleton placeholders during first load
     w.LOADING=true;w.renderAll();ok(!!w.document.querySelector('#jobList .sk-card')&&!!w.document.querySelector('#stats .sk-tile'),'skeleton cards show while the first load runs');
     w.LOADING=false;w.renderAll();ok(!w.document.querySelector('#jobList .sk-card')&&!w.document.querySelector('#stats .sk-tile'),'skeletons are replaced by real data when loading ends'); }
@@ -564,7 +570,7 @@ ok(/Intake photos/.test($('mc').textContent)&&!!w.document.querySelector('[data-
   // theme
   { const d=w.document.documentElement; w.lsSet('pw_theme','');w.applyTheme();w.matchMedia=()=>({matches:true,addEventListener(){}});w.applyTheme();ok(d.getAttribute('data-theme')==='dark','theme auto follows a dark device');w.matchMedia=()=>({matches:false,addEventListener(){}});w.applyTheme();ok(d.getAttribute('data-theme')==='light','theme auto follows a light device');
     click(w,'#themeBtn');ok(d.getAttribute('data-theme')==='light'&&w.lsGet('pw_theme')==='light','theme button: Auto -> Light');
-    ok(/logo-light/.test(w.document.querySelector('.brand').getAttribute('src')),'light theme swaps to the light logo');
+    ok(/assets\/logo\.jpg/.test(w.document.querySelector('.brand').getAttribute('src')),'the logo stays the same in the light theme');
     click(w,'#themeBtn');ok(d.getAttribute('data-theme')==='dark'&&w.lsGet('pw_theme')==='dark','theme button: Light -> Dark');
     ok(/logo\.jpg/.test(w.document.querySelector('.brand').getAttribute('src')),'dark theme uses the dark logo');
     click(w,'#themeBtn');ok(w.themeMode()==='auto','theme button: Dark -> Auto');}

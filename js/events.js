@@ -19,8 +19,9 @@ var ACTS = {
   login: function (d, el) { doLogin(el); }, logout: function () { logout(); }, sync: function () { syncAll(false); },
   nav: function (d) { document.querySelectorAll('.page').forEach(function (p) { p.classList.remove('on'); }); $('p-' + d.page).classList.add('on'); pageIn($('p-' + d.page)); document.querySelectorAll('.nav').forEach(function (n) { n.classList.toggle('on', n.dataset.page === d.page); }); if ($('navMore')) $('navMore').classList.toggle('on', ['ven', 'buy', 'sup'].indexOf(d.page) >= 0); if (d.page === 'pend') renderPending(); if (d.page === 'buy') renderBuy(); setFab(d.page); if (d.page === 'sup') renderSupport(); if (d.page === 'book') renderBookPage(); if (LIVE) syncAll(true); },
   monthOpen: monthOpen, monthGo: monthGo,
+  viewSet: function (d) { viewSt[d.pg] = d.v; lsSet('pw_view_' + d.pg, d.v); applyViews(); },
   bhGo: function (d) { bFilter = d.val; var n = document.querySelector('.nav[data-page=buy]'); if (n) n.click(); else renderBuy(); },
-  noop: function () {}, sort: function (d) { relOn[d.type] = false; var st = sortState[d.type]; if (st.k === d.k) st.d = -st.d; else { st.k = d.k; st.d = 1; } if (d.type === 'jobs') renderJobs(); else if (d.type === 'challans') renderChallans(); else if (d.type === 'buybacks') renderBuy(); else renderVendors(); }, togglePw: function () {
+  noop: function () {}, sort: function (d) { relOn[d.type] = false; var st = sortState[d.type]; if (st.k === d.k) st.d = -st.d; else { st.k = d.k; st.d = 1; } if (d.type === 'jobs') { renderJobs(); renderPending(); } else if (d.type === 'challans') renderChallans(); else if (d.type === 'buybacks') renderBuy(); else renderVendors(); }, togglePw: function () {
     var i = $('codeInput'), b = $('eyeBtn'), show = i.type === 'password';
     i.type = show ? 'text' : 'password'; b.setAttribute('aria-pressed', show ? 'true' : 'false'); b.setAttribute('aria-label', show ? 'Hide access code' : 'Show access code');
     b.innerHTML = ic(show ? 'eyeoff' : 'eye'); i.focus();

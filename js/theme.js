@@ -8,7 +8,6 @@ function applyTheme() {
   var e = themeEff(), m = themeMode();
   document.documentElement.setAttribute('data-theme', e);
   var meta = document.querySelector('meta[name=theme-color]'); if (meta) meta.setAttribute('content', e === 'light' ? '#ffffff' : '#000000');
-  Array.prototype.forEach.call(document.querySelectorAll('img[data-logo]'), function (i) { i.setAttribute('src', e === 'light' ? 'assets/logo-light.png' : 'assets/logo.jpg'); });
   var b = $('themeBtn');
   if (b) { b.innerHTML = ic(m === 'light' ? 'sun' : (m === 'dark' ? 'moon' : 'auto')); b.setAttribute('aria-label', 'Theme: ' + THEME_NAMES[m] + '. Tap to change'); b.title = 'Theme: ' + THEME_NAMES[m] + ' (tap to change)'; }
   var b2 = $('themeBtn2'); if (b2) b2.textContent = 'Theme: ' + THEME_NAMES[m] + ' (tap to change)';
